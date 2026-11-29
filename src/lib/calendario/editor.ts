@@ -4,7 +4,7 @@
  * Também guarda o instantâneo de cada revisão (histórico) e conta os dias por categoria.
  */
 import type { TipoEventoCalendario } from '@prisma/client';
-import { contarDiasLetivos, datasEntre, dentro, diaDaSemanaISO, SEMPRE_NAO_LETIVO, somarDiasISO, SUSPENDE_POR_PADRAO, type Intervalo } from './regras';
+import { contarDiasLetivos, DIAS_LETIVOS_ANO, DIAS_POR_ETAPA, datasEntre, dentro, diaDaSemanaISO, SEMPRE_NAO_LETIVO, somarDiasISO, SUSPENDE_POR_PADRAO, type Intervalo } from './regras';
 
 /** Tipos de evento que o editor marca dia a dia; os demais (reunião, matrícula, acolhida…) ficam como estão. */
 export const TIPOS_DO_EDITOR = ['FERIADO', 'PONTO_FACULTATIVO', 'FERIAS_DOCENTES', 'ENCONTRO_PEDAGOGICO', 'AVALIACOES_FINAIS', 'SUSPENSAO_AULAS'] as const satisfies readonly TipoEventoCalendario[];
@@ -238,6 +238,92 @@ export function contagemDoInstantaneo(i: Instantaneo, ano: number) {
   });
 }
 
+export interface EtapasInferidas {
+  etapas: (Intervalo | null)[];
+  semestres: (Intervalo | null)[];
+  /** Dias letivos aproveitados nas etapas. */
+  usados: number;
+  /** Dias que faltam para fechar a meta do ano (0 quando fecha). */
+  faltam: number;
+  /** Dias letivos que sobram depois do fim da última etapa. */
+  sobram: number;
+}
+
+/**
+ * Etapas deduzidas dos dias letivos marcados: a N1 começa no primeiro dia letivo do ano e termina no 50º; cada etapa
+ * seguinte começa no primeiro dia letivo depois do fim da anterior, até fechar os 200 dias. Os semestres seguem as
+ * etapas (1º = N1+N2, 2º = N3+N4). Recessos, feriados, pontos facultativos e suspensões não entram na conta; a
+ * contagem ignora as etapas já cadastradas (é ela que as define).
+ */
+export function inferirEtapas(i: Instantaneo, ano: number): EtapasInferidas {
+  const { letivos } = contarDiasLetivos({
+    inicio: `${ano}-01-01`,
+    fim: `${ano}-12-31`,
+    eventos: i.eventos,
+    sabadosLetivos: new Set(i.extras.map((x) => x.data)),
+  });
+  const etapas: (Intervalo | null)[] = [null, null, null, null];
+  for (let k = 0; k < 4; k++) {
+    const dias = letivos.slice(k * DIAS_POR_ETAPA, (k + 1) * DIAS_POR_ETAPA);
+    if (dias.length > 0) etapas[k] = { inicio: dias[0]!, fim: dias[dias.length - 1]! };
+  }
+  const junta = (a: Intervalo | null, b: Intervalo | null): Intervalo | null => (a ? { inicio: a.inicio, fim: (b ?? a).fim } : null);
+  const usados = Math.min(letivos.length, DIAS_LETIVOS_ANO);
+  return { etapas, semestres: [junta(etapas[0]!, etapas[1]!), junta(etapas[2]!, etapas[3]!)], usados, faltam: DIAS_LETIVOS_ANO - usados, sobram: Math.max(0, letivos.length - DIAS_LETIVOS_ANO) };
+}
+
+export interface LinhaDoResumo {
+  /** 1 a 12. */
+  mes: number;
+  /** Dias letivos de segunda a sexta, por dia da semana (índice 0 = segunda … 4 = sexta). */
+  uteis: number[];
+  /** Sábados/domingos letivos, por dia da semana da grade que seguem (índice 0 = segunda … 4 = sexta). */
+  fimDeSemana: number[];
+}
+
+export interface GrupoDoResumo {
+  rotulo: string;
+  linhas: LinhaDoResumo[];
+  /** Por dia da semana da grade: dias úteis + sábados/domingos letivos que seguem aquela grade. */
+  subtotal: number[];
+  total: number;
+}
+
+const somaLista = (v: readonly number[]) => v.reduce((a, b) => a + b, 0);
+
+/**
+ * "Resumo dos dias letivos": por semestre e mês, quantas segundas, terças… são letivas, e quantos sábados (ou
+ * domingos) letivos seguem a grade de cada dia da semana. Sem semestres cadastrados, um grupo só com o ano.
+ */
+export function resumoDosDiasLetivos(i: Instantaneo, ano: number): GrupoDoResumo[] {
+  const letivos = contagemDoInstantaneo(i, ano).letivos;
+  const referencia = new Map(i.extras.map((x) => [x.data, x.diaReferente]));
+  const periodos: { rotulo: string; inicio: string; fim: string }[] = i.semestres.some(Boolean)
+    ? i.semestres.flatMap((x, n) => (x ? [{ rotulo: `${ano}.${n + 1}`, inicio: x.inicio, fim: x.fim }] : []))
+    : [{ rotulo: `${ano}`, inicio: `${ano}-01-01`, fim: `${ano}-12-31` }];
+  return periodos.map((p) => {
+    const linhas = new Map<number, LinhaDoResumo>();
+    for (let d = p.inicio.slice(0, 7); d <= p.fim.slice(0, 7); d = somarDiasISO(`${d}-15`, 31).slice(0, 7)) {
+      const mes = Number(d.slice(5));
+      linhas.set(Number(d.replace('-', '')), { mes, uteis: [0, 0, 0, 0, 0], fimDeSemana: [0, 0, 0, 0, 0] });
+    }
+    for (const data of letivos) {
+      if (data < p.inicio || data > p.fim) continue;
+      const linha = linhas.get(Number(data.slice(0, 7).replace('-', '')));
+      if (!linha) continue;
+      const dia = diaDaSemanaISO(data);
+      if (dia >= 1 && dia <= 5) linha.uteis[dia - 1]!++;
+      else {
+        const ref = referencia.get(data);
+        if (ref && ref >= 1 && ref <= 5) linha.fimDeSemana[ref - 1]!++;
+      }
+    }
+    const lista = [...linhas.values()];
+    const subtotal = [0, 1, 2, 3, 4].map((k) => lista.reduce((a, l) => a + l.uteis[k]! + l.fimDeSemana[k]!, 0));
+    return { rotulo: p.rotulo, linhas: lista, subtotal, total: somaLista(subtotal) };
+  });
+}
+
 /** Conta os dias do ano por categoria. */
 export function contarInstantaneo(i: Instantaneo, ano: number): Contadores {
   const c = contagemDoInstantaneo(i, ano);
@@ -384,6 +470,60 @@ export function feriadosNacionais(ano: number): FeriadoNacional[] {
   return lista.filter((f) => ![0, 6].includes(diaDaSemanaISO(f.data))).sort((a, b) => a.data.localeCompare(b.data));
 }
 
+export interface DataDoCalendarioLocal extends FeriadoNacional {
+  /** Onde vale: estadual (Ceará), municipal (Boa Viagem), nacional (ponto facultativo nacional) ou emenda (dia emprensado). */
+  origem: 'NACIONAL' | 'ESTADUAL' | 'MUNICIPAL' | 'EMENDA';
+  /** Costuma ser mantida como dia letivo, com o ponto facultativo movido para outro dia: vem desmarcada por padrão. */
+  costumaSerLetivo?: boolean;
+  /** Emenda: a data do feriado que a originou. */
+  emendaDe?: string;
+}
+
+/**
+ * Datas fixas que o campus de Boa Viagem costuma marcar além das nacionais (informadas pela Coordenação em 29/11/2026).
+ * 20/11 (Consciência Negra) já está em `feriadosNacionais`. Só em dia de semana.
+ */
+const DATAS_LOCAIS: readonly { md: string; nome: string; tipo: 'FERIADO' | 'PONTO_FACULTATIVO'; origem: 'NACIONAL' | 'ESTADUAL' | 'MUNICIPAL'; costumaSerLetivo?: boolean }[] = [
+  { md: '03-19', nome: 'Dia de São José (Ceará)', tipo: 'FERIADO', origem: 'ESTADUAL' },
+  { md: '03-25', nome: 'Data Magna do Ceará', tipo: 'FERIADO', origem: 'ESTADUAL' },
+  { md: '10-16', nome: 'Dia do professor', tipo: 'PONTO_FACULTATIVO', origem: 'NACIONAL' },
+  { md: '10-28', nome: 'Dia do servidor público', tipo: 'PONTO_FACULTATIVO', origem: 'NACIONAL', costumaSerLetivo: true },
+  { md: '11-21', nome: 'Dia do município de Boa Viagem', tipo: 'FERIADO', origem: 'MUNICIPAL' },
+  { md: '12-23', nome: 'Padroeira do município de Boa Viagem', tipo: 'FERIADO', origem: 'MUNICIPAL' },
+];
+
+/** Feriados e pontos facultativos locais (Ceará e Boa Viagem) do ano, só em dia de semana. */
+export function feriadosLocais(ano: number): DataDoCalendarioLocal[] {
+  return DATAS_LOCAIS.map((d) => ({ data: `${ano}-${d.md}`, nome: d.nome, tipo: d.tipo, origem: d.origem, costumaSerLetivo: d.costumaSerLetivo }))
+    .filter((f) => ![0, 6].includes(diaDaSemanaISO(f.data)))
+    .sort((a, b) => a.data.localeCompare(b.data));
+}
+
+/**
+ * Dias emprensados: feriado na terça gera ponto facultativo na segunda; feriado na quinta, na sexta. Só feriados
+ * (ponto facultativo não gera emenda) e só quando o dia da emenda ainda está livre.
+ */
+export function diasEmprensados(feriados: readonly FeriadoNacional[]): DataDoCalendarioLocal[] {
+  const ocupados = new Set(feriados.map((f) => f.data));
+  const lista: DataDoCalendarioLocal[] = [];
+  for (const f of feriados) {
+    if (f.tipo !== 'FERIADO') continue;
+    const dia = diaDaSemanaISO(f.data);
+    const emenda = dia === 2 ? somarDiasISO(f.data, -1) : dia === 4 ? somarDiasISO(f.data, 1) : null;
+    if (!emenda || ocupados.has(emenda)) continue;
+    ocupados.add(emenda);
+    lista.push({ data: emenda, nome: `Dia emprensado (emenda do feriado: ${f.nome})`, tipo: 'PONTO_FACULTATIVO', origem: 'EMENDA', emendaDe: f.data });
+  }
+  return lista.sort((a, b) => a.data.localeCompare(b.data));
+}
+
+/** Tudo o que o campus costuma marcar no ano: nacionais, locais e emendas, para a Coordenação escolher o que vale. */
+export function calendarioSugerido(ano: number): DataDoCalendarioLocal[] {
+  const nacionais: DataDoCalendarioLocal[] = feriadosNacionais(ano).map((f) => ({ ...f, origem: 'NACIONAL' as const }));
+  const todos = [...nacionais, ...feriadosLocais(ano).filter((l) => !nacionais.some((n) => n.data === l.data))];
+  return [...todos, ...diasEmprensados(todos)].sort((a, b) => a.data.localeCompare(b.data));
+}
+
 /** Tipos que se repetem de um ano para o outro nas mesmas semanas (feriados são recalculados). */
 const TIPOS_QUE_SE_REPETEM: readonly TipoEventoCalendario[] = ['FERIAS_DOCENTES', 'ENCONTRO_PEDAGOGICO', 'AVALIACOES_FINAIS'];
 
@@ -410,7 +550,7 @@ export function modeloDoAno(anterior: Instantaneo, anoAnterior: number, ano: num
     if (fim < `${ano}-01-01` || inicio > `${ano}-12-31`) continue;
     eventos.push({ ...e, inicio, fim, imprevisto: false, motivo: '' });
   }
-  for (const f of feriadosNacionais(ano)) {
+  for (const f of [...feriadosNacionais(ano), ...feriadosLocais(ano).filter((l) => !l.costumaSerLetivo)]) {
     if (eventos.some((e) => e.tipo === 'FERIAS_DOCENTES' && e.inicio <= f.data && e.fim >= f.data && f.tipo === 'PONTO_FACULTATIVO')) continue;
     eventos.push({ tipo: f.tipo, inicio: f.data, fim: f.data, descricao: f.nome, suspendeAulas: true, imprevisto: false, motivo: '' });
   }
@@ -421,11 +561,11 @@ export function modeloDoAno(anterior: Instantaneo, anoAnterior: number, ano: num
 /** O calendário não tem nada registrado (nem etapas): é um ano em branco. */
 export const anoEmBranco = (i: Instantaneo) => i.eventos.length === 0 && i.extras.length === 0 && i.etapas.every((e) => !e) && i.semestres.every((s) => !s);
 
-/** Insere os feriados do ano sem sobrescrever o que já foi marcado. */
-export function inserirFeriadosNacionais(e: EstadoDosDias, ano: number): { estado: EstadoDosDias; inseridos: number } {
+/** Insere as datas dadas (por padrão, os feriados nacionais do ano) sem sobrescrever o que já foi marcado. */
+export function inserirFeriadosNacionais(e: EstadoDosDias, ano: number, datas: readonly FeriadoNacional[] = feriadosNacionais(ano)): { estado: EstadoDosDias; inseridos: number } {
   const marcas = new Map(e.marcas);
   let inseridos = 0;
-  for (const f of feriadosNacionais(ano)) {
+  for (const f of datas) {
     if (marcas.has(f.data)) continue;
     marcas.set(f.data, { tipo: f.tipo, descricao: f.nome, suspendeAulas: true, imprevisto: false, motivo: '' });
     inseridos++;

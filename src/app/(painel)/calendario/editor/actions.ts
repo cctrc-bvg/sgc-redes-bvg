@@ -7,7 +7,7 @@ import { prisma } from '@/lib/db';
 import { dataDoBanco, dataParaBanco, formatarData, hojeEmFortaleza } from '@/lib/ausencias/regras';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { anoEmBranco, aplicarEdicoesAosEventos, impactoNosDias, modeloDoAno, TIPOS_DO_EDITOR, validarEdicoes } from '@/lib/calendario/editor';
-import { MOTIVOS_SUSPENSAO } from '@/lib/calendario/regras';
+import { dataValida, ETAPAS, MOTIVOS_SUSPENSAO, nomeEtapa, validarSequencia, type Intervalo } from '@/lib/calendario/regras';
 import { aplicarInstantaneo, aplicarPeriodos, carregarRevisao, comTravaDoAno, garantirRevisaoInicial, garantirRevisoesIniciais, instantaneoAtual, registrarRevisaoSeMudou, ultimaRevisao } from '@/lib/calendario/revisoes';
 import { lerAnoLetivo } from '@/lib/ofertas/regras';
 
@@ -29,12 +29,34 @@ function revalidar() {
 }
 
 /** Grava os dias alterados no editor, de uma vez, e registra a revisão. */
-export async function salvarEdicaoDoCalendario(entrada: { ano: number; baseNumero: number; motivo: string; edicoes: unknown }): Promise<ResultadoEdicao> {
+/** Etapas e semestres vindos da tela (opcional): 4 etapas e 2 semestres, cada um com início e fim ou nulo. */
+function lerPeriodos(x: unknown, ano: number): { ok: true; etapas: (Intervalo | null)[]; semestres: (Intervalo | null)[] } | { ok: false; erro: string } {
+  const o = x as { etapas?: unknown; semestres?: unknown } | null;
+  const um = (v: unknown): Intervalo | null | undefined => {
+    if (v === null) return null;
+    const r = v as Intervalo;
+    return r && typeof r.inicio === 'string' && typeof r.fim === 'string' && dataValida(r.inicio) && dataValida(r.fim) ? { inicio: r.inicio, fim: r.fim } : undefined;
+  };
+  if (!o || !Array.isArray(o.etapas) || o.etapas.length !== ETAPAS.length || !Array.isArray(o.semestres) || o.semestres.length !== 2) return { ok: false, erro: 'Etapas inválidas. Recarregue a página.' };
+  const etapas = o.etapas.map(um);
+  const semestres = o.semestres.map(um);
+  if (etapas.includes(undefined) || semestres.includes(undefined)) return { ok: false, erro: 'Datas de etapas inválidas. Recarregue a página.' };
+  const e = etapas as (Intervalo | null)[];
+  const sm = semestres as (Intervalo | null)[];
+  const erros = [...Object.values(validarSequencia(ETAPAS.map(nomeEtapa), e)), ...Object.values(validarSequencia(['1º semestre', '2º semestre'], sm))];
+  if (erros.length) return { ok: false, erro: erros[0]! };
+  if ([...e, ...sm].some((i) => i && !(i.inicio.startsWith(`${ano}`) || i.fim.startsWith(`${ano}`)))) return { ok: false, erro: `Use datas de ${ano} nas etapas.` };
+  return { ok: true, etapas: e, semestres: sm };
+}
+
+export async function salvarEdicaoDoCalendario(entrada: { ano: number; baseNumero: number; motivo: string; edicoes: unknown; periodos?: unknown }): Promise<ResultadoEdicao> {
   const { usuario } = await exigirPermissao('calendario:gerenciar');
   const ano = lerAnoLetivo(String(entrada.ano));
   if (!ano) return { mensagem: 'Ano inválido. Recarregue a página.' };
   const v = validarEdicoes(entrada.edicoes, ano, MOTIVOS_SUSPENSAO);
   if (!v.ok) return { mensagem: v.erro };
+  const periodos = entrada.periodos === undefined ? null : lerPeriodos(entrada.periodos, ano);
+  if (periodos && !periodos.ok) return { mensagem: periodos.erro };
   const base = Number(entrada.baseNumero);
   if (!Number.isInteger(base) || base < 0) return { mensagem: 'Versão do calendário inválida. Recarregue a página.' };
   const motivo = typeof entrada.motivo === 'string' ? entrada.motivo.slice(0, 200) : '';
@@ -45,6 +67,7 @@ export async function salvarEdicaoDoCalendario(entrada: { ano: number; baseNumer
     await garantirRevisaoInicial(ano, tx);
     const atual = await instantaneoAtual(ano, tx);
     const { criados } = await aplicarInstantaneo(tx, ano, aplicarEdicoesAosEventos(atual, v.edicoes), TIPOS_DO_EDITOR);
+    if (periodos?.ok) await aplicarPeriodos(tx, ano, { ...atual, etapas: periodos.etapas, semestres: periodos.semestres });
     const numero = await registrarRevisaoSeMudou({ ano, autorId: usuario.id, origem: 'EDITOR', motivo }, tx);
     return { conflito: false as const, criados, numero, anterior: (await ultimaRevisao(ano, tx))?.numero ?? 0 };
   });

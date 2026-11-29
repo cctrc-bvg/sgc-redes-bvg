@@ -130,6 +130,9 @@ No sistema: `/calendario`.
 - Ver o ano inteiro ou um mês, imprimir/salvar em PDF e exportar/importar em planilha.
 - Ao registrar uma alteração imprevista, abrir as mensagens prontas para avisar docentes, CAE, nutricionista, Gestão, CTP e turmas.
 - Editor visual: clicar nos dias (Shift+clique para intervalos, Ctrl+clique para dias soltos), escolher a categoria e acompanhar os contadores; cada gravação vira uma revisão que dá para consultar e restaurar.
+- Etapas automáticas: depois de marcar os dias, "Calcular etapas pelos dias letivos" (painel ao lado) define a N1 do primeiro dia letivo até o 50º, a N2 a partir do dia letivo seguinte, e assim até os 200 dias; os semestres acompanham (N1+N2 e N3+N4). O resultado só vale ao salvar, e dá para ajustar à mão em Etapas e semestres.
+- Resumo por dia da semana: abaixo do calendário, a tabela "Resumo dos dias letivos" mostra, por semestre e mês, quantas segundas, terças, quartas, quintas e sextas são letivas, e em quais dias da semana cai a grade dos sábados e domingos letivos; o subtotal e o total do semestre acompanham as marcações.
+- Feriados do campus: no painel ao lado do calendário, "Feriados e pontos facultativos" lista os nacionais, os do Ceará (São José, Data Magna), os de Boa Viagem (Dia do município, Padroeira), o Dia do professor e o Dia do servidor, mais os dias emprensados (ponto facultativo na segunda, se o feriado cai na terça, ou na sexta, se cai na quinta). Marque o que vale no ano e use "Inserir as marcadas"; o Dia do servidor vem desmarcado porque costuma ficar letivo, com o ponto facultativo movido para outro dia.
 - Ano novo: num ano em branco, o editor oferece "Criar o ano a partir do anterior" (etapas, recessos e encontros nas mesmas semanas, mais os feriados nacionais). Ao gravar mudanças que afetam ausências, períodos especiais ou dias já passados, a tela mostra o impacto e pede confirmação.
 
 ### Fluxo: Montar o calendário do ano
