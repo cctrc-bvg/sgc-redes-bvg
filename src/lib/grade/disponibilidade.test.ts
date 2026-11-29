@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aulasEmConflito, avisoDiasNoCampus, lerDiasNoCampus, restricaoDeHorario, type DisponibilidadeDocente } from './disponibilidade';
+import { aulasEmConflito, avisoDiasNoCampus, lerDiasNoCampus, lerPeriodo, periodoAnterior, restricaoDeHorario, type DisponibilidadeDocente } from './disponibilidade';
 import { planejarGrade } from './regras';
 
 const disp = (dias: number[], indisp: [string, string][] = []): DisponibilidadeDocente => ({ diasNoCampus: new Set(dias), indisponiveis: new Map(indisp) });
@@ -57,5 +57,17 @@ describe('planejarGrade com disponibilidade', () => {
     });
     expect(plano.erros['2:b1']).toContain('Outro curso');
     expect(plano.gravar).toEqual([{ chave: '2:b2', ofertaId: 'o1' }]);
+  });
+});
+
+describe('períodos', () => {
+  it('semestre anterior', () => {
+    expect(periodoAnterior(2027, 1)).toEqual({ anoLetivo: 2026, semestreLetivo: 2 });
+    expect(periodoAnterior(2027, 2)).toEqual({ anoLetivo: 2027, semestreLetivo: 1 });
+  });
+  it('lê "2027.1" e recusa o resto', () => {
+    expect(lerPeriodo('2027.1')).toEqual({ anoLetivo: 2027, semestreLetivo: 1 });
+    expect(lerPeriodo('2027.3')).toBeNull();
+    expect(lerPeriodo(undefined)).toBeNull();
   });
 });

@@ -1,52 +1,7 @@
 import Link from 'next/link';
-import { CalendarCheck, CalendarPlus, CalendarRange, ChevronDown, Download, Layers, PencilRuler, Printer, Upload, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, CalendarPlus, CalendarRange, ChevronDown, Download, Layers, PencilRuler, Printer, Upload } from 'lucide-react';
 import { MESES } from '@/lib/calendario/regras';
-
-interface Acao {
-  href: string;
-  rotulo: string;
-  Icone: LucideIcon;
-  /** Link de arquivo (não é navegação do app): usa <a>. */
-  arquivo?: boolean;
-  destaque?: boolean;
-}
-
-const base =
-  'inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-if-verde-700';
-const normal = `${base} text-slate-800 hover:bg-slate-100`;
-const primaria = `${base} bg-if-verde-700 text-white hover:bg-if-verde-800`;
-
-function Grupo({ titulo, acoes, antes }: { titulo: string; acoes: Acao[]; antes?: React.ReactNode }) {
-  return (
-    <li className="flex items-center gap-1">
-      <span className="sr-only">{titulo}:</span>
-      <ul className="flex flex-wrap items-center gap-1">
-        {antes && <li>{antes}</li>}
-        {acoes.map((a) => {
-          const conteudo = (
-            <>
-              <a.Icone aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
-              {a.rotulo}
-            </>
-          );
-          return (
-            <li key={a.rotulo}>
-              {a.arquivo ? (
-                <a href={a.href} className={a.destaque ? primaria : normal}>
-                  {conteudo}
-                </a>
-              ) : (
-                <Link href={a.href} className={a.destaque ? primaria : normal}>
-                  {conteudo}
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </li>
-  );
-}
+import { BarraDeAcoes, classeAcao, type AcaoDaBarra } from '@/components/barra-de-acoes';
 
 const classeSelect =
   'mt-1 block min-h-10 w-full rounded-md border border-slate-400 bg-white px-2 text-sm text-slate-900 focus:border-if-verde-700 focus:outline-none focus:ring-2 focus:ring-if-verde-700';
@@ -64,7 +19,7 @@ function MenuImprimir({ ano }: { ano: number }) {
   ];
   return (
     <details className="group relative">
-      <summary className={`${normal} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+      <summary className={`${classeAcao} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
         <Printer aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
         Imprimir / PDF
         <ChevronDown aria-hidden="true" focusable="false" className="size-4 shrink-0 transition-transform group-open:rotate-180" strokeWidth={1.9} />
@@ -112,41 +67,32 @@ function MenuImprimir({ ano }: { ano: number }) {
   );
 }
 
-/**
- * Barra única de ações do calendário: poucos botões compactos, com ícone e texto (o texto fica sempre visível, o ícone só ajuda
- * a achar), agrupados por finalidade. Quem não edita vê só o grupo de saída (imprimir e exportar).
- */
+/** Ações do calendário (mesmo padrão da Grade horária). Quem não edita vê só imprimir e exportar. */
 export function BarraAcoesCalendario({ ano, mes, podeEditar }: { ano: number; mes: number | null; podeEditar: boolean }) {
   const inicioEvento = mes ? `?inicio=${ano}-${String(mes).padStart(2, '0')}-01` : '';
-  const editar: Acao[] = [
+  const editar: AcaoDaBarra[] = [
     { href: `/calendario/editor?ano=${ano}`, rotulo: 'Editor visual e histórico', Icone: PencilRuler, destaque: true },
     { href: `/calendario/eventos/novo${inicioEvento}`, rotulo: 'Novo evento', Icone: CalendarPlus },
   ];
-  const configurar: Acao[] = [
+  const configurar: AcaoDaBarra[] = [
     { href: `/calendario/etapas?ano=${ano}`, rotulo: 'Etapas', Icone: Layers },
     { href: '/periodos', rotulo: 'Períodos especiais', Icone: CalendarRange },
     { href: '/grade/sabados', rotulo: 'Sábados letivos', Icone: CalendarCheck },
     { href: `/calendario/importar?ano=${ano}`, rotulo: 'Importar', Icone: Upload },
   ];
-  const saida: Acao[] = [
+  const saida: AcaoDaBarra[] = [
     { href: `/exportar/calendario?ano=${ano}`, rotulo: 'Planilha .xlsx', Icone: Download, arquivo: true },
     { href: `/exportar/calendario?ano=${ano}&formato=csv`, rotulo: '.csv', Icone: Download, arquivo: true },
   ];
-  const separador = <li aria-hidden="true" className="mx-1 hidden h-6 w-px bg-slate-300 sm:block" />;
 
   return (
-    <nav aria-label="Ações do calendário" className="mt-4 rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm">
-      <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">
-        {podeEditar && (
-          <>
-            <Grupo titulo="Editar" acoes={editar} />
-            {separador}
-            <Grupo titulo="Configurar" acoes={configurar} />
-            {separador}
-          </>
-        )}
-        <Grupo titulo="Imprimir e exportar" acoes={saida} antes={<MenuImprimir ano={ano} />} />
-      </ul>
-    </nav>
+    <BarraDeAcoes
+      rotulo="Ações do calendário"
+      grupos={[
+        { titulo: 'Editar', acoes: podeEditar ? editar : [] },
+        { titulo: 'Configurar', acoes: podeEditar ? configurar : [] },
+        { titulo: 'Imprimir e exportar', acoes: saida, antes: <MenuImprimir ano={ano} /> },
+      ]}
+    />
   );
 }

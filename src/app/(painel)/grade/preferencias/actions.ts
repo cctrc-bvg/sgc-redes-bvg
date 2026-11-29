@@ -31,10 +31,13 @@ export async function salvarPreferencia(_estado: EstadoPreferencia | undefined, 
   const dias = lerDiasNoCampus(formData.getAll('dia'));
   const observacao = String(formData.get('observacao') ?? '').trim().slice(0, 300) || null;
   const onde = { professorId: usuario.id, anoLetivo: janela.anoLetivo, semestreLetivo: janela.semestreLetivo };
+  const anterior = await prisma.preferenciaAlocacao.findUnique({ where: { professorId_anoLetivo_semestreLetivo: onde }, select: { dias: true } });
+  // Mudou os dias: a decisão anterior da Coordenação deixa de valer e a preferência volta a ficar pendente.
+  const mudou = !anterior || anterior.dias.length !== dias.length || anterior.dias.some((d, i) => d !== dias[i]);
   await prisma.preferenciaAlocacao.upsert({
     where: { professorId_anoLetivo_semestreLetivo: onde },
     create: { ...onde, dias, observacao },
-    update: { dias, observacao },
+    update: mudou ? { dias, observacao, decisao: 'PENDENTE', decididaEm: null, decididaPorId: null, justificativa: null } : { observacao },
   });
   await registrarAuditoria({
     userId: usuario.id,

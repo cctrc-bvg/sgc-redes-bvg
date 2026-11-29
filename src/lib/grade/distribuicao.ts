@@ -16,15 +16,77 @@ export interface ResultadoDistribuicao {
   valores: Record<string, string>;
   colocadas: number;
   faltaram: { ofertaId: string; faltam: number }[];
+  /** Horários vagos entre duas aulas da turma no mesmo dia e turno. */
+  janelas: number;
+  /** Dias em que a turma teria uma única aula (vem ao campus por uma aula só). */
+  diasComUmaAula: number[];
+  /** Dias da semana sem nenhuma aula (a turma deve ter aula de segunda a sexta; só períodos especiais deixam dia vago). */
+  diasSemAula: number[];
+}
+
+/** Chaves das janelas: horários vagos entre a primeira e a última aula da turma no mesmo dia e turno. */
+export function chavesDeJanela(valores: Readonly<Record<string, string>>, celulas: readonly CelulaDaGrade[]): Set<string> {
+  const grupos = new Map<string, CelulaDaGrade[]>();
+  for (const c of celulas) grupos.set(`${c.dia}|${c.turno}`, [...(grupos.get(`${c.dia}|${c.turno}`) ?? []), c]);
+  const janelas = new Set<string>();
+  for (const g of grupos.values()) {
+    const ordens = g.filter((c) => valores[c.chave]).map((c) => c.ordem);
+    if (ordens.length < 2) continue;
+    const [min, max] = [Math.min(...ordens), Math.max(...ordens)];
+    for (const c of g) if (!valores[c.chave] && c.ordem > min && c.ordem < max) janelas.add(c.chave);
+  }
+  return janelas;
+}
+
+/** Dias da grade (segunda a sexta) em que a turma não tem nenhuma aula. */
+export function diasSemAula(valores: Readonly<Record<string, string>>, celulas: readonly CelulaDaGrade[]): number[] {
+  const comAula = new Set(celulas.filter((c) => valores[c.chave]).map((c) => c.dia));
+  return [...new Set(celulas.map((c) => c.dia))].filter((d) => !comAula.has(d)).sort((a, b) => a - b);
+}
+
+/** Dias em que a turma tem exatamente uma aula. */
+export function diasComUmaAula(valores: Readonly<Record<string, string>>, celulas: readonly CelulaDaGrade[]): number[] {
+  const porDia = new Map<number, number>();
+  for (const c of celulas) if (valores[c.chave]) porDia.set(c.dia, (porDia.get(c.dia) ?? 0) + 1);
+  return [...porDia].filter(([, n]) => n === 1).map(([d]) => d).sort((a, b) => a - b);
+}
+
+/**
+ * Custo de uma grade para a turma (quanto menor, melhor). Premia o aproveitamento máximo da turma no campus:
+ * aulas em TODOS os dias da semana (dia sem aula só em período especial: custo altíssimo), nenhuma janela entre aulas,
+ * nenhum dia com uma aula só, aulas distribuídas por igual entre os dias, turnos começando no 1º horário e aulas da
+ * mesma disciplina juntas quando caem no mesmo dia.
+ */
+export function custoDaGrade(valores: Readonly<Record<string, string>>, celulas: readonly CelulaDaGrade[]): number {
+  let custo = chavesDeJanela(valores, celulas).size * 40 + diasComUmaAula(valores, celulas).length * 60 + diasSemAula(valores, celulas).length * 500;
+  const grupos = new Map<string, CelulaDaGrade[]>();
+  const porDia = new Map<number, number>();
+  for (const c of celulas) {
+    if (valores[c.chave]) porDia.set(c.dia, (porDia.get(c.dia) ?? 0) + 1);
+    grupos.set(`${c.dia}|${c.turno}`, [...(grupos.get(`${c.dia}|${c.turno}`) ?? []), c]);
+  }
+  for (const n of porDia.values()) custo += n * n * 1.5; // equilibra o número de aulas entre os dias
+  const diasPorTurno = new Map<number, Set<string>>();
+  for (const g of grupos.values()) {
+    const ocupadas = g.filter((c) => valores[c.chave]);
+    if (ocupadas.length === 0) continue;
+    if (Math.min(...ocupadas.map((c) => c.ordem)) > 0) custo += 6; // turno que não começa no 1º horário
+    diasPorTurno.set(g[0].dia, (diasPorTurno.get(g[0].dia) ?? new Set()).add(g[0].turno));
+    // mesma disciplina duas vezes no dia, mas separadas
+    const porOferta = new Map<string, number[]>();
+    for (const c of ocupadas) porOferta.set(valores[c.chave], [...(porOferta.get(valores[c.chave]) ?? []), c.ordem]);
+    for (const ordens of porOferta.values()) if (ordens.length > 1 && Math.max(...ordens) - Math.min(...ordens) !== ordens.length - 1) custo += 15;
+  }
+  for (const turnos of diasPorTurno.values()) if (turnos.size > 1) custo += 4; // dia com manhã e tarde
+  return custo;
 }
 
 /**
  * Distribuição inicial da grade, só nas células vagas (nunca mexe no que já está preenchido).
- * Respeita os bloqueios (choque com outras turmas, dias fora do campus, indisponibilidades) e usa heurísticas simples:
- * - atende primeiro a disciplina com menos horários possíveis;
- * - espalha as aulas em dias diferentes, no máximo 2 por dia e, se forem 2, seguidas;
- * - prefere o turno em que a turma já tem aulas, para não abrir janelas.
- * É um ponto de partida: a Coordenação revisa e ajusta antes de salvar.
+ * Respeita os bloqueios (choque com outras turmas, dias fora do campus, indisponibilidades) e no máximo 2 aulas da mesma
+ * disciplina por dia. Procura o melhor aproveitamento da turma (ver `custoDaGrade`): aulas de segunda a sexta, sem janelas
+ * desnecessárias e sem a turma vir ao campus por uma aula só. Primeiro coloca cada aula onde o custo cresce menos; depois tenta realocar e trocar as aulas
+ * colocadas por ela enquanto o custo diminuir. É um ponto de partida: a Coordenação revisa e ajusta antes de salvar.
  */
 export function distribuirAutomaticamente(params: {
   valores: Readonly<Record<string, string>>;
@@ -32,40 +94,91 @@ export function distribuirAutomaticamente(params: {
   ofertas: readonly OfertaADistribuir[];
   bloqueios: Readonly<Record<string, string>>;
 }): ResultadoDistribuicao {
-  const valores = { ...params.valores };
+  const valores: Record<string, string> = { ...params.valores };
   const mapa = new Map(params.ofertas.map((o) => [o.id, o]));
   const porChave = new Map(params.celulas.map((c) => [c.chave, c]));
-  const vagas = () => params.celulas.filter((c) => !valores[c.chave]);
-  const possiveis = (o: OfertaADistribuir) => vagas().filter((c) => !motivoDeBloqueio(o.id, c.chave, mapa, params.bloqueios));
+  const proprias = new Set<string>(); // células preenchidas por esta função
+  const pode = (ofertaId: string, c: CelulaDaGrade, ignorar?: string) => {
+    if (valores[c.chave] && c.chave !== ignorar) return false;
+    if (motivoDeBloqueio(ofertaId, c.chave, mapa, params.bloqueios)) return false;
+    const mesmoDia = Object.entries(valores).filter(([k, v]) => v === ofertaId && k !== ignorar && porChave.get(k)?.dia === c.dia).length;
+    return mesmoDia < 2;
+  };
+  const vagasPossiveis = (o: OfertaADistribuir) => params.celulas.filter((c) => pode(o.id, c));
 
-  const fila = params.ofertas.filter((o) => o.faltam > 0).sort((a, b) => possiveis(a).length / a.faltam - possiveis(b).length / b.faltam);
+  const fila = params.ofertas.filter((o) => o.faltam > 0).sort((a, b) => vagasPossiveis(a).length / a.faltam - vagasPossiveis(b).length / b.faltam);
   const faltaram: ResultadoDistribuicao['faltaram'] = [];
   let colocadas = 0;
-
   for (const o of fila) {
     let restam = o.faltam;
     while (restam > 0) {
-      const candidatas = possiveis(o);
-      if (candidatas.length === 0) break;
-      const dela = Object.entries(valores).filter(([, v]) => v === o.id).map(([k]) => porChave.get(k)!).filter(Boolean);
-      const turnosComAula = new Set(Object.entries(valores).filter(([, v]) => v).map(([k]) => porChave.get(k)?.turno));
-      const pontos = (c: CelulaDaGrade) => {
-        const noDia = dela.filter((d) => d.dia === c.dia);
-        if (noDia.length >= 2) return Infinity;
-        let p = noDia.length * 10; // espalhar em dias diferentes
-        if (noDia.length === 1) p += noDia.some((d) => d.turno === c.turno && Math.abs(d.ordem - c.ordem) === 1) ? -8 : 20; // 2ª aula do dia: seguida
-        if (turnosComAula.size > 0 && !turnosComAula.has(c.turno)) p += 5;
-        return p + c.ordem * 0.01;
-      };
-      const melhor = candidatas.map((c) => ({ c, p: pontos(c) })).filter((x) => x.p !== Infinity).sort((a, b) => a.p - b.p)[0];
+      let melhor: CelulaDaGrade | null = null;
+      let menor = Infinity;
+      for (const [i, c] of params.celulas.entries()) {
+        if (!pode(o.id, c)) continue;
+        valores[c.chave] = o.id;
+        const custo = custoDaGrade(valores, params.celulas) + i * 0.001;
+        delete valores[c.chave];
+        if (custo < menor) {
+          menor = custo;
+          melhor = c;
+        }
+      }
       if (!melhor) break;
-      valores[melhor.c.chave] = o.id;
+      valores[melhor.chave] = o.id;
+      proprias.add(melhor.chave);
       colocadas++;
       restam--;
     }
     if (restam > 0) faltaram.push({ ofertaId: o.id, faltam: restam });
   }
-  return { valores, colocadas, faltaram };
+
+  // Busca local: realoca ou troca aulas colocadas aqui enquanto o custo da turma diminuir.
+  let custoAtual = custoDaGrade(valores, params.celulas);
+  for (let passo = 0; passo < 60; passo++) {
+    let melhorou = false;
+    for (const origem of [...proprias]) {
+      const ofertaId = valores[origem];
+      if (!ofertaId) continue;
+      for (const destino of params.celulas) {
+        if (destino.chave === origem) continue;
+        const ocupante = valores[destino.chave];
+        if (ocupante && !proprias.has(destino.chave)) continue;
+        // realocar para vaga, ou trocar com outra aula colocada aqui
+        const antes = { o: valores[origem], d: valores[destino.chave] };
+        delete valores[origem];
+        const cOrigem = porChave.get(origem)!;
+        const cabeIda = !ocupante ? pode(ofertaId, destino) : (() => { delete valores[destino.chave]; const r = pode(ofertaId, destino); valores[destino.chave] = ocupante; return r; })();
+        const cabeVolta = !ocupante || pode(ocupante, cOrigem);
+        if (cabeIda && cabeVolta) {
+          if (ocupante) valores[origem] = ocupante;
+          valores[destino.chave] = ofertaId;
+          const novo = custoDaGrade(valores, params.celulas);
+          if (novo < custoAtual - 1e-9) {
+            custoAtual = novo;
+            melhorou = true;
+            proprias.delete(origem);
+            proprias.add(destino.chave);
+            if (ocupante) proprias.add(origem);
+            break;
+          }
+        }
+        // desfaz
+        if (antes.d) valores[destino.chave] = antes.d;
+        else delete valores[destino.chave];
+        valores[origem] = antes.o;
+      }
+    }
+    if (!melhorou) break;
+  }
+  return {
+    valores,
+    colocadas,
+    faltaram,
+    janelas: chavesDeJanela(valores, params.celulas).size,
+    diasComUmaAula: diasComUmaAula(valores, params.celulas),
+    diasSemAula: diasSemAula(valores, params.celulas),
+  };
 }
 
 /**

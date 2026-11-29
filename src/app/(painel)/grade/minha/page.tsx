@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CalendarCheck, UserX } from 'lucide-react';
+import { classeAcao } from '@/components/barra-de-acoes';
 import { QuadroGrade, SeletorPeriodo, type ConteudoCelula } from '@/components/quadro-grade';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { blocosOrdenados, celulasDoProfessor } from '@/lib/grade/consultas';
@@ -99,14 +101,6 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
         <p className="mt-1 text-slate-700">
           {celulas.length} aula(s) por semana em {new Set(celulas.map((c) => c.turma.nome)).size} turma(s).
         </p>
-        {podeInformar && (
-          <Link
-            href="/ausencias/informar"
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100"
-          >
-            Informar ausência
-          </Link>
-        )}
       </div>
       {params.aviso === 'ausencia-informada' && (
         <div className="mt-4">
@@ -129,17 +123,6 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
           <AvisoSabados anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} />
         </div>
         <aside aria-label="Minha semana, convites e avisos" className="min-w-0 space-y-4">
-          {temPermissao(usuario, 'preferencia:informar') && (
-            <section aria-labelledby="pref" className={`rounded-lg border p-4 ${preferenciaAberta ? 'border-if-verde-700 bg-if-verde-50' : 'border-slate-200 bg-white'}`}>
-              <h2 id="pref" className="font-semibold text-slate-900">Preferência de dias no campus</h2>
-              <p className="mt-1 text-sm text-slate-800">
-                {preferenciaAberta ? 'A Coordenação abriu um período: indique os dias em que prefere estar no campus.' : 'Consulte o que você informou. A indicação só abre quando a Coordenação abre um período.'}
-              </p>
-              <Link href="/grade/preferencias" className="mt-2 inline-flex min-h-11 items-center font-semibold text-if-verde-800 underline underline-offset-2">
-                {preferenciaAberta ? 'Informar preferência' : 'Ver minha preferência'}
-              </Link>
-            </section>
-          )}
       {minhasAusencias.length > 0 && (
         <section aria-labelledby="minhas-ausencias" className="rounded-lg border border-slate-200 bg-white p-4">
           <h2 id="minhas-ausencias" className="font-semibold text-slate-900">
@@ -215,6 +198,29 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
           </p>
         </div>
       )}
+          {(podeInformar || temPermissao(usuario, 'preferencia:informar')) && (
+            <nav aria-label="Ações do docente" className="rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm">
+              <ul className="flex flex-col gap-0.5">
+                {podeInformar && (
+                  <li>
+                    <Link href="/ausencias/informar" className={`${classeAcao} w-full`}>
+                      <UserX aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
+                      Informar ausência
+                    </Link>
+                  </li>
+                )}
+                {temPermissao(usuario, 'preferencia:informar') && (
+                  <li>
+                    <Link href="/grade/preferencias" className={`${classeAcao} w-full`}>
+                      <CalendarCheck aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
+                      {preferenciaAberta ? 'Informar preferência de dias' : 'Minha preferência de dias'}
+                      {preferenciaAberta && <span className="ml-auto rounded bg-if-verde-50 px-1.5 text-xs font-semibold text-if-verde-800 ring-1 ring-if-verde-700">período aberto</span>}
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          )}
         </aside>
       </div>
     </div>

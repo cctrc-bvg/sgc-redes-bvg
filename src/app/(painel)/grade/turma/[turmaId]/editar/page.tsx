@@ -9,7 +9,7 @@ import { blocosOrdenados, celulasDaTurma, disponibilidadesDoSemestre, ocupacaoDe
 import { bloqueiosDosProfessores } from '@/lib/grade/arrastar';
 import { converterGradeAnterior } from '@/lib/grade/distribuicao';
 import { DIAS_SEMANA, NOME_DIA, PREFIXO_CELULA, aulasSemanaisPrevistas, chaveCelula, periodoDaUrl } from '@/lib/grade/regras';
-import { FormularioCopiarAnuais, FormularioGrade, type LinhaEditavel } from './formularios';
+import { FormularioGrade, type LinhaEditavel } from './formularios';
 
 export const metadata: Metadata = { title: 'Editar grade — SGC-Redes' };
 
@@ -51,6 +51,23 @@ export default async function PaginaEditarGrade({
   const anteriores = [...porPeriodo.entries()]
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([rotulo, cel]) => ({ rotulo, ...converterGradeAnterior(cel, ofertaPorDisciplina) }));
+  const [rascunhoBd, versoesBd, preferenciasBd] = await Promise.all([
+    prisma.rascunhoGrade.findUnique({
+      where: { turmaId_anoLetivo_semestreLetivo: { turmaId: turma.id, anoLetivo, semestreLetivo } },
+      select: { dados: true, atualizadoEm: true, autor: { select: { nome: true } } },
+    }),
+    prisma.versaoGrade.findMany({
+      where: { turmaId: turma.id, anoLetivo, semestreLetivo },
+      orderBy: { numero: 'desc' },
+      take: 15,
+      select: { numero: true, dados: true, aulas: true, resumo: true, createdAt: true, autor: { select: { nome: true } } },
+    }),
+    prisma.preferenciaAlocacao.findMany({ where: { professorId: { in: professorIds }, anoLetivo, semestreLetivo }, select: { professorId: true, dias: true } }),
+  ]);
+  const comoGrade = (d: unknown) => Object.fromEntries(Object.entries((d ?? {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)]));
+  const rascunho = rascunhoBd ? { valores: comoGrade(rascunhoBd.dados), em: rascunhoBd.atualizadoEm.toISOString(), autor: rascunhoBd.autor?.nome ?? null } : null;
+  const versoes = versoesBd.map((v) => ({ numero: v.numero, em: v.createdAt.toISOString(), autor: v.autor?.nome ?? null, aulas: v.aulas, resumo: v.resumo, valores: comoGrade(v.dados) }));
+  const preferencias = Object.fromEntries(preferenciasBd.filter((p) => p.dias.length > 0).map((p) => [p.professorId, p.dias]));
   const atual = new Map(celulas.map((c) => [chaveCelula(c.diaSemana, c.blocoId), c.ofertaId ?? '']));
   const periodo = `?ano=${anoLetivo}&sem=${semestreLetivo}`;
 
@@ -80,7 +97,7 @@ export default async function PaginaEditarGrade({
   }));
 
   return (
-    <div>
+    <div className="relative xl:left-1/2 xl:w-[min(96vw,100rem)] xl:-translate-x-1/2">
       <nav aria-label="Trilha" className="text-sm">
         <Link href={`/grade${periodo}`} className="text-if-verde-700 underline underline-offset-2">
           Grade
@@ -95,7 +112,7 @@ export default async function PaginaEditarGrade({
       <h1 className="mt-2 text-2xl font-bold text-slate-900">
         Editar grade — {turma.nome} — {anoLetivo}.{semestreLetivo}
       </h1>
-      <p className="mt-1 text-slate-700">
+      <p className="mt-1 max-w-4xl text-slate-700">
         Arraste cada disciplina para o horário desejado (ou escolha-a na caixa do horário). Disciplinas anuais aparecem nos dois semestres; as técnicas, só no seu. Choques de
         horário do professor com outras turmas e horários fora da disponibilidade cadastrada são recusados na hora e ao salvar.
       </p>
@@ -112,15 +129,6 @@ export default async function PaginaEditarGrade({
         </div>
       ) : (
         <>
-          {semestreLetivo === 2 && (
-            <section aria-labelledby="copiar" className="mt-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 id="copiar" className="font-semibold text-slate-900">
-                Começar pelo 1º semestre
-              </h2>
-              <p className="mb-3 mt-1 text-sm text-slate-700">Copia as aulas das disciplinas anuais do 1º semestre para os horários ainda vagos.</p>
-              <FormularioCopiarAnuais turmaId={turma.id} anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} />
-            </section>
-          )}
           <div className="mt-6">
             <FormularioGrade
               turmaId={turma.id}
@@ -131,6 +139,10 @@ export default async function PaginaEditarGrade({
               ofertas={ofertasDaGrade}
               bloqueios={bloqueios}
               anteriores={anteriores}
+              rascunho={rascunho}
+              versoes={versoes}
+              preferencias={preferencias}
+              copiaAnuais={semestreLetivo === 2}
             />
           </div>
         </>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useRef } from 'react';
+import { useActionState } from 'react';
 import { Alerta, BotaoPrimario } from '@/components/campo';
 import { salvarDisponibilidade, type EstadoDisponibilidade } from './actions';
 
@@ -19,14 +19,12 @@ export function FormularioDisponibilidade(props: {
   diasMarcados: number[];
   indisponiveis: string[]; // chaves "<dia>:<blocoId>"
   motivo: string;
-  preferencia: { dias: number[]; texto: string; observacao: string | null } | null;
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
   const [estado, acao, enviando] = useActionState<EstadoDisponibilidade | undefined, FormData>(salvarDisponibilidade, undefined);
   const marcados = new Set(props.diasMarcados);
   const indisp = new Set(props.indisponiveis);
   return (
-    <form ref={formRef} action={acao} className="space-y-6">
+    <form action={acao} className="space-y-6">
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       {estado?.aviso && <Alerta tipo="info">{estado.aviso}</Alerta>}
       <input type="hidden" name="professorId" value={props.professorId} />
@@ -38,27 +36,6 @@ export function FormularioDisponibilidade(props: {
         <p className="mb-3 text-sm text-slate-700">
           Marque os dias em que o professor está lotado no campus. Regra geral: pelo menos 3 dias; pode ser nos 5. Sem nenhum dia marcado, não há restrição.
         </p>
-        {props.preferencia ? (
-          <div className="mb-3 rounded-md border border-slate-300 bg-slate-50 p-3 text-sm text-slate-800">
-            <p>
-              <strong>Preferência informada pelo professor</strong> (só referência; a decisão é da chefia imediata e da Coordenação): {props.preferencia.texto}.
-            </p>
-            {props.preferencia.observacao && <p className="mt-1">Observação: {props.preferencia.observacao}</p>}
-            <button
-              type="button"
-              className="mt-2 inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-100"
-              onClick={() => {
-                formRef.current?.querySelectorAll<HTMLInputElement>('input[name=dia]').forEach((c) => {
-                  c.checked = props.preferencia!.dias.includes(Number(c.value));
-                });
-              }}
-            >
-              Marcar os dias da preferência
-            </button>
-          </div>
-        ) : (
-          <p className="mb-3 text-sm text-slate-600">O professor ainda não informou preferência de dias para este semestre.</p>
-        )}
         <div className="flex flex-wrap gap-3">
           {props.dias.map((d) => (
             <label key={d.numero} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-900">

@@ -50,6 +50,8 @@ model User {
   diasNoCampus           DiaNoCampus[]
   indisponibilidades     IndisponibilidadeDocente[]
   preferenciasAlocacao   PreferenciaAlocacao[]
+  rascunhosGrade         RascunhoGrade[]
+  versoesGrade           VersaoGrade[]
   janelasPreferencia     JanelaPreferenciaDocente[]
   convitesSubstituicao   ConviteSubstituicao[]
   peisOrientados         PlanoEstudoIndividual[]
@@ -124,6 +126,8 @@ model Turma {
   anoCurso            Int?     // 1, 2 ou 3: liga a turma às disciplinas da matriz daquele ano
 
   gradeHoraria        GradeHorario[]
+  rascunhosGrade      RascunhoGrade[]
+  versoesGrade        VersaoGrade[]
   ofertas             DisciplinaOferta[]
   ausencias           AusenciaDocente[]
   alertasRefeicao     AlertaAlimentacao[]
@@ -805,6 +809,45 @@ model PreferenciaAlocacao {
   dias           Int[]
   observacao     String?
   atualizadaEm   DateTime @updatedAt
+  // Decisão da Coordenação: PENDENTE, ACATADA (dias passam a valer em DiaNoCampus) ou NAO_ACATADA.
+  decisao        String   @default("PENDENTE")
+  decididaEm     DateTime?
+  decididaPorId  String?
+  justificativa  String?
 
   @@unique([professorId, anoLetivo, semestreLetivo], map: "PreferenciaAlocacao_unico")
+}
+
+// Rascunho da edição da grade de uma turma: salvo automaticamente a cada alteração, para não perder o avanço.
+// Não vale como grade oficial (pode estar incompleto); "Salvar grade" publica e apaga o rascunho.
+model RascunhoGrade {
+  id             String   @id @default(cuid())
+  turmaId        String
+  turma          Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  anoLetivo      Int
+  semestreLetivo Int
+  autorId        String?
+  autor          User?    @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  dados          Json     // chave "<dia>:<blocoId>" → ofertaId
+  atualizadoEm   DateTime @updatedAt
+
+  @@unique([turmaId, anoLetivo, semestreLetivo], map: "RascunhoGrade_unico")
+}
+
+// Versão da grade guardada a cada "Salvar grade" (salvamento manual), para consultar e restaurar.
+model VersaoGrade {
+  id             String   @id @default(cuid())
+  turmaId        String
+  turma          Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  anoLetivo      Int
+  semestreLetivo Int
+  numero         Int
+  autorId        String?
+  autor          User?    @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  dados          Json
+  aulas          Int
+  resumo         String
+  createdAt      DateTime @default(now())
+
+  @@unique([turmaId, anoLetivo, semestreLetivo, numero], map: "VersaoGrade_unico")
 }
