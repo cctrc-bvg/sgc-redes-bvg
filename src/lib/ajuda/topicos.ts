@@ -21,7 +21,7 @@ export interface ImagemAjuda {
     rota: string;
     perfil: PerfilCaptura;
     /** Seletor de um link a clicar depois de abrir a rota (ex.: o primeiro item de uma lista). */
-    clicar?: string;
+    clicar?: string | string[];
     /** Seletor de um elemento para centralizar na captura. */
     focar?: string;
     /** Captura a página inteira (rolagem). */
@@ -369,6 +369,18 @@ export const TOPICOS: readonly TopicoAjuda[] = [
         captura: { rota: '/grade/minha', perfil: 'professor' },
       },
       {
+        arquivo: 'grade-editor.jpg',
+        alt: 'Editor da grade de uma turma, com a lista de disciplinas e cargas à esquerda e o quadro semanal ao centro, com destaques de conflito e janelas.',
+        legenda: 'Editor da grade: arraste as disciplinas para os horários; a carga semanal de cada uma é exata.',
+        captura: { rota: '/grade', perfil: 'coordenacao', clicar: ['a[href^="/grade/turma/"]', 'a[href*="/editar"]'], paginaInteira: true },
+      },
+      {
+        arquivo: 'grade-disponibilidade.jpg',
+        alt: 'Página de disponibilidade dos professores, com dias no campus, horários indisponíveis e a preferência informada por cada docente.',
+        legenda: 'Disponibilidade dos professores: dias no campus, indisponibilidades e decisão sobre a preferência.',
+        captura: { rota: '/grade/disponibilidade', perfil: 'coordenacao', paginaInteira: true },
+      },
+      {
         arquivo: 'grade-importar.jpg',
         alt: 'Página de importação da grade com escolha do semestre, modo completar ou substituir e os passos para baixar o modelo e enviar o arquivo.',
         legenda: 'Importação da grade por planilha.',
@@ -600,6 +612,12 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       },
     ],
     imagens: [
+      {
+        arquivo: 'comunicacao-painel.jpg',
+        alt: 'Painel da Comunicação com atalhos para nova mensagem, histórico, contatos, textos-padrão e mensagens periódicas.',
+        legenda: 'Painel da Comunicação: atalhos para cada tarefa.',
+        captura: { rota: '/comunicacao', perfil: 'coordenacao', paginaInteira: true },
+      },
       {
         arquivo: 'comunicacao-avulsa.jpg',
         alt: 'Formulário de mensagem avulsa com texto-padrão, destinatários, campos do texto e o botão Gerar mensagens.',

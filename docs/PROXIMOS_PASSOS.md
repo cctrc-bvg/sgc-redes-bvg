@@ -20,13 +20,14 @@
 - Dia do professor em 15/10 (data nacional). Estudo de usabilidade e progresso: `docs/estudos/USABILIDADE_E_PROGRESSO.md` (NR01–NR12; NR02–NR05 e NR10 feitos).
 - Migrações novas: `20261129190000_disponibilidade_docente`, `20261129200000_preferencia_alocacao`, `20261129210000_rascunho_e_versao_da_grade`, `20261129220000_decisao_da_preferencia` (todas aditivas; o Docker de teste já as aplica no `migrate deploy`).
 
+**Feito depois (sessão de 29/11, continuação, ainda sem commit):** E2E locais `.handoff/e2e/e2e_ausencias.py` e `e2e_calendario.py` atualizados para `/comunicacao/nova`, `/historico` e `/contatos`; capturas do manual refeitas e novas (`grade-editor`, `grade-disponibilidade`, `comunicacao-painel`; `clicar` em `capturar-telas.ts` aceita lista); `docs/MANUAL_DO_USUARIO.md` regenerado; impressão do calendário por recorte sem a quebra de página forçada (conferir no próximo build); busca, "Preparar o ano", prévia de cópia das ofertas e impressão conferidos no navegador, sem erro. tsc e 590 testes passam.
+
 **Próximos passos (em ordem):**
-1. **Atualizar os E2E locais** `.handoff/e2e/e2e_ausencias.py` e `e2e_calendario.py`: ainda postam formulários em `/comunicacao`, que agora é só o painel (usar `/comunicacao/nova`, `/historico`, `/contatos`). Considerar E2E para o editor da grade (carga exata, rascunho, versões) e para preferência/decisão.
-2. **Refazer capturas do manual** (`npm run manual` só gera o texto): `comunicacao-avulsa.jpg` agora é `/comunicacao/nova`; considerar capturas do editor novo, da disponibilidade e do painel da Comunicação (`captura` em `src/lib/ajuda/topicos.ts`).
-3. **E2E completa em banco novo** (15–20 min, `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`, `TMPDIR=~/.cache/sgc-tmp`) antes do congelamento de 04/01/2027; rodar com `next build` limpo.
-4. Conferir no navegador o que só teve teste unitário: impressão do calendário em papel/PDF, "Preparar o ano", copiar ofertas, busca nas listas e a Ajuda dentro da tela.
-5. Perguntar ao usuário se quer **abrir o PR** (descrição em português; avisar que não há CI até 02/12).
-6. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
+1. **E2E completa em banco novo** (15–20 min, `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`, `TMPDIR=~/.cache/sgc-tmp`) antes do congelamento de 04/01/2027, rodando também os `.py` de `.handoff/e2e/`. O `prisma migrate reset` exige consentimento explícito do usuário (trava do Prisma): pedir antes. Banco do Docker de teste: credenciais no `.env`, porta 5433.
+2. Rebuild do Docker (`~/.cache/sgc-tmp/build.sh`) e conferir o PDF de um mês só (esperado: 2 páginas, não 3).
+3. Commitar o que está pendente (pedir antes) e perguntar se quer **abrir o PR** (descrição em português; avisar que não há CI até 02/12). Code review (`/code-review high`) fica para depois, a pedido do usuário.
+4. Considerar E2E para o editor da grade (carga exata, rascunho, versões) e para preferência/decisão.
+5. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
 
 **Decisões assumidas, ainda a confirmar com o usuário:** só a Coordenação edita a disponibilidade (docente edita apenas a preferência); um "motivo" único por professor vale para todos os horários indisponíveis marcados; carga semanal = CH ÷ 20 (técnica) ou ÷ 40 (anual); salvar a grade exige a carga exata (grades antigas ou importadas que não batem só salvam depois de ajustadas; a cópia das anuais e a importação por planilha não conferem a carga).
 

@@ -307,6 +307,14 @@ flowchart LR
 
 *Minha grade (professor): aulas em todas as turmas e convites de substituição.*
 
+![Editor da grade de uma turma, com a lista de disciplinas e cargas à esquerda e o quadro semanal ao centro, com destaques de conflito e janelas.](../public/manual/grade-editor.jpg)
+
+*Editor da grade: arraste as disciplinas para os horários; a carga semanal de cada uma é exata.*
+
+![Página de disponibilidade dos professores, com dias no campus, horários indisponíveis e a preferência informada por cada docente.](../public/manual/grade-disponibilidade.jpg)
+
+*Disponibilidade dos professores: dias no campus, indisponibilidades e decisão sobre a preferência.*
+
 ![Página de importação da grade com escolha do semestre, modo completar ou substituir e os passos para baixar o modelo e enviar o arquivo.](../public/manual/grade-importar.jpg)
 
 *Importação da grade por planilha.*
@@ -536,6 +544,10 @@ flowchart LR
 2. As próximas mensagens já saem com o destinatário e a saudação.
 
 ### Telas
+
+![Painel da Comunicação com atalhos para nova mensagem, histórico, contatos, textos-padrão e mensagens periódicas.](../public/manual/comunicacao-painel.jpg)
+
+*Painel da Comunicação: atalhos para cada tarefa.*
 
 ![Formulário de mensagem avulsa com texto-padrão, destinatários, campos do texto e o botão Gerar mensagens.](../public/manual/comunicacao-avulsa.jpg)
 

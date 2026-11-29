@@ -64,7 +64,7 @@ export default async function PaginaImprimirCalendario({
         <TabelaLegenda />
       </section>
 
-      <div className="break-before-page" />
+      {!parcial && <div className="break-before-page" />}
       <table className="mt-4 w-full border-collapse text-xs break-inside-avoid">
         <caption className="mb-1 text-left font-semibold">Dias letivos</caption>
         <thead>
