@@ -53,7 +53,8 @@ export async function salvarEdicaoDoCalendario(entrada: { ano: number; baseNumer
   const { usuario } = await exigirPermissao('calendario:gerenciar');
   const ano = lerAnoLetivo(String(entrada.ano));
   if (!ano) return { mensagem: 'Ano inválido. Recarregue a página.' };
-  const v = validarEdicoes(entrada.edicoes, ano, MOTIVOS_SUSPENSAO);
+  const periodos0 = entrada.periodos !== undefined;
+  const v = validarEdicoes(entrada.edicoes, ano, MOTIVOS_SUSPENSAO, periodos0);
   if (!v.ok) return { mensagem: v.erro };
   const periodos = entrada.periodos === undefined ? null : lerPeriodos(entrada.periodos, ano);
   if (periodos && !periodos.ok) return { mensagem: periodos.erro };
@@ -138,7 +139,7 @@ export async function previaDoImpactoDoCalendario(entrada: { ano: number; edicoe
   await exigirPermissao('calendario:gerenciar');
   const ano = lerAnoLetivo(String(entrada.ano));
   if (!ano) return { mensagem: 'Ano inválido. Recarregue a página.' };
-  const v = validarEdicoes(entrada.edicoes, ano, MOTIVOS_SUSPENSAO);
+  const v = validarEdicoes(entrada.edicoes, ano, MOTIVOS_SUSPENSAO, true);
   if (!v.ok) return { mensagem: v.erro };
   const { perdidos, ganhos } = impactoNosDias(await instantaneoAtual(ano), v.edicoes, ano);
   const alertas: string[] = [];

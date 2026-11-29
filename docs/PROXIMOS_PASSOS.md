@@ -6,6 +6,46 @@
 
 ---
 
+## 0. Retomada da sessão de 29/11/2026 (calendário e usabilidade) — LER ANTES DO RESTO
+
+**Onde parou.** Branch `calendario-feriados-etapas` (do fork; o 1º lote foi enviado no commit `7a83554`, sem PR aberto).
+**Tudo o que veio depois está só no disco, sem commit** (`git status` mostra ~24 arquivos alterados e ~15 novos). **GitHub Actions sem cota até 02/12/2026:** nenhum push/PR terá CI; valide local (typecheck, 532 testes, build, E2E completa em banco novo). **Pedir confirmação antes de cada push e de abrir PR.**
+
+Feito nesta sessão (tudo com teste unitário; Ajuda e manual atualizados, `npm run manual` rodado):
+- **Editor do calendário** (`/calendario/editor`): calendário como elemento principal e ferramentas na lateral; duplo clique no nome do mês mostra só aquele mês (e "só este mês"); painel de **feriados** nacionais, do Ceará e de Boa Viagem e **dias emprensados** (`calendarioSugerido`, `feriadosLocais`, `diasEmprensados` em `src/lib/calendario/editor.ts`); **etapas automáticas** (`inferirEtapas`: 50 dias letivos por etapa, 200 no ano; semestres = N1+N2 e N3+N4), gravadas junto com os dias (`salvarEdicaoDoCalendario` aceita `periodos`; antes recusava salvar sem dia alterado); tabela **resumo dos dias letivos por dia da semana** (`resumoDosDiasLetivos`, componente `src/components/resumo-dias-letivos.tsx`).
+- **/calendario/etapas:** botão "Calcular pelos dias letivos" (`?calcular=1`), contagem por período e resumo por dia da semana; layout corrigido.
+- **/calendario:** calendário em destaque, resumos na lateral, faixa Ano/Jan–Dez, tabela de datas especiais ao lado na visão de um mês, duplo clique no nome do mês.
+- **/calendario/imprimir:** meses primeiro; depois tabela de legenda (`TabelaLegenda`), resumos, eventos e sábados. **Cores e siglas** de `COR_TIPO_EVENTO`/`SIGLA_TIPO_EVENTO` sem ambiguidade (teste em `regras.test.ts`).
+- **Estudo de usabilidade e progresso:** `docs/estudos/USABILIDADE_E_PROGRESSO.md` (achados U1–U12, requisitos NR01–NR12, progresso ≈ 73%; ≈ 68% contando os refinamentos). Seção 3A tem o andamento.
+- **NR02** telas `loading`/`error`/`not-found`; **NR01** busca (`src/lib/lista.ts`, `BuscaLista`, `Paginacao`) em Usuários, PPE, Disciplinas, Ausências; **NR04** "Copiar de {ano−1}" em Ofertas (e grade, se marcada; `src/lib/ofertas/copiar.ts`); **NR03** `/ano-letivo` "Preparar o ano" (`src/lib/ano-letivo/`, item de menu da Coordenação); **NR05** link "Como funciona esta tela" e tópico `glossario` na Ajuda (`src/components/ajuda-da-tela.tsx`); **NR10 em andamento:** a Minha grade rolava a página inteira no celular (`.sr-only` dentro de `overflow-x-auto`); corrigido em `globals.css` (`.overflow-x-auto { position: relative }`).
+
+Decisões desta sessão (confirmar com o usuário se algo não bater): semestres acompanham as etapas; **Dia do servidor e emendas vêm desmarcados** (a Coordenação escolhe); **Dia do professor usa a data nacional, 15/10** (o usuário ajusta à mão no calendário ao testar); copiar do ano anterior só vale em ano sem nenhuma oferta; ofertas com professor sem acesso, disciplina ou turma desativada ficam de fora e são avisadas.
+
+**Próximo passo imediato:**
+1. O build do Docker de teste (`docker compose -f docker-compose.yml -f docker-compose.teste.yml up --build -d app`, ~10 min) estava rodando com a correção do celular; confirme com `curl localhost:3000/api/saude`.
+2. Rodar a **varredura de rolagem horizontal em 390 px** (Playwright, login `ana.lima@exemplo.edu.br` e `coordenacao@exemplo.edu.br`, senha `Demonstracao2026`; `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`; script temporário dentro do projeto, apagar depois) em: painel, grade/minha, ausencias/informar, ausencias, alimentacao, diarios, ppe, ppi, calendario, ano-letivo, ofertas. Corrigir o que passar de 0 px.
+3. Conferir no navegador o que só foi verificado por teste: impressão do calendário, "Preparar o ano", copiar ofertas, busca e a Ajuda dentro da tela.
+4. **Pedir ao usuário para commitar e enviar** (mensagem em português, com a atribuição pedida); depois, avisar que o PR não terá CI até 02/12.
+5. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário), E2E completa antes de 04/01.
+
+**Pedidos novos do usuário (29/11): implementados e conferidos no Docker de teste (Playwright), SEM commit.** Build do Docker: `next build` pega erros que o `tsc` não pega (ex.: constante exportada de arquivo `'use server'`); sempre rodar antes de commitar.
+- **Grade — disponibilidade do docente:** `DiaNoCampus` e `IndisponibilidadeDocente` (migração `20261129190000_disponibilidade_docente`), regra em `src/lib/grade/disponibilidade.ts` (3 a 5 dias; sem registro = sem restrição; aviso, não trava, se < 3), tela `/grade/disponibilidade` (Coordenação), `planejarGrade` recusa horário fora da disponibilidade.
+- **Preferência de dias (docente):** `JanelaPreferencia`, `JanelaPreferenciaDocente`, `PreferenciaAlocacao` (migração `20261129200000_preferencia_alocacao`), permissão `preferencia:informar`. A Coordenação abre período em `/grade/preferencias/periodos` (todos ou alguns, ordinário ou extraordinário, com datas; pode encerrar); o docente informa em `/grade/preferencias` só com período aberto para ele. É SÓ REFERÊNCIA: não altera `DiaNoCampus`; aparece na tela de disponibilidade com botão "Marcar os dias da preferência". Cartão na Minha grade. Lógica e testes em `src/lib/grade/preferencias.ts`.
+- **Grade — editor** (`/grade/turma/[id]/editar`): arrastar e soltar (`src/lib/grade/arrastar.ts`; conferido com arrasto real: bloqueado mostra o motivo e não altera, livre preenche), **distribuir automaticamente** e **trazer grade de outro período** (`src/lib/grade/distribuicao.ts`; só preenchem vagas na tela, sem salvar). Caixa de escolha mantida (teclado/toque).
+- **Grade — carga exata** (pedido de 29/11): cada disciplina tem de ficar com EXATAMENTE as aulas semanais previstas (CH ÷ 20, ou ÷ 40 se anual; `conferirCarga` em `src/lib/grade/arrastar.ts`). O cartão sai da lista ao completar; arrastar/escolher aula a mais é recusado; trazer grade anterior respeita o limite; o botão "Salvar grade" fica desabilitado com a lista de pendências e a Server Action `salvarGrade` recusa também (grades antigas fora da conta precisam ser acertadas antes de salvar). A cópia de anuais e a importação de planilha NÃO conferem a carga.
+- **Calendário — imprimir recorte** (pedido de 29/11): menu "Imprimir / PDF" na barra; `/calendario/imprimir?ano=&de=&ate=` (meses), `&etapa=1..4`, `&sem=1|2` (`src/lib/calendario/impressao.ts`); recorte parcial mostra só os meses, as etapas que tocam o período, eventos e sábados dentro dele, e omite o resumo por dia da semana (que é do ano).
+- **Preferência duplicada** (corrigido): a tela do docente agrupa janelas por semestre (`agruparPorSemestre`) e a Coordenação não consegue abrir período sobreposto ao ativo (`conflitaComPeriodoAtivo`).
+- **Ofertas** (`/ofertas/[turmaId]`): lista lateral de docentes para arrastar até a disciplina, com a carga semanal em aulas (`src/lib/ofertas/carga.ts`): outras turmas + esta turma, somada ao vivo; anual conta nos dois semestres. Conferido com arrasto real.
+- **Comunicação virou painel:** `/comunicacao` (cartões com ícones), `/nova`, `/historico`, `/contatos` (setores recolhidos), `/modelos`, `/periodicas`. **Pendente: os E2E locais `.handoff/e2e/e2e_ausencias.py` e `e2e_calendario.py` ainda postam em `/comunicacao`; apontar para as novas rotas.** Refazer a captura do manual `comunicacao-avulsa.jpg` (agora `/comunicacao/nova`).
+- **Calendário:** botões grandes viraram a barra compacta `barra-acoes.tsx` (ícone + texto visível, 3 grupos).
+- **Minha grade:** grade larga em destaque (`lg:w-[min(96vw,100rem)]`), coluna lateral com preferência, ausências, convites, mudanças e Minha semana. Sem rolagem horizontal em 390 px.
+- Decisões assumidas (confirmar): a Coordenação edita disponibilidade (docente não); um "motivo" único por professor vale para todos os horários indisponíveis; carga semanal = CH ÷ 20 (técnica) ou ÷ 40 (anual).
+- Ainda sem teste automatizado de UI do arrastar (só unitários da lógica + conferência manual via Playwright, que exige disparar o drag duas vezes: a 1ª soltura da simulação falha).
+
+**Regra de trabalho do usuário:** ao passar de metade da janela de contexto, preparar a sessão para `/clear` (atualizar esta seção e a memória de retomada, listar o que está sem commit e o próximo passo) e avisar o usuário.
+
+---
+
 ## 1. Retomada rápida (5 minutos)
 
 ```bash

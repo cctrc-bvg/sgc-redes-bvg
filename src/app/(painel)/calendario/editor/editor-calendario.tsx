@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Alerta } from '@/components/campo';
+import { ResumoDiasLetivos } from '@/components/resumo-dias-letivos';
 import {
   aplicarCategoria,
   clicarNoDia,
@@ -27,7 +28,7 @@ import {
   type Selecao,
   type SituacaoDoDia,
 } from '@/lib/calendario/editor';
-import { DIAS_LETIVOS_ANO, DIAS_POR_ETAPA, diaDaSemanaISO, MESES, semanasDoMes, somarDiasISO, type Intervalo } from '@/lib/calendario/regras';
+import { COR_TIPO_EVENTO, DIAS_LETIVOS_ANO, DIAS_POR_ETAPA, diaDaSemanaISO, MESES, semanasDoMes, somarDiasISO, type Intervalo } from '@/lib/calendario/regras';
 import { NOME_DIA_EXTENSO } from '@/lib/grade/regras';
 import { previaDoImpactoDoCalendario, salvarEdicaoDoCalendario, type ResultadoEdicao } from './actions';
 
@@ -35,12 +36,12 @@ const COR: Record<SituacaoDoDia, string> = {
   LETIVO: 'bg-white border-slate-300',
   FIM_DE_SEMANA: 'bg-slate-100 border-slate-200 text-slate-600',
   FIM_DE_SEMANA_LETIVO: 'bg-if-verde-100 border-if-verde-700',
-  FERIADO: 'bg-red-100 border-red-400',
-  PONTO_FACULTATIVO: 'bg-rose-100 border-rose-400',
-  FERIAS_DOCENTES: 'bg-sky-100 border-sky-400',
-  ENCONTRO_PEDAGOGICO: 'bg-amber-100 border-amber-400',
-  AVALIACOES_FINAIS: 'bg-orange-100 border-orange-400',
-  SUSPENSAO_AULAS: 'bg-red-200 border-red-600',
+  FERIADO: COR_TIPO_EVENTO.FERIADO,
+  PONTO_FACULTATIVO: COR_TIPO_EVENTO.PONTO_FACULTATIVO,
+  FERIAS_DOCENTES: COR_TIPO_EVENTO.FERIAS_DOCENTES,
+  ENCONTRO_PEDAGOGICO: COR_TIPO_EVENTO.ENCONTRO_PEDAGOGICO,
+  AVALIACOES_FINAIS: COR_TIPO_EVENTO.AVALIACOES_FINAIS,
+  SUSPENSAO_AULAS: COR_TIPO_EVENTO.SUSPENSAO_AULAS,
 };
 
 /** Texto curto no dia (a cor nunca é a única pista). */
@@ -206,9 +207,17 @@ export function EditorCalendario({ ano, instantaneo, baseNumero, somenteLeitura,
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {meses.map((m) => (
             <section key={m} aria-labelledby={`mes-${m}`} className="rounded-lg border border-slate-200 bg-white p-2">
-              <h2 id={`mes-${m}`} className="flex items-center justify-between px-1 text-base font-bold capitalize text-slate-900">
+              <h2
+                id={`mes-${m}`}
+                title={meses.length > 1 ? 'Clique duas vezes para ver só este mês' : 'Clique duas vezes para voltar a ver o ano'}
+                onDoubleClick={() => { if (meses.length > 1) { setMesDe(m); setMesAte(m); } else { setMesDe(1); setMesAte(12); } }}
+                className="flex items-center justify-between gap-2 px-1 text-base font-bold capitalize text-slate-900"
+              >
                 {MESES[m - 1]}
-                {!somenteLeitura && <button type="button" onClick={() => selecionarMes(m)} className="text-xs font-normal normal-case text-if-verde-700 underline underline-offset-2">selecionar o mês</button>}
+                <span className="flex gap-2 text-xs font-normal normal-case">
+                  <button type="button" onClick={() => { setMesDe(m); setMesAte(m); }} className="text-if-verde-700 underline underline-offset-2">só este mês</button>
+                  {!somenteLeitura && <button type="button" onClick={() => selecionarMes(m)} className="text-if-verde-700 underline underline-offset-2">selecionar o mês</button>}
+                </span>
               </h2>
               <table aria-labelledby={`mes-${m}`} className="mt-1 w-full table-fixed border-separate border-spacing-0.5">
                 <thead>
@@ -253,8 +262,8 @@ export function EditorCalendario({ ano, instantaneo, baseNumero, somenteLeitura,
                                   onFocus={() => setFoco(data)}
                                   className={`flex h-14 w-full select-none flex-col items-center justify-start rounded border px-0.5 pt-0.5 text-sm leading-tight ${COR[sit]} ${escolhido ? 'ring-2 ring-slate-900 ring-offset-1' : ''} ${alteradas.has(data) ? 'border-2 border-dashed border-slate-900' : ''} ${somenteLeitura ? 'cursor-default' : 'cursor-pointer'}`}
                                 >
-                                  <span className="font-semibold text-slate-900">{Number(data.slice(8))}</span>
-                                  <span className="max-w-full truncate text-[10px] text-slate-900">{SIGLA[sit]}{outros ? ' •' : ''}</span>
+                                  <span className="font-semibold">{Number(data.slice(8))}</span>
+                                  <span className="max-w-full truncate text-[10px]">{SIGLA[sit]}{outros ? ' •' : ''}</span>
                                   <span className="sr-only">{`, ${rotulo}`}</span>
                                 </button>
                               );
@@ -275,52 +284,7 @@ export function EditorCalendario({ ano, instantaneo, baseNumero, somenteLeitura,
           <p className="mt-1 text-xs text-slate-700">
             Quantas segundas, terças, quartas, quintas e sextas são letivas em cada mês. Em &quot;Sáb./dom.&quot;, os sábados (ou domingos) letivos aparecem na coluna do dia da semana cuja grade seguem. Acompanha as marcações na tela.
           </p>
-          <div className="mt-2 grid gap-4 xl:grid-cols-2">
-            {resumo.map((g) => (
-              <div key={g.rotulo} className="overflow-x-auto">
-                <table className="w-full border-collapse text-center text-sm">
-                  <caption className="border border-slate-400 bg-slate-100 px-2 py-1 font-bold text-slate-900">Resumo dos dias letivos — {g.rotulo}</caption>
-                  <thead>
-                    <tr className="bg-slate-50">
-                      <th scope="col" className="border border-slate-400 px-2 py-1" colSpan={2}>Mês</th>
-                      {['Seg', 'Ter', 'Qua', 'Qui', 'Sex'].map((d) => <th key={d} scope="col" className="border border-slate-400 px-2 py-1">{d}</th>)}
-                      <th scope="col" className="border border-slate-400 px-2 py-1">Soma</th>
-                      <th scope="col" className="border border-slate-400 px-2 py-1">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {g.linhas.map((l) => {
-                      const somaU = l.uteis.reduce((a, b) => a + b, 0);
-                      const somaS = l.fimDeSemana.reduce((a, b) => a + b, 0);
-                      return (
-                        <Fragment key={l.mes}>
-                          <tr>
-                            <th scope="row" rowSpan={2} className="border border-slate-400 px-2 py-1 font-semibold capitalize">{MESES[l.mes - 1]!.slice(0, 3)}</th>
-                            <th scope="row" className="border border-slate-400 px-2 py-1 font-normal">Úteis</th>
-                            {l.uteis.map((n, k) => <td key={k} className="border border-slate-400 px-2 py-1">{n}</td>)}
-                            <td className="border border-slate-400 px-2 py-1">{somaU}</td>
-                            <td rowSpan={2} className="border border-slate-400 px-2 py-1 font-semibold">{somaU + somaS}</td>
-                          </tr>
-                          <tr>
-                            <th scope="row" className="border border-slate-400 px-2 py-1 font-normal">Sáb./dom.</th>
-                            {l.fimDeSemana.map((n, k) => <td key={k} className={`border border-slate-400 px-2 py-1 ${n ? '' : 'bg-slate-100 text-slate-400'}`}>{n || ''}</td>)}
-                            <td className="border border-slate-400 px-2 py-1">{somaS}</td>
-                          </tr>
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-slate-50 font-semibold">
-                      <th scope="row" colSpan={2} className="border border-slate-400 px-2 py-1">Subtotal — {g.rotulo}</th>
-                      {g.subtotal.map((n, k) => <td key={k} className="border border-slate-400 px-2 py-1">{n}</td>)}
-                      <td colSpan={2} className="border border-slate-400 px-2 py-1">{g.total}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            ))}
-          </div>
+          <ResumoDiasLetivos grupos={resumo} />
         </section>
       </div>
 

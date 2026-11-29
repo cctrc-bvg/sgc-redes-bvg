@@ -1,6 +1,7 @@
+import { DuploCliqueAbre } from '@/components/duplo-clique-abre';
 import Link from 'next/link';
 import type { TipoEventoCalendario } from '@prisma/client';
-import { COR_TIPO_EVENTO, MESES, NOME_TIPO_EVENTO, semanasDoMes } from '@/lib/calendario/regras';
+import { COR_TIPO_EVENTO, MESES, NOME_TIPO_EVENTO, SIGLA_TIPO_EVENTO, SUSPENDE_POR_PADRAO, semanasDoMes } from '@/lib/calendario/regras';
 import { NOME_DIA_EXTENSO } from '@/lib/grade/regras';
 
 export interface InfoDia {
@@ -33,12 +34,14 @@ function classeDoDia(d: string, info: InfoDia | undefined) {
 export function MesCompacto({ ano, mes, dias, letivos, hoje }: { ano: number; mes: number; dias: ReadonlyMap<string, InfoDia>; letivos: number; hoje?: string }) {
   return (
     <section aria-label={`${MESES[mes - 1]} de ${ano}`} className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-      <h3 className="flex items-baseline justify-between">
-        <Link href={`/calendario?ano=${ano}&mes=${mes}`} className="font-semibold capitalize text-if-verde-700 underline underline-offset-2">
-          {MESES[mes - 1]}
-        </Link>
-        <span className="text-sm text-slate-700">{letivos} dia(s) letivo(s)</span>
-      </h3>
+      <DuploCliqueAbre href={`/calendario?ano=${ano}&mes=${mes}`} dica="Clique duas vezes para ver só este mês">
+        <h3 className="flex items-baseline justify-between">
+          <Link href={`/calendario?ano=${ano}&mes=${mes}`} className="font-semibold capitalize text-if-verde-700 underline underline-offset-2">
+            {MESES[mes - 1]}
+          </Link>
+          <span className="text-sm text-slate-700">{letivos} dia(s) letivo(s)</span>
+        </h3>
+      </DuploCliqueAbre>
       <table className="mt-2 w-full table-fixed text-center text-xs">
         <thead>
           <tr>
@@ -63,6 +66,9 @@ export function MesCompacto({ ano, mes, dias, letivos, hoje }: { ano: number; me
                       className={`block rounded py-0.5 ${classeDoDia(d, dias.get(d))} ${d === hoje ? 'font-bold ring-2 ring-if-verde-700 ring-offset-1' : ''}`}
                     >
                       <span aria-hidden="true">{Number(d.slice(8))}</span>
+                      <span aria-hidden="true" className="block h-2.5 text-[8px] font-semibold leading-none">
+                        {dias.get(d)?.eventos[0] ? SIGLA_TIPO_EVENTO[dias.get(d)!.eventos[0]!.tipo] : dias.get(d)?.sabadoRef ? 'Let.' : ''}
+                      </span>
                       <span className="sr-only">
                         {d === hoje ? 'Hoje, ' : ''}
                         {descricao(d, dias.get(d))}
@@ -151,5 +157,46 @@ export function Legenda() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Legenda em tabela (para impressão): cor, sigla escrita no dia, tipo de dia e o que acontece com as aulas. */
+export function TabelaLegenda() {
+  const base = [
+    { chave: 'letivo', cor: 'bg-white border-slate-400', sigla: '—', nome: 'Dia letivo', aulas: 'Há aula' },
+    { chave: 'extra', cor: 'bg-if-verde-50 border-if-verde-700', sigla: 'Let.', nome: 'Sábado ou domingo letivo', aulas: 'Há aula (segue a grade de um dia da semana)' },
+    { chave: 'sem', cor: 'bg-slate-100 border-slate-300', sigla: '—', nome: 'Sem aula (fim de semana comum)', aulas: 'Sem aula' },
+  ];
+  const tipos = (Object.keys(NOME_TIPO_EVENTO) as TipoEventoCalendario[]).map((t) => ({
+    chave: t,
+    cor: COR_TIPO_EVENTO[t],
+    sigla: SIGLA_TIPO_EVENTO[t],
+    nome: NOME_TIPO_EVENTO[t],
+    aulas: SUSPENDE_POR_PADRAO[t] ? 'Sem aula' : 'Mantidas (salvo indicação no evento)',
+  }));
+  return (
+    <table className="w-full border-collapse text-xs">
+      <caption className="mb-1 text-left font-semibold">Legenda dos tipos de dia</caption>
+      <thead>
+        <tr>
+          {['Cor', 'Sigla no dia', 'Tipo de dia', 'Aulas'].map((t) => (
+            <th key={t} scope="col" className="border border-slate-400 px-2 py-1 text-left">{t}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {[...base, ...tipos].map((l) => (
+          <tr key={l.chave}>
+            <td className="border border-slate-400 px-2 py-1">
+              <span aria-hidden="true" className={`inline-block h-4 w-10 rounded border ${l.cor}`} />
+              <span className="sr-only">cor do tipo</span>
+            </td>
+            <td className="border border-slate-400 px-2 py-1 font-semibold">{l.sigla}</td>
+            <td className="border border-slate-400 px-2 py-1">{l.nome}</td>
+            <td className="border border-slate-400 px-2 py-1">{l.aulas}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

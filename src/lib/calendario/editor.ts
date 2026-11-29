@@ -486,7 +486,7 @@ export interface DataDoCalendarioLocal extends FeriadoNacional {
 const DATAS_LOCAIS: readonly { md: string; nome: string; tipo: 'FERIADO' | 'PONTO_FACULTATIVO'; origem: 'NACIONAL' | 'ESTADUAL' | 'MUNICIPAL'; costumaSerLetivo?: boolean }[] = [
   { md: '03-19', nome: 'Dia de São José (Ceará)', tipo: 'FERIADO', origem: 'ESTADUAL' },
   { md: '03-25', nome: 'Data Magna do Ceará', tipo: 'FERIADO', origem: 'ESTADUAL' },
-  { md: '10-16', nome: 'Dia do professor', tipo: 'PONTO_FACULTATIVO', origem: 'NACIONAL' },
+  { md: '10-15', nome: 'Dia do professor', tipo: 'PONTO_FACULTATIVO', origem: 'NACIONAL' },
   { md: '10-28', nome: 'Dia do servidor público', tipo: 'PONTO_FACULTATIVO', origem: 'NACIONAL', costumaSerLetivo: true },
   { md: '11-21', nome: 'Dia do município de Boa Viagem', tipo: 'FERIADO', origem: 'MUNICIPAL' },
   { md: '12-23', nome: 'Padroeira do município de Boa Viagem', tipo: 'FERIADO', origem: 'MUNICIPAL' },
@@ -678,9 +678,9 @@ export function impactoNosDias(atual: Instantaneo, edicoes: readonly EdicaoDia[]
 export const MAXIMO_DE_EDICOES = 800;
 
 /** Confere o que veio da tela: tipos, datas do ano, motivo da suspensão e dia de referência dos fins de semana letivos. */
-export function validarEdicoes(bruto: unknown, ano: number, motivosValidos: readonly string[]): { ok: true; edicoes: EdicaoDia[] } | { ok: false; erro: string } {
+export function validarEdicoes(bruto: unknown, ano: number, motivosValidos: readonly string[], permitirVazio = false): { ok: true; edicoes: EdicaoDia[] } | { ok: false; erro: string } {
   if (!Array.isArray(bruto)) return { ok: false, erro: 'Edições inválidas. Recarregue a página.' };
-  if (bruto.length === 0) return { ok: false, erro: 'Nenhuma alteração para salvar.' };
+  if (bruto.length === 0 && !permitirVazio) return { ok: false, erro: 'Nenhuma alteração para salvar.' };
   if (bruto.length > MAXIMO_DE_EDICOES) return { ok: false, erro: `Muitas alterações de uma vez (máximo ${MAXIMO_DE_EDICOES} dias). Salve em partes.` };
   const edicoes: EdicaoDia[] = [];
   const vistas = new Set<string>();

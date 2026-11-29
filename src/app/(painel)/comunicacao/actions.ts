@@ -67,7 +67,7 @@ async function gravarEnvio(params: {
     detalhes: { canal: m.canal, destino: m.destino, modo: params.modo, ausenciaId: params.ausenciaId, sucesso: params.sucesso },
   });
   if (params.ausenciaId) revalidatePath(`/ausencias/${params.ausenciaId}`);
-  revalidatePath('/comunicacao');
+  revalidatePath('/comunicacao', 'layout');
   revalidatePath('/alimentacao');
 }
 
@@ -222,6 +222,6 @@ export async function salvarCanal(_estado: EstadoCanal | undefined, formData: Fo
     entidadeId: id,
     detalhes: { canal: atual.canal, destinoAlterado: (atual.destinoId ?? '') !== destinoId, emailAlterado: (atual.email ?? '') !== email, ativo },
   });
-  revalidatePath('/comunicacao');
+  revalidatePath('/comunicacao', 'layout');
   return { sucesso: true, mensagem: 'Canal salvo.' };
 }

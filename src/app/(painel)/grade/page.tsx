@@ -62,6 +62,16 @@ export default async function PaginaGrade({ searchParams }: { searchParams: Prom
             Importar planilha
           </Link>
         )}
+        {temPermissao(usuario, 'grade:editar') && (
+          <Link href={`/grade/disponibilidade${periodo}`} className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100">
+            Disponibilidade dos professores
+          </Link>
+        )}
+        {temPermissao(usuario, 'grade:editar') && (
+          <Link href="/grade/preferencias/periodos" className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100">
+            Períodos de preferência de dias
+          </Link>
+        )}
         <Link href={`/grade/sabados${periodo}`} className="inline-flex min-h-11 items-center text-if-verde-700 underline underline-offset-2">
           Sábados letivos
         </Link>

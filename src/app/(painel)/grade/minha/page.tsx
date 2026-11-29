@@ -15,6 +15,7 @@ import { semanaDoDocente } from '@/lib/painel/servidor';
 import { SemanaDoDocente } from '@/components/semana-docente';
 import { validarDataISO } from '@/lib/alimentacao-engine';
 import { AvisoSabados } from '../sabados/aviso';
+import { janelaAbertaPara } from '@/lib/grade/preferencias';
 
 export const metadata: Metadata = { title: 'Minha grade — SGC-Redes' };
 
@@ -41,6 +42,12 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
     mudancasDoProfessor(usuario.id, hoje, somarDias(hoje, 14)),
     ehDocente(usuario) ? semanaDoDocente(usuario.id, hoje, segunda) : Promise.resolve(null),
   ]);
+  const janelasPreferencia = temPermissao(usuario, 'preferencia:informar')
+    ? await prisma.janelaPreferencia.findMany({ where: { encerradaEm: null }, select: { inicio: true, fim: true, todos: true, docentes: { select: { professorId: true } } } })
+    : [];
+  const preferenciaAberta = janelasPreferencia.some((j) =>
+    janelaAbertaPara({ inicio: dataDoBanco(j.inicio), fim: dataDoBanco(j.fim), encerrada: false, todos: j.todos, docentes: j.docentes.map((d) => d.professorId) }, usuario.id, hoje),
+  );
   const hrefSemana = (iso: string) => `/grade/minha?ano=${anoLetivo}&sem=${semestreLetivo}&semana=${iso}#semana`;
   const convites = await prisma.conviteSubstituicao.findMany({
     where: { professorId: usuario.id, status: 'PENDENTE', ausencia: { dataAula: { gte: dataParaBanco(hoje) } } },
@@ -77,7 +84,7 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
   }
 
   return (
-    <div>
+    <div className="relative lg:left-1/2 lg:w-[min(96vw,100rem)] lg:-translate-x-1/2">
       <nav aria-label="Trilha" className="text-sm">
         <Link href={`/grade?ano=${anoLetivo}&sem=${semestreLetivo}`} className="text-if-verde-700 underline underline-offset-2">
           Grade
@@ -113,8 +120,28 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
           <Alerta tipo="sucesso">Ausência cancelada. A Coordenação não precisa mais decidir a ocupação dos horários.</Alerta>
         </div>
       )}
+      <div className="mt-4">
+        <SeletorPeriodo anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} anos={anosDoSeletor(anoLetivo)} />
+      </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="min-w-0">
+          <QuadroGrade blocos={blocos} celulas={conteudo} legenda={`Grade de ${usuario.nome} em ${anoLetivo}.${semestreLetivo}`} />
+          <AvisoSabados anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} />
+        </div>
+        <aside aria-label="Minha semana, convites e avisos" className="min-w-0 space-y-4">
+          {temPermissao(usuario, 'preferencia:informar') && (
+            <section aria-labelledby="pref" className={`rounded-lg border p-4 ${preferenciaAberta ? 'border-if-verde-700 bg-if-verde-50' : 'border-slate-200 bg-white'}`}>
+              <h2 id="pref" className="font-semibold text-slate-900">Preferência de dias no campus</h2>
+              <p className="mt-1 text-sm text-slate-800">
+                {preferenciaAberta ? 'A Coordenação abriu um período: indique os dias em que prefere estar no campus.' : 'Consulte o que você informou. A indicação só abre quando a Coordenação abre um período.'}
+              </p>
+              <Link href="/grade/preferencias" className="mt-2 inline-flex min-h-11 items-center font-semibold text-if-verde-800 underline underline-offset-2">
+                {preferenciaAberta ? 'Informar preferência' : 'Ver minha preferência'}
+              </Link>
+            </section>
+          )}
       {minhasAusencias.length > 0 && (
-        <section aria-labelledby="minhas-ausencias" className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
+        <section aria-labelledby="minhas-ausencias" className="rounded-lg border border-slate-200 bg-white p-4">
           <h2 id="minhas-ausencias" className="font-semibold text-slate-900">
             Minhas ausências ({minhasAusencias.length})
           </h2>
@@ -138,7 +165,7 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
         </section>
       )}
       {convites.length > 0 && (
-        <section aria-labelledby="convites" className="mt-4 rounded-lg border border-if-verde-700 bg-if-verde-50 p-4">
+        <section aria-labelledby="convites" className="rounded-lg border border-if-verde-700 bg-if-verde-50 p-4">
           <h2 id="convites" className="font-semibold text-slate-900">Convites de substituição ({convites.length})</h2>
           <ul className="mt-2 space-y-3">
             {convites.map((c) => {
@@ -154,7 +181,7 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
         </section>
       )}
       {mudancas.length > 0 && (
-        <section aria-labelledby="mudancas" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4">
+        <section aria-labelledby="mudancas" className="rounded-lg border border-amber-300 bg-amber-50 p-4">
           <h2 id="mudancas" className="font-semibold text-slate-900">
             <span aria-hidden="true">⚠ </span>Mudanças nos próximos 14 dias
           </h2>
@@ -171,7 +198,7 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
         </section>
       )}
       {semana && (
-        <div className="mt-6 max-w-3xl">
+        <div>
           <SemanaDoDocente
             dias={semana}
             acumula={acumulaDocencia(usuario)}
@@ -188,13 +215,8 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
           </p>
         </div>
       )}
-      <div className="mt-4">
-        <SeletorPeriodo anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} anos={anosDoSeletor(anoLetivo)} />
+        </aside>
       </div>
-      <div className="mt-6">
-        <QuadroGrade blocos={blocos} celulas={conteudo} legenda={`Grade de ${usuario.nome} em ${anoLetivo}.${semestreLetivo}`} />
-      </div>
-      <AvisoSabados anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} />
     </div>
   );
 }

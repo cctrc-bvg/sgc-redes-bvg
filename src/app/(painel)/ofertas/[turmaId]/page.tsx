@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { Alerta } from '@/components/campo';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
-import { disciplinasDaDistribuicao, professoresAptos } from '@/lib/ofertas/consultas';
+import { disciplinasDaDistribuicao, ofertasDeOutrasTurmas, professoresAptos } from '@/lib/ofertas/consultas';
+import { aulasDaOferta, somarCarga } from '@/lib/ofertas/carga';
 import { anoLetivoAtual, lerAnoLetivo, semestreLetivoDaDisciplina } from '@/lib/ofertas/regras';
 import { FormularioDistribuicao, type GrupoDistribuicao } from './formulario-distribuicao';
 
@@ -45,10 +46,18 @@ export default async function PaginaDistribuicao({
     );
   }
 
-  const [disciplinas, professores] = await Promise.all([
+  const [disciplinas, professores, outras] = await Promise.all([
     disciplinasDaDistribuicao({ id: turma.id, anoCurso: turma.anoCurso }, anoLetivo),
     professoresAptos(),
+    ofertasDeOutrasTurmas(turma.id, anoLetivo),
   ]);
+  // Carga que cada docente já tem em outras turmas/cursos no ano (a da turma aberta é somada na tela, ao arrastar).
+  const outrasCargas = Object.fromEntries(
+    professores.map((p) => {
+      const lista = outras.get(p.id) ?? [];
+      return [p.id, { ...somarCarga(lista), detalhes: lista.map((o) => `${o.descricao} (${aulasDaOferta(o)}/sem)`) }];
+    }),
+  );
   const aptos = new Set(professores.map((p) => p.id));
 
   // Professores desativados que ainda constam em alguma oferta: nome para exibir na própria linha.
@@ -71,19 +80,21 @@ export default async function PaginaDistribuicao({
       professorId: oferta?.professorId ?? '',
       professorInativo: oferta && !aptos.has(oferta.professorId) ? inativos.get(oferta.professorId) : undefined,
       bloqueioRemocao: Boolean(oferta && (oferta._count.horarios > 0 || oferta._count.ausencias > 0)),
+      semestre: semestreLetivoDaDisciplina(d.semestreCurso),
+      cargaHoraria: d.cargaHoraria,
     });
   }
   const ordenados = (['anual', 1, 2] as const).flatMap((k) => (grupos.has(k) ? [grupos.get(k)!] : []));
   const comProfessor = disciplinas.filter((d) => d.ofertas.length > 0).length;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       {trilha}
       <h1 className="mt-2 text-2xl font-bold text-slate-900">
         {turma.nome} — {anoLetivo}
       </h1>
       <p className="mt-1 text-slate-700">
-        {comProfessor} de {disciplinas.length} disciplina(s) com professor. Escolha o professor de cada disciplina e salve no fim da página.
+        {comProfessor} de {disciplinas.length} disciplina(s) com professor. Arraste um professor da lista para a disciplina (ou escolha na caixa de cada disciplina) e salve no fim da página.
       </p>
 
       {professores.length === 0 && (
@@ -101,7 +112,7 @@ export default async function PaginaDistribuicao({
         </div>
       ) : (
         <div className="mt-6">
-          <FormularioDistribuicao turmaId={turma.id} anoLetivo={anoLetivo} grupos={ordenados} professores={professores} />
+          <FormularioDistribuicao turmaId={turma.id} anoLetivo={anoLetivo} grupos={ordenados} professores={professores} outrasCargas={outrasCargas} />
         </div>
       )}
     </div>

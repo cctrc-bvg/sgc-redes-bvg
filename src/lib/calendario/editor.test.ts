@@ -157,7 +157,7 @@ describe('modelo de calendário novo', () => {
     expect(l.find((x) => x.nome === 'Dia do servidor público')).toMatchObject({ data: '2027-10-28', tipo: 'PONTO_FACULTATIVO', costumaSerLetivo: true });
     expect(l.find((x) => x.nome.startsWith('Padroeira'))?.data).toBe('2027-12-23');
     expect(l.some((x) => x.nome.startsWith('Dia do município'))).toBe(false); // 21/11/2027 é domingo
-    expect(l.some((x) => x.nome === 'Dia do professor')).toBe(false); // 16/10/2027 é sábado
+    expect(l.find((x) => x.nome === 'Dia do professor')?.data).toBe('2027-10-15'); // data nacional (sexta)
   });
 
   it('dias emprensados: terça gera segunda, quinta gera sexta, e não duplica dia já marcado', () => {
@@ -357,5 +357,12 @@ describe('etapas deduzidas dos dias letivos', () => {
     expect(r.faltam).toBeGreaterThan(0);
     expect(r.etapas[1]).not.toBeNull();
     expect(r.etapas[3]).toBeNull(); // só chega à N2
+  });
+});
+
+describe('salvar só as etapas', () => {
+  it('sem dias alterados só passa quando há etapas a gravar', () => {
+    expect(validarEdicoes([], 2027, []).ok).toBe(false);
+    expect(validarEdicoes([], 2027, [], true)).toEqual({ ok: true, edicoes: [] });
   });
 });

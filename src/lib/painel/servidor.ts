@@ -187,7 +187,7 @@ async function reposicoesSemData(hojeISO: string): Promise<{ vencidas: number; a
 }
 
 /** Disciplinas ativas da matriz sem oferta (professor) nas turmas ativas, no ano letivo (como em Ofertas). */
-async function disciplinasSemProfessorNoAno(ano: number): Promise<number> {
+export async function disciplinasSemProfessorNoAno(ano: number): Promise<number> {
   const [turmas, disciplinas, ofertas] = await Promise.all([
     prisma.turma.findMany({ where: { ativa: true, anoCurso: { not: null } }, select: { id: true, anoCurso: true } }),
     prisma.disciplina.findMany({ where: { ativa: true, anoCurso: { not: null } }, select: { id: true, anoCurso: true } }),

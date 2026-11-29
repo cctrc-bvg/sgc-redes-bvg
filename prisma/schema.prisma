@@ -47,6 +47,10 @@ model User {
   substituicoesFeitas    AusenciaDocente[]  @relation("ProfessorSubstituto")
   coberturasFeitas       CoberturaBloco[]
   revisoesCalendario     CalendarioRevisao[]
+  diasNoCampus           DiaNoCampus[]
+  indisponibilidades     IndisponibilidadeDocente[]
+  preferenciasAlocacao   PreferenciaAlocacao[]
+  janelasPreferencia     JanelaPreferenciaDocente[]
   convitesSubstituicao   ConviteSubstituicao[]
   peisOrientados         PlanoEstudoIndividual[]
   ppisOrientadas         PpiAtividade[]
@@ -187,6 +191,7 @@ model BlocoHorario {
   horaFim    String // ex: "08:20"
 
   grades     GradeHorario[]
+  indisponibilidades IndisponibilidadeDocente[]
   gradesEspeciais GradeEspecial[]
   coberturas CoberturaBloco[] @relation("BlocoCoberto")
   adiantamentosOrigem CoberturaBloco[] @relation("BlocoOrigemAdiantamento")
@@ -733,4 +738,73 @@ model CalendarioRevisao {
 
   @@unique([anoLetivo, numero])
   @@index([anoLetivo, createdAt])
+}
+
+// Dias da semana em que o docente está lotado no campus no semestre (1=Segunda … 5=Sexta).
+// Sem nenhum registro, vale a regra aberta: o docente pode receber aulas nos cinco dias.
+model DiaNoCampus {
+  id          String @id @default(cuid())
+  professorId String
+  professor   User   @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  anoLetivo   Int
+  semestreLetivo Int
+  diaSemana   Int
+
+  @@unique([professorId, anoLetivo, semestreLetivo, diaSemana], map: "DiaNoCampus_unico")
+}
+
+// Horário em que o docente não pode receber aula (ex.: aulas em outro curso ou instituição).
+model IndisponibilidadeDocente {
+  id          String       @id @default(cuid())
+  professorId String
+  professor   User         @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  anoLetivo   Int
+  semestreLetivo Int
+  diaSemana   Int
+  blocoId     String
+  bloco       BlocoHorario @relation(fields: [blocoId], references: [id], onDelete: Cascade)
+  motivo      String?
+
+  @@unique([professorId, anoLetivo, semestreLetivo, diaSemana, blocoId], map: "IndisponibilidadeDocente_unico")
+}
+
+// Período em que a Coordenação abre ao docente a indicação de preferência de dias de alocação para um semestre.
+// Normalmente no fim do semestre, para o seguinte; pode ser aberto em caráter extraordinário, para todos ou só para alguns.
+model JanelaPreferencia {
+  id             String   @id @default(cuid())
+  anoLetivo      Int      // semestre PARA o qual valem as preferências
+  semestreLetivo Int
+  extraordinaria Boolean  @default(false)
+  inicio         DateTime @db.Date
+  fim            DateTime @db.Date
+  todos          Boolean  @default(true)
+  observacao     String?
+  encerradaEm    DateTime?
+  criadaPorId    String?
+  createdAt      DateTime @default(now())
+  docentes       JanelaPreferenciaDocente[]
+}
+
+model JanelaPreferenciaDocente {
+  janelaId    String
+  janela      JanelaPreferencia @relation(fields: [janelaId], references: [id], onDelete: Cascade)
+  professorId String
+  professor   User              @relation(fields: [professorId], references: [id], onDelete: Cascade)
+
+  @@id([janelaId, professorId])
+}
+
+// Preferência de dias no campus informada pelo docente. É só referência: a decisão é da chefia imediata e da Coordenação,
+// e os dias que valem para a grade ficam em DiaNoCampus.
+model PreferenciaAlocacao {
+  id             String   @id @default(cuid())
+  professorId    String
+  professor      User     @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  anoLetivo      Int
+  semestreLetivo Int
+  dias           Int[]
+  observacao     String?
+  atualizadaEm   DateTime @updatedAt
+
+  @@unique([professorId, anoLetivo, semestreLetivo], map: "PreferenciaAlocacao_unico")
 }

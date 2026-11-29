@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { validarDataISO } from '@/lib/alimentacao-engine';
 import { anoLetivoAtual, lerAnoLetivo } from '@/lib/ofertas/regras';
+import { restricaoDeHorario, type DisponibilidadeDocente } from '@/lib/grade/disponibilidade';
 
 /** Dias com grade própria (1=Segunda … 5=Sexta). Sábado letivo segue um destes (G14). */
 export const DIAS_SEMANA = [1, 2, 3, 4, 5] as const;
@@ -69,12 +70,14 @@ export interface PlanoGrade {
  * - Só aceita ofertas da própria turma válidas no semestre (`ofertas`).
  * - Recusa choque de horário: o professor já dá aula em outra turma no mesmo dia e bloco
  *   (`ocupacao`: "<professorId>|<chave>" → nome da outra turma).
+ * - Recusa horário em que o professor não está no campus ou está indisponível (`disponibilidade`, por professor).
  */
 export function planejarGrade(params: {
   atuais: ReadonlyMap<string, string | null>;
   desejado: ReadonlyMap<string, string>;
   ofertas: ReadonlyMap<string, OfertaNaGrade>;
   ocupacao: ReadonlyMap<string, string>;
+  disponibilidade?: ReadonlyMap<string, DisponibilidadeDocente>;
 }): PlanoGrade {
   const plano: PlanoGrade = { gravar: [], remover: [], erros: {} };
   for (const [chave, ofertaId] of params.desejado) {
@@ -86,6 +89,11 @@ export function planejarGrade(params: {
     const oferta = params.ofertas.get(ofertaId);
     if (!oferta) {
       plano.erros[chave] = 'Disciplina inválida para esta turma neste semestre.';
+      continue;
+    }
+    const restricao = restricaoDeHorario(params.disponibilidade?.get(oferta.professorId), chave);
+    if (restricao) {
+      plano.erros[chave] = `Horário indisponível: ${restricao}.`;
       continue;
     }
     const outraTurma = params.ocupacao.get(`${oferta.professorId}|${chave}`);
