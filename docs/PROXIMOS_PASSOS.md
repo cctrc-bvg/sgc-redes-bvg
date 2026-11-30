@@ -35,7 +35,9 @@
 1. **Code review** (`/code-review high`) do PR #14: fica para depois, a pedido do usuário. Depois de 02/12, conferir o CI do PR.
 2. Os `.py` de `.handoff/e2e/` passam (ausências 126 OK, calendário 65 OK). Para rodá-los sem `npm run build` local (falha sem rede para o Google Fonts): `docker cp sgc_redes_app:/app .next/standalone`, trocar `node_modules/.prisma/client` pelo do host (a imagem é Alpine/musl) e usar `e2e_ambiente.sh`. O `prisma migrate reset` exige consentimento explícito (trava do Prisma); banco do Docker de teste: credenciais no `.env`, porta 5433.
 3. Feito em 30/11: `e2e/grade-editor.spec.ts` (carga exata, desfazer, rascunho, sem versão repetida) e `e2e/preferencia-dias.spec.ts` (abrir período, informar, acatar; usa 2027.1, então rode em banco novo). Falta cobrir o arrastar com mouse (primeira soltura simulada falha) e a distribuição automática pela tela.
-4. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
+4. Feito em 30/11 (branch `usabilidade-nr06-nr09`, PR #15): NR06, NR07, NR08, NR09 (Usuários, Turmas, Disciplinas, Ausências), NR11. Restam: NR09 em Diários e PPE/PPI, NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
+
+**EXPANSÃO (30/11/2026): ler `docs/estudos/EXPANSAO_PEIAC_E_MULTICURSO.md` (seção 5).** PEI-AC (Res. 142): acompanhar o processo e gerar os documentos para o SEI **sem guardar o conteúdo** até o RIPD (o usuário fará depois); multicurso: arquitetura A (campus com vários cursos), 2º curso = Agropecuária. Nada disso entra antes do piloto de 11/01/2027 (alvo 2027.2; o N0 pode vir antes).
 
 **Decisões CONFIRMADAS pelo usuário em 30/11/2026** (carga: 1 h semanal = 20 h de CH, já implementado): só a Coordenação edita a disponibilidade (docente edita apenas a preferência); um "motivo" único por professor vale para todos os horários indisponíveis marcados; carga semanal = CH ÷ 20 (técnica) ou ÷ 40 (anual); salvar a grade exige a carga exata (grades antigas ou importadas que não batem só salvam depois de ajustadas; a cópia das anuais e a importação por planilha não conferem a carga).
 

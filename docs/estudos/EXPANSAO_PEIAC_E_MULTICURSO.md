@@ -230,15 +230,28 @@ O lado bom: **o professor já é uma entidade única** (`User`) e a detecção d
 | 5 | Decisão sobre N2 após RIPD e parecer do encarregado | 06/2027 |
 | 6 | F2 (segundo curso) e F3 | 2027.2 |
 
-## 5. Decisões necessárias do usuário
+## 5. Decisões do usuário (30/11/2026)
 
-1. **Confirmar E1** (PIAC = PEI-AC) e **E3** (guardar o conteúdo ou só acompanhar). *Sugestão: acompanhar primeiro (N0 + N1).*
-2. **Escolher o degrau do PEI-AC** a perseguir em 2027: N0+N1 (recomendado), até N2, ou completo.
-3. **Escolher a arquitetura multicurso**: A (recomendada) ou B.
-4. **Definir o responsável institucional**: Direção de Ensino/NAPNE apoiam? Há um segundo curso integrado do campus disposto a ser piloto?
-5. **Proteção de dados:** pedir ao encarregado de dados do IFCE o parecer e o RIPD antes do N2. *Sugestão: iniciar essa conversa agora, porque é o item mais demorado.*
-6. **Nomes:** usar "PEI-AC" e o menu "Inclusão" para não colidir com o PEI (Plano de Estudo Individual) já existente.
-7. **Prioridade frente ao backlog atual**: as duas expansões não entram antes do piloto. Confirmar.
+| # | Decisão |
+|---|---|
+| 1 | **Confirmado:** o documento é o **PEI-AC** (Res. 142). |
+| 2 | **Aceita a sugestão:** acompanhar o processo primeiro (N0 + N1); o documento oficial segue no SEI. |
+| 3 | **Ambição:** ir o mais longe possível, com **prioridade para apoiar a produção dos documentos que serão anexados ao SEI** (PEI-AC, Parecer Descritivo, Relatório do Conselho de Classe, Termo, relatórios de certificação). |
+| 4 | **Arquitetura A:** uma instância por campus, com vários cursos. |
+| 5 | **Segundo curso (piloto da F2):** curso integrado em **Agropecuária**. |
+| 6 | **Parecer do encarregado de dados e RIPD:** o usuário fará **depois**; até lá, nada de dado sensível persistido (ver 5.1). |
+
+### 5.1 Como conciliar as decisões 2, 3 e 6
+
+Produzir os documentos exige que alguém digite o conteúdo (necessidades, adaptações, pareceres). Sem o RIPD, **o servidor não deve guardar esse conteúdo**. Proposta de trabalho: **geração sem guardar** (stateless): o formulário monta o documento no navegador/servidor e entrega **PDF/DOCX para anexar no SEI**, sem gravar o conteúdo no banco. O que o sistema **guarda** é só o andamento (N1: etapa, prazos, número SEI, responsáveis). Quando o RIPD sair, a gravação do conteúdo (N2) vira uma decisão separada, sem retrabalho nos modelos.
+
+### 5.2 Plano de trabalho derivado
+
+1. **N0 + geração de documentos sem guardar:** modelos do Anexo VII (PEI-AC), VIII (Parecer Descritivo), XII (Relatório do Conselho de Classe), III (Termo) e II (identificação espontânea), com cabeçalho do campus e do curso, prontos para PDF/DOCX; Ajuda com o fluxo e os prazos.
+2. **F0:** entidade *Curso* (sem mudar o comportamento) e, em seguida, **Estudante**.
+3. **N1:** acompanhamento do processo e prazos, já ciente de curso.
+4. **F1 e F2:** escopo por curso e **Agropecuária** como segundo curso (atenção: regime e matriz podem diferir, por exemplo ano letivo anual e carga em horas-aula; levantar a matriz antes).
+5. N2 (guardar conteúdo) só depois do RIPD.
 
 ## 6. Material de apoio
 
