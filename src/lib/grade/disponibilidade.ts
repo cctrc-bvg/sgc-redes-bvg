@@ -14,6 +14,8 @@ export const DIAS_MINIMOS_NO_CAMPUS = 3;
 export interface DisponibilidadeDocente {
   diasNoCampus: ReadonlySet<number>;
   indisponiveis: ReadonlyMap<string, string>;
+  /** Dias (1 a 5) em que tem aula à noite fora deste sistema (cursos superiores ou outros): só recomendação, não restringe. */
+  noites?: ReadonlySet<number>;
 }
 
 export const SEM_RESTRICAO: DisponibilidadeDocente = { diasNoCampus: new Set(), indisponiveis: new Map() };

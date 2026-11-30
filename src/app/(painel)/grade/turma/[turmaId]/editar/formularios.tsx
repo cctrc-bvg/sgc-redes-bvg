@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import { Alerta, BotaoPrimario, BotaoSecundario } from '@/components/campo';
+import { montarVisaoDocentes, type DocenteDaVisao } from '@/lib/grade/recomendacoes';
+import { PainelDocentes, type BlocoDoPainel } from './painel-docentes';
 import { conferirCarga, motivoDeBloqueio, soltarNaCelula } from '@/lib/grade/arrastar';
 import { aplicarGradeAnterior, chavesDeJanela, diasComUmaAula, diasSemAula, distribuirAutomaticamente } from '@/lib/grade/distribuicao';
 import { desfazer, empurrar, mesmaGrade, novoHistorico, refazer, type Historico } from '@/lib/grade/historico';
@@ -91,6 +93,9 @@ export function FormularioGrade(
     versoes: VersaoDaGrade[];
     preferencias: Record<string, number[]>; // professorId → dias preferidos (só referência)
     copiaAnuais: boolean; // 2º semestre: oferece copiar as anuais do 1º
+    docentes: DocenteDaVisao[]; // todos os docentes, para a visão consolidada e as recomendações
+    nomeDaTurma: string;
+    blocos: BlocoDoPainel[];
   },
 ) {
   const [estado, acao, enviando] = useActionState<EstadoGrade | undefined, FormData>(salvarGrade, undefined);
@@ -161,6 +166,27 @@ export function FormularioGrade(
     () => [...conferirCarga(valores, props.ofertas), ...(conflitos.size > 0 ? [`${conflitos.size} aula(s) em conflito de horário do professor (marcadas em vermelho): remova ou mova.`] : [])],
     [valores, props.ofertas, conflitos],
   );
+  // Visão consolidada dos docentes e recomendações de carga (não travam o salvamento).
+  const professorDaOferta = useMemo(() => new Map(props.ofertas.map((o) => [o.id, { professorId: o.professorId, disciplina: o.disciplina }])), [props.ofertas]);
+  const visaoDocentes = useMemo(() => montarVisaoDocentes(props.docentes, props.blocos, valores, professorDaOferta, props.nomeDaTurma), [props.docentes, props.blocos, valores, professorDaOferta, props.nomeDaTurma]);
+  const totalRecomendacoes = visaoDocentes.reduce((n, v) => n + v.recomendacoes.length, 0);
+  // Células DESTA turma envolvidas numa recomendação, para avisar na própria célula.
+  const recomendadas = useMemo(() => {
+    const r = new Map<string, string[]>();
+    const blocoPorId = new Map(props.blocos.map((b) => [b.id, b]));
+    for (const v of visaoDocentes) {
+      for (const rec of v.recomendacoes) {
+        for (const c of celulasPlanas) {
+          const o = valores[c.chave] ? mapaOfertas.get(valores[c.chave]) : undefined;
+          if (!o || o.professorId !== v.id || c.dia !== rec.dia) continue;
+          const bloco = blocoPorId.get(c.chave.split(':')[1] ?? '');
+          const envolvida = rec.tipo === 'tres-turnos' ? true : bloco?.turno === 'MANHA' && bloco.ordem === 1;
+          if (envolvida) r.set(c.chave, [...(r.get(c.chave) ?? []), rec.texto]);
+        }
+      }
+    }
+    return r;
+  }, [visaoDocentes, valores, celulasPlanas, mapaOfertas, props.blocos]);
   // Disciplinas "estacionadas": somem da lista quando completam as aulas semanais previstas.
   const estacionadas = props.ofertas.filter((o) => o.previstas <= 0 || (alocadas.get(o.id) ?? 0) < o.previstas);
 
@@ -316,9 +342,6 @@ export function FormularioGrade(
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
     <form action={acao} className="min-w-0 space-y-4" noValidate>
-      {estado?.mensagem && !editadoDesdeEnvio && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
-      <div aria-live="assertive">{aviso && <Alerta tipo="erro">{aviso}</Alerta>}</div>
-      <div aria-live="polite">{info && <Alerta tipo="info">{info}</Alerta>}</div>
       <CamposOcultos {...props} />
 
       {rascunhoDisponivel && (
@@ -363,6 +386,9 @@ export function FormularioGrade(
         </span>
         <span className={janelas.size ? 'font-semibold text-amber-800' : ''}>
           <span aria-hidden="true">{janelas.size ? '◐ ' : '✔ '}</span>Janelas: {janelas.size}
+        </span>
+        <span className={totalRecomendacoes ? 'font-semibold text-amber-800' : ''}>
+          <span aria-hidden="true">{totalRecomendacoes ? '◐ ' : '✔ '}</span>Recomendações de carga dos docentes: {totalRecomendacoes}
         </span>
         <span className={diasVagos.length ? 'font-semibold text-if-vermelho-700' : ''}>
           <span aria-hidden="true">{diasVagos.length ? '✖ ' : '✔ '}</span>
@@ -445,6 +471,11 @@ export function FormularioGrade(
                                   <span aria-hidden="true">◐ </span>Fora da preferência do professor (referência)
                                 </span>
                               )}
+                              {recomendadas.get(c.chave)?.map((t) => (
+                                <span key={t} className="mt-0.5 block font-semibold text-amber-800">
+                                  <span aria-hidden="true">◐ </span>Recomendação: {t}
+                                </span>
+                              ))}
                             </span>
                             <button
                               type="button"
@@ -498,6 +529,12 @@ export function FormularioGrade(
           </tbody>
         </table>
       </div>
+      {/* Alertas embaixo da grade, fixos na parte de baixo da janela enquanto a grade está na tela: aparecem sem rolar. */}
+      <div className="sticky bottom-3 z-20 flex flex-col gap-2 [&>div:empty]:hidden">
+        {estado?.mensagem && !editadoDesdeEnvio && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
+        <div aria-live="assertive">{aviso && <Alerta tipo="erro">{aviso}</Alerta>}</div>
+        <div aria-live="polite">{info && <Alerta tipo="info">{info}</Alerta>}</div>
+      </div>
       {pendencias.length > 0 && (
         <div id="pendencias-carga" className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-slate-900">
           <p className="font-semibold">Para salvar, cada disciplina precisa ter exatamente as aulas semanais da sua carga horária:</p>
@@ -535,6 +572,12 @@ export function FormularioGrade(
           </ul>
         )}
       </details>
+
+      <PainelDocentes
+        visao={visaoDocentes}
+        blocos={props.blocos}
+        dias={props.dias.map((nome, i) => ({ numero: i + 1, curto: nome.slice(0, 3) }))}
+      />
     </form>
 
     <aside aria-label="Pontos de partida e disciplinas" className="min-w-0 space-y-3 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto">

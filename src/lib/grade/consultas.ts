@@ -61,18 +61,20 @@ export function sabadosDoSemestre(anoLetivo: number, semestreLetivo: number) {
 /** Dias no campus e indisponibilidades por docente no semestre (só quem tem algum registro; os demais valem sem restrição). */
 export async function disponibilidadesDoSemestre(anoLetivo: number, semestreLetivo: number, professorIds?: readonly string[]) {
   const onde = { anoLetivo, semestreLetivo, ...(professorIds ? { professorId: { in: [...professorIds] } } : {}) };
-  const [dias, indisponiveis] = await Promise.all([
+  const [dias, indisponiveis, noites] = await Promise.all([
     prisma.diaNoCampus.findMany({ where: onde, select: { professorId: true, diaSemana: true } }),
     prisma.indisponibilidadeDocente.findMany({ where: onde, select: { professorId: true, diaSemana: true, blocoId: true, motivo: true } }),
+    prisma.noiteDocente.findMany({ where: onde, select: { professorId: true, diaSemana: true } }),
   ]);
-  const mapa = new Map<string, { diasNoCampus: Set<number>; indisponiveis: Map<string, string> }>();
+  const mapa = new Map<string, { diasNoCampus: Set<number>; indisponiveis: Map<string, string>; noites: Set<number> }>();
   const de = (id: string) => {
     let d = mapa.get(id);
-    if (!d) mapa.set(id, (d = { diasNoCampus: new Set(), indisponiveis: new Map() }));
+    if (!d) mapa.set(id, (d = { diasNoCampus: new Set(), indisponiveis: new Map(), noites: new Set() }));
     return d;
   };
   for (const d of dias) de(d.professorId).diasNoCampus.add(d.diaSemana);
   for (const i of indisponiveis) de(i.professorId).indisponiveis.set(chaveCelula(i.diaSemana, i.blocoId), i.motivo ?? '');
+  for (const n of noites) de(n.professorId).noites.add(n.diaSemana);
   return mapa as ReadonlyMap<string, DisponibilidadeDocente>;
 }
 
