@@ -153,6 +153,7 @@ export async function cancelarAusenciaInformada(_estado: EstadoCancelamento | un
   await registrarAuditoria({ userId: usuario.id, acao: 'CANCELOU_AUSENCIA_INFORMADA', entidade: 'AusenciaDocente', entidadeId: ausenciaId });
   revalidatePath('/ausencias');
   revalidatePath('/painel');
+  revalidatePath('/grade/minha'); // sem isso, a segunda exclusão seguida volta à mesma URL e mostra a lista velha
   // O item some da lista ao cancelar: o aviso vai no topo da página, que não muda de lugar.
   redirect('/grade/minha?aviso=ausencia-cancelada');
 }

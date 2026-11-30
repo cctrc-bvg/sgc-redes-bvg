@@ -20,14 +20,14 @@
 - Dia do professor em 15/10 (data nacional). Estudo de usabilidade e progresso: `docs/estudos/USABILIDADE_E_PROGRESSO.md` (NR01–NR12; NR02–NR05 e NR10 feitos).
 - Migrações novas: `20261129190000_disponibilidade_docente`, `20261129200000_preferencia_alocacao`, `20261129210000_rascunho_e_versao_da_grade`, `20261129220000_decisao_da_preferencia` (todas aditivas; o Docker de teste já as aplica no `migrate deploy`).
 
-**Feito depois (sessão de 29/11, continuação, ainda sem commit):** E2E locais `.handoff/e2e/e2e_ausencias.py` e `e2e_calendario.py` atualizados para `/comunicacao/nova`, `/historico` e `/contatos`; capturas do manual refeitas e novas (`grade-editor`, `grade-disponibilidade`, `comunicacao-painel`; `clicar` em `capturar-telas.ts` aceita lista); `docs/MANUAL_DO_USUARIO.md` regenerado; impressão do calendário por recorte sem a quebra de página forçada (conferir no próximo build); busca, "Preparar o ano", prévia de cópia das ofertas e impressão conferidos no navegador, sem erro. tsc e 590 testes passam.
+**Feito depois (sessão de 29/11 a 30/11):** E2E locais `.handoff/e2e/e2e_ausencias.py` e `e2e_calendario.py` atualizados para `/comunicacao/nova`, `/historico` e `/contatos` (não executados: pedem o servidor da 3123); capturas do manual refeitas e novas (`grade-editor`, `grade-disponibilidade`, `comunicacao-painel`); manual regenerado; impressão do calendário por recorte sem quebra de página forçada (março: 3 para 2 páginas); busca, "Preparar o ano", prévia de cópia das ofertas e impressão conferidos no navegador.
+**E2E completa (Playwright, 63 roteiros, banco novo no Docker de teste): tudo verde** depois de corrigir: (1) acessibilidade real: `resumo-dias-letivos.tsx` com região rolável sem teclado (agora `tabIndex=0`, `role="region"`); (2) bug real: `cancelarAusenciaInformada` não revalidava `/grade/minha` (segunda exclusão seguida mostrava lista velha); (3) roteiros desatualizados (Comunicação em `/comunicacao/nova` e `/historico`, rótulos de exportação "Planilha .xlsx"/".csv", contadores do editor, uma ausência informada por aula). tsc e 590 testes passam.
 
 **Próximos passos (em ordem):**
-1. **E2E completa em banco novo** (15–20 min, `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`, `TMPDIR=~/.cache/sgc-tmp`) antes do congelamento de 04/01/2027, rodando também os `.py` de `.handoff/e2e/`. O `prisma migrate reset` exige consentimento explícito do usuário (trava do Prisma): pedir antes. Banco do Docker de teste: credenciais no `.env`, porta 5433.
-2. Rebuild do Docker (`~/.cache/sgc-tmp/build.sh`) e conferir o PDF de um mês só (esperado: 2 páginas, não 3).
-3. Commitar o que está pendente (pedir antes) e perguntar se quer **abrir o PR** (descrição em português; avisar que não há CI até 02/12). Code review (`/code-review high`) fica para depois, a pedido do usuário.
-4. Considerar E2E para o editor da grade (carga exata, rascunho, versões) e para preferência/decisão.
-5. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
+1. Rodar os `.py` de `.handoff/e2e/` (servidor standalone na 3123 com `e2e_ambiente.sh`, que usa `prisma dev`).
+2. Perguntar se quer **abrir o PR** (descrição em português; avisar que não há CI até 02/12). Code review (`/code-review high`) fica para depois, a pedido do usuário. O `prisma migrate reset` exige consentimento explícito (trava do Prisma); banco do Docker de teste: credenciais no `.env`, porta 5433.
+3. Considerar roteiro Playwright para o editor da grade (carga exata, rascunho, versões) e para preferência/decisão.
+4. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
 
 **Decisões assumidas, ainda a confirmar com o usuário:** só a Coordenação edita a disponibilidade (docente edita apenas a preferência); um "motivo" único por professor vale para todos os horários indisponíveis marcados; carga semanal = CH ÷ 20 (técnica) ou ÷ 40 (anual); salvar a grade exige a carga exata (grades antigas ou importadas que não batem só salvam depois de ajustadas; a cópia das anuais e a importação por planilha não conferem a carga).
 

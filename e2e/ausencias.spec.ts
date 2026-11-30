@@ -148,8 +148,13 @@ test('docente informa a própria ausência, a Coordenação vê o selo e o docen
   await contexto.close();
 
   // Enquanto a Coordenação não decide, a docente pode cancelar.
-  await item.getByRole('button', { name: /^Cancelar a ausência informada/ }).click();
-  await expect(page).toHaveURL(/\/grade\/minha\?aviso=ausencia-cancelada/);
-  await expect(page.getByText('Ausência cancelada.')).toBeVisible();
+  // O formulário registra uma ausência por aula do dia; cada uma é cancelada separadamente.
+  for (let i = 0; i < 10; i++) {
+    const restante = page.locator('section[aria-labelledby="minhas-ausencias"] li', { hasText: dataBr }).filter({ hasText: 'informada por você' });
+    if ((await restante.count()) === 0) break;
+    await restante.first().getByRole('button', { name: /^Cancelar a ausência informada/ }).click();
+    await expect(page).toHaveURL(/\/grade\/minha\?aviso=ausencia-cancelada/);
+    await expect(page.getByText('Ausência cancelada.')).toBeVisible();
+  }
   await expect(page.locator('section[aria-labelledby="minhas-ausencias"] li', { hasText: dataBr }).filter({ hasText: 'informada por você' })).toHaveCount(0);
 });

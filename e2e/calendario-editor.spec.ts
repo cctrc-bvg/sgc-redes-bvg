@@ -39,7 +39,7 @@ test('editor do calendário: seleção com Shift e Ctrl, categorias, contadores,
   await expect(contagem.getByText('Domingos letivos').locator('xpath=..')).toContainText('1');
   await dia(page, `${ANO}-01-13`).click();
   await page.getByRole('button', { name: 'Ponto facultativo', exact: true }).click();
-  await expect(contagem.getByText('Pontos facultativos').locator('xpath=..')).toContainText('1');
+  await expect(contagem.getByText('Pontos facultativos', { exact: true }).locator('xpath=..')).toContainText('1');
 
   // Desfazer volta o ponto facultativo.
   await page.getByRole('button', { name: 'Desfazer' }).click();

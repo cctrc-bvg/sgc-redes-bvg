@@ -9,7 +9,7 @@ export function ResumoDiasLetivos({ grupos, colunas = 2 }: { grupos: GrupoDoResu
   return (
     <div className={`grid gap-4 ${colunas === 2 ? 'xl:grid-cols-2' : ''}`}>
       {grupos.map((g) => (
-        <div key={g.rotulo} className="overflow-x-auto">
+        <div key={g.rotulo} className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Resumo dos dias letivos — ${g.rotulo}`}>
           <table className="w-full border-collapse text-center text-sm">
             <caption className="border border-slate-400 bg-slate-100 px-2 py-1 font-bold text-slate-900">Resumo dos dias letivos — {g.rotulo}</caption>
             <thead>

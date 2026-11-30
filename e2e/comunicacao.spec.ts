@@ -5,11 +5,11 @@ test.describe('Comunicação: mensagem avulsa e caixa de mensagem', () => {
   test.beforeEach(async ({ page, context, baseURL }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
     await entrar(page, 'coordenacao');
-    await page.goto('/comunicacao');
+    await page.goto('/comunicacao/nova');
   });
 
   test('gera a mensagem, preenche o campo, copia, abre no e-mail e registra o envio', async ({ page }) => {
-    const avulsa = page.locator('section[aria-labelledby="avulsa"]');
+    const avulsa = page.getByRole('region', { name: 'Mensagem avulsa' });
     await avulsa.getByRole('checkbox', { name: 'Assistência Estudantil' }).first().check();
     await avulsa.getByLabel('Assunto').fill('Teste E2E: reunião');
     await avulsa.getByLabel('Texto', { exact: true }).fill('Reunião sobre a turma {{turma}} na sala de sempre.');
@@ -44,11 +44,13 @@ test.describe('Comunicação: mensagem avulsa e caixa de mensagem', () => {
 
     // Registrar o envio grava no histórico.
     await caixa.getByRole('button', { name: 'Já enviei: registrar' }).click();
-    await expect(page.locator('section[aria-labelledby="historico"]')).toContainText('Assunto: Teste E2E: reunião');
+    await expect(page.getByText('registrado no histórico').first()).toBeVisible();
+    await page.goto('/comunicacao/historico');
+    await expect(page.getByRole('main')).toContainText('Assunto: Teste E2E: reunião');
   });
 
   test('convite para reunião em data passada é recusado; em data futura, gera a mensagem', async ({ page }) => {
-    const avulsa = page.locator('section[aria-labelledby="avulsa"]');
+    const avulsa = page.getByRole('region', { name: 'Mensagem avulsa' });
     await avulsa.getByRole('checkbox', { name: 'Assistência Estudantil' }).first().check();
     await avulsa.getByLabel('Assunto').fill('Convocação: reunião de teste');
     await avulsa.getByLabel('Texto', { exact: true }).fill('Convocamos para reunião em {{data da reunião}}.');
@@ -64,7 +66,7 @@ test.describe('Comunicação: mensagem avulsa e caixa de mensagem', () => {
   });
 
   test('texto-padrão preenche assunto e texto e marca destinatários sugeridos', async ({ page }) => {
-    const avulsa = page.locator('section[aria-labelledby="avulsa"]');
+    const avulsa = page.getByRole('region', { name: 'Mensagem avulsa' });
     const select = avulsa.getByLabel('Texto-padrão (opcional)');
     const opcoes = await select.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
     expect(opcoes.length).toBeGreaterThan(0);
