@@ -5,6 +5,7 @@ import { Alerta, BotaoPrimario, Selecao } from '@/components/campo';
 import { descreverCarga, somarCarga, type CargaSemanal } from '@/lib/ofertas/carga';
 import { PREFIXO_CAMPO } from '@/lib/ofertas/regras';
 import { salvarDistribuicao, type EstadoDistribuicao } from '../actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 export interface LinhaDistribuicao {
   disciplinaId: string;
@@ -53,6 +54,7 @@ export function FormularioDistribuicao(props: {
 
   return (
     <form action={acao} noValidate>
+<AvisoAoSair />
       {estado?.mensagem && (
         <div className="mb-4">
           <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>

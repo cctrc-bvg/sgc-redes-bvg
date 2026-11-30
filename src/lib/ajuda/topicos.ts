@@ -156,6 +156,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       { pergunta: 'Por que algumas ações aparecem em azul?', resposta: 'Para quem tem um cargo e também leciona, azul (com o selo "Docência") marca o que é da sua docência; verde, o que é do cargo. Quem tem um papel só não vê essa distinção.' },
       { pergunta: 'Onde ficaram as outras funções na tela inicial?', resposta: 'Em "Todas as funções", logo abaixo das pendências: clique para abrir. Elas também estão nos menus do cabeçalho.' },
       { pergunta: 'Preciso usar meu WhatsApp pessoal?', resposta: 'Não. Todas as comunicações funcionam pelo e-mail institucional; o WhatsApp é opcional.' },
+      { pergunta: 'Digitei bastante coisa e fechei a aba sem querer. Perdi tudo?', resposta: 'Nos formulários longos o navegador pergunta antes de fechar ou recarregar a página com algo preenchido e não enviado: escolha "Ficar na página". O aviso não aparece ao clicar em links do próprio sistema; por isso, envie ou termine o formulário antes de navegar. O editor da grade guarda um rascunho sozinho.' },
     ],
     relacionados: ['comunicacao', 'privacidade'],
   },

@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { Alerta, BotaoPrimario, Selecao } from '@/components/campo';
 import type { DiaOpcao } from '@/lib/ausencias/opcoes';
 import { informarAusencia, registrarAusencia, type EstadoRegistro } from '../actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 export type { AulaOpcao, DiaOpcao } from '@/lib/ausencias/opcoes';
 
@@ -24,6 +25,7 @@ export function FormularioRegistro(props: {
 
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo="erro">{estado.mensagem}</Alerta>}
       {(estado?.erros?.data || estado?.erros?.professorId) && (
         <Alerta tipo="erro">{[...(estado.erros.data ?? []), ...(estado.erros.professorId ?? [])].join(' ')}</Alerta>

@@ -15,6 +15,7 @@ import {
   type ModeloTexto,
 } from '@/lib/comunicacao/modelos';
 import { prepararAvulsa, type EstadoAvulsa, type ValoresAvulsa } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 type Opcao = { valor: string; rotulo: string };
 
@@ -128,6 +129,7 @@ function Editor(
 
   return (
     <form action={props.acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
 
       <div>

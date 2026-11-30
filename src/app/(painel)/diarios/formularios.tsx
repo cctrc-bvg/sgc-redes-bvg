@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { Alerta, AreaTexto, BotaoPrimario, BotaoSecundario, Campo } from '@/components/campo';
 import { SeletorModo } from '@/components/seletor-modo';
 import { atualizarDiario, registrarLembrete, salvarPeriodo, type EstadoDiario, type EstadoLembrete, type EstadoPeriodo } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 export function FormularioDiario(props: { ofertaId: string; ministradas: number; emDia: boolean; observacao: string; previstas: number }) {
   const [estado, acao, enviando] = useActionState<EstadoDiario | undefined, FormData>(atualizarDiario, undefined);
@@ -11,6 +12,7 @@ export function FormularioDiario(props: { ofertaId: string; ministradas: number;
   const v = estado?.sucesso ? undefined : estado?.valores;
   return (
     <form key={`${props.ministradas}|${props.emDia}|${props.observacao}`} action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       <input type="hidden" name="ofertaId" value={props.ofertaId} />
       <Campo

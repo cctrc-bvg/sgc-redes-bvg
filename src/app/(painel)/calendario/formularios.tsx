@@ -6,6 +6,7 @@ import { Alerta, BotaoPrimario } from '@/components/campo';
 import { useVersaoDoEstado } from '@/components/versao-do-estado';
 import { MOTIVOS_SUSPENSAO, NOME_TIPO_EVENTO, SEMPRE_NAO_LETIVO, SUSPENDE_POR_PADRAO, TIPOS_EVENTO, nomeEtapa } from '@/lib/calendario/regras';
 import { atualizarEvento, criarEvento, removerEvento, salvarEtapas, type EstadoEtapas, type EstadoEvento, type EstadoSimples } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 const entrada = 'mt-1 block w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-slate-900';
 const Erro = ({ texto }: { texto?: string }) => (texto ? <p className="mt-1 text-sm text-if-vermelho-700">{texto}</p> : null);
@@ -34,6 +35,7 @@ export function FormularioEvento({ inicial }: { inicial: DadosEvento }) {
 
   return (
     <form key={versao} action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       {inicial.id && <input type="hidden" name="eventoId" value={inicial.id} />}
       <div>
@@ -137,6 +139,7 @@ export function FormularioRemocaoEvento({ id }: { id: string }) {
   const [estado, acao, enviando] = useActionState<EstadoSimples | undefined, FormData>(removerEvento, undefined);
   return (
     <form action={acao} className="space-y-3" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo="erro">{estado.mensagem}</Alerta>}
       <input type="hidden" name="eventoId" value={id} />
       <label className="flex items-start gap-3 text-slate-800">
@@ -181,6 +184,7 @@ export function FormularioEtapas({ ano, inicial }: { ano: number; inicial: Recor
   );
   return (
     <form action={acao} className="space-y-6" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo="erro">{estado.mensagem}</Alerta>}
       {estado?.erros && <Alerta tipo="erro">Corrija os períodos marcados.</Alerta>}
       <input type="hidden" name="anoLetivo" value={ano} />

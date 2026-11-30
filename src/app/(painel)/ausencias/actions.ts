@@ -155,7 +155,8 @@ export async function cancelarAusenciaInformada(_estado: EstadoCancelamento | un
   revalidatePath('/painel');
   revalidatePath('/grade/minha'); // sem isso, a segunda exclusão seguida volta à mesma URL e mostra a lista velha
   // O item some da lista ao cancelar: o aviso vai no topo da página, que não muda de lugar.
-  redirect('/grade/minha?aviso=ausencia-cancelada');
+  // `n` torna a URL diferente a cada cancelamento: cancelar dois seguidos redirecionaria à mesma URL e o Next não atualizaria a lista.
+  redirect(`/grade/minha?aviso=ausencia-cancelada&n=${Date.now()}`);
 }
 
 export type EstadoDecisao = {

@@ -13,6 +13,7 @@ import {
   type EstadoPpe,
   type EstadoRegistroPpe,
 } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 type Opcao = { valor: string; rotulo: string };
 const umErro = (m?: string) => (m ? [m] : undefined);
@@ -22,6 +23,7 @@ export function FormularioRegistroPpe({ disciplinas, semestre }: { disciplinas: 
   const v = estado?.valores;
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo="erro">{estado.mensagem}</Alerta>}
       <Campo id="nomeEstudante" rotulo="Nome do estudante" autoComplete="off" defaultValue={v?.nomeEstudante ?? ''} erros={estado?.erros?.nomeEstudante} />
       <div className="grid gap-5 sm:grid-cols-2">
@@ -80,6 +82,7 @@ export function FormularioPei({ ppeId, iniciais, teto, exigePratica, linhasExtra
   const enc = (i: number, c: 'data' | 'conteudo' | 'metodologia') => v?.[`encontro:${i}:${c}`] ?? iniciais.encontros[i]?.[c] ?? '';
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       <input type="hidden" name="ppeId" value={ppeId} />
       <input type="hidden" name="linhasCronograma" value={linhas} />
@@ -144,6 +147,7 @@ export function FormularioSituacao({ ppeId, opcoes, permiteProrrogar }: { ppeId:
   const e = estado?.erros ?? {};
   return (
     <form action={acao} className="space-y-4" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       <input type="hidden" name="ppeId" value={ppeId} />
       <Selecao id="status" rotulo="Nova situação" className="sm:max-w-sm" opcoes={[{ valor: '', rotulo: 'Selecione…' }, ...opcoes]} defaultValue="" />
@@ -174,6 +178,7 @@ export function FormularioEncontros({
   const [estado, acao, enviando] = useActionState<EstadoPpe | undefined, FormData>(registrarEncontros, undefined);
   return (
     <form action={acao} className="space-y-3" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       <input type="hidden" name="ppeId" value={ppeId} />
       <fieldset>
@@ -204,6 +209,7 @@ export function FormularioExclusaoPpe({ ppeId }: { ppeId: string }) {
   const [estado, acao, enviando] = useActionState<EstadoPpe | undefined, FormData>(excluirPpe, undefined);
   return (
     <form action={acao} className="space-y-4" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo="erro">{estado.mensagem}</Alerta>}
       <input type="hidden" name="ppeId" value={ppeId} />
       <div className="flex items-start gap-3">

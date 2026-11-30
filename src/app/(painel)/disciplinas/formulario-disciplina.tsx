@@ -5,6 +5,7 @@ import { useActionState } from 'react';
 import { Alerta, AreaTexto, BotaoPrimario, Campo, Selecao } from '@/components/campo';
 import { CARGA_HORARIA_MAXIMA, NOME_NUCLEO, NUCLEOS } from '@/lib/disciplinas/regras';
 import { atualizarDisciplina, criarDisciplina, type EstadoDisciplina } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 const OPCOES_NUCLEO = [
   { valor: '', rotulo: 'Selecione…' },
@@ -92,6 +93,7 @@ export function FormularioDisciplina({ modo, disciplinaId, iniciais }: Props) {
 
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       {disciplinaId && <input type="hidden" name="disciplinaId" value={disciplinaId} />}
 

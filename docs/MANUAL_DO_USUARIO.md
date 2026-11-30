@@ -112,6 +112,7 @@ flowchart LR
 - **Por que algumas ações aparecem em azul?** Para quem tem um cargo e também leciona, azul (com o selo "Docência") marca o que é da sua docência; verde, o que é do cargo. Quem tem um papel só não vê essa distinção.
 - **Onde ficaram as outras funções na tela inicial?** Em "Todas as funções", logo abaixo das pendências: clique para abrir. Elas também estão nos menus do cabeçalho.
 - **Preciso usar meu WhatsApp pessoal?** Não. Todas as comunicações funcionam pelo e-mail institucional; o WhatsApp é opcional.
+- **Digitei bastante coisa e fechei a aba sem querer. Perdi tudo?** Nos formulários longos o navegador pergunta antes de fechar ou recarregar a página com algo preenchido e não enviado: escolha "Ficar na página". O aviso não aparece ao clicar em links do próprio sistema; por isso, envie ou termine o formulário antes de navegar. O editor da grade guarda um rascunho sozinho.
 
 ## 2. Calendário acadêmico
 

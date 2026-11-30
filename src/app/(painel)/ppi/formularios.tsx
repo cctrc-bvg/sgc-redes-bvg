@@ -11,6 +11,7 @@ import {
   type EstadoSimples,
   type EstadoSolicitacao,
 } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 type Opcao = { valor: string; rotulo: string };
 
@@ -19,6 +20,7 @@ export function FormularioSolicitacao({ turmas }: { turmas: Opcao[] }) {
   const v = estado?.valores;
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo="erro">{estado.mensagem}</Alerta>}
       <Campo id="nomeEstudante" rotulo="Nome do estudante" autoComplete="off" defaultValue={v?.nomeEstudante ?? ''} erros={estado?.erros?.nomeEstudante} />
       <div className="grid gap-5 sm:grid-cols-2">
@@ -39,6 +41,7 @@ export function FormularioAtividade({ solicitacaoId, categorias, docentes }: { s
   const e = (c: string) => estado?.erros?.[c];
   return (
     <form action={acao} className="space-y-5" noValidate key={estado?.sucesso ? estado.mensagem : 'form'}>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       <input type="hidden" name="solicitacaoId" value={solicitacaoId} />
       <Selecao id="regraId" rotulo="Categoria do Manual 2022" opcoes={[{ valor: '', rotulo: 'Selecione…' }, ...categorias]} defaultValue={v?.regraId ?? ''} erros={e('regraId')} />
@@ -84,6 +87,7 @@ export function FormularioDecisaoPpi({ solicitacaoId, status, observacoes }: { s
   const [estado, acao, enviando] = useActionState<EstadoSimples | undefined, FormData>(decidirSolicitacao, undefined);
   return (
     <form action={acao} className="space-y-4" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       <input type="hidden" name="solicitacaoId" value={solicitacaoId} />
       <Selecao

@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { Alerta, BotaoPrimario } from '@/components/campo';
 import { salvarDisponibilidade, type EstadoDisponibilidade } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 export interface BlocoLinha {
   id: string;
@@ -25,6 +26,7 @@ export function FormularioDisponibilidade(props: {
   const indisp = new Set(props.indisponiveis);
   return (
     <form action={acao} className="space-y-6">
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       {estado?.aviso && <Alerta tipo="info">{estado.aviso}</Alerta>}
       <input type="hidden" name="professorId" value={props.professorId} />

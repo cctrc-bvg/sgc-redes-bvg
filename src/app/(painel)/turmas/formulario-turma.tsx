@@ -5,6 +5,7 @@ import { useActionState } from 'react';
 import { Alerta, BotaoPrimario, Campo, Selecao } from '@/components/campo';
 import { ALUNOS_MAXIMO, CAMPOS_REFEICAO, NOME_REFEICAO } from '@/lib/turmas/regras';
 import { atualizarTurma, criarTurma, type EstadoTurma } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 const OPCOES_ANO = [{ valor: '', rotulo: 'Selecione…' }, ...[1, 2, 3].map((a) => ({ valor: String(a), rotulo: `${a}º ano` }))];
 
@@ -59,6 +60,7 @@ export function FormularioTurma({ modo, turmaId, iniciais, temOfertas }: Props) 
 
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       {turmaId && <input type="hidden" name="turmaId" value={turmaId} />}
 

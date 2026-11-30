@@ -152,8 +152,9 @@ test('docente informa a própria ausência, a Coordenação vê o selo e o docen
   for (let i = 0; i < 10; i++) {
     const restante = page.locator('section[aria-labelledby="minhas-ausencias"] li', { hasText: dataBr }).filter({ hasText: 'informada por você' });
     if ((await restante.count()) === 0) break;
+    const antes = page.url();
     await restante.first().getByRole('button', { name: /^Cancelar a ausência informada/ }).click();
-    await expect(page).toHaveURL(/\/grade\/minha\?aviso=ausencia-cancelada/);
+    await page.waitForURL((u) => u.toString() !== antes && u.search.includes('aviso=ausencia-cancelada'));
     await expect(page.getByText('Ausência cancelada.')).toBeVisible();
   }
   await expect(page.locator('section[aria-labelledby="minhas-ausencias"] li', { hasText: dataBr }).filter({ hasText: 'informada por você' })).toHaveCount(0);

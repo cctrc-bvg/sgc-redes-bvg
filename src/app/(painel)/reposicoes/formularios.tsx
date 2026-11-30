@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { Alerta, AreaTexto, BotaoPrimario, Campo } from '@/components/campo';
 import { anexarFormulario, registrarReposicao, type EstadoReposicao } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 /** Informa (docente) ou registra (Coordenação) a reposição; o formulário em anexo é opcional. */
 export function FormularioReposicao({ ausenciaId, dataMinima, dataMaxima, rotulo }: { ausenciaId: string; dataMinima: string; dataMaxima: string; rotulo: string }) {
@@ -10,6 +11,7 @@ export function FormularioReposicao({ ausenciaId, dataMinima, dataMaxima, rotulo
   const p = (s: string) => `${s}-${ausenciaId}`;
   return (
     <form action={acao} className="space-y-3" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       <input type="hidden" name="ausenciaId" value={ausenciaId} />
       <div className="grid gap-3 sm:grid-cols-2">
