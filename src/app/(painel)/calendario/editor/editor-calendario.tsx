@@ -193,7 +193,7 @@ export function EditorCalendario({ ano, instantaneo, baseNumero, somenteLeitura,
   );
 
   return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="space-y-4">
         <section aria-label="Legenda" className="rounded-lg border border-slate-200 bg-white p-3">
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700" aria-label="Legenda">

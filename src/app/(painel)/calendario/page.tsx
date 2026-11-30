@@ -117,7 +117,7 @@ export default async function PaginaCalendario({ searchParams }: { searchParams:
 
 
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div>
         <section aria-labelledby="visao">
           <div className="flex flex-wrap items-center justify-between gap-3">

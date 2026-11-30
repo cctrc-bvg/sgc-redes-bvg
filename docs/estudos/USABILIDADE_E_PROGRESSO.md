@@ -63,10 +63,10 @@ Ordem de trabalho: o que reduz risco no 2027.1 primeiro, em entregas pequenas, c
 |---|---|---|
 | 1 | NR02 telas de carregamento, erro e "não encontrado" | **Feito** (`loading.tsx`, `error.tsx`, `not-found.tsx` no painel e na raiz) |
 | 2 | NR01 busca e páginas | **Feito** em Usuários, PPE (busca + páginas), Disciplinas e Ausências (a PPI já tinha); componentes `BuscaLista` e `Paginacao`, regras em `src/lib/lista.ts` |
-| 3 | NR04 copiar ofertas e grade do ano anterior | A fazer |
-| 4 | NR03 roteiro "Preparar o ano letivo" | A fazer |
-| 5 | NR05 Ajuda em cada tela e glossário | A fazer |
-| 6 | NR10 revisão para celular das telas do docente | A fazer |
+| 3 | NR04 copiar ofertas e grade do ano anterior | **Feito** (prévia e cópia em Ofertas) |
+| 4 | NR03 roteiro "Preparar o ano letivo" | **Feito** (`/ano-letivo`) |
+| 5 | NR05 Ajuda em cada tela e glossário | **Feito** ("Como funciona esta tela" e Glossário no topo de cada tela) |
+| 6 | NR10 revisão para celular das telas do docente | **Feito** (30/11/2026: medido em 375 px; o calendário estourava a largura e foi corrigido; `e2e/celular.spec.ts` protege) |
 | 7 | NR12 teste de usabilidade com usuários | Depende do usuário |
 | 8 | NR06, NR07, NR08, NR09, NR11 | Depois do piloto |
 
