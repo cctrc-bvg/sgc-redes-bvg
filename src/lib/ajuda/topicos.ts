@@ -157,7 +157,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       { pergunta: 'Onde ficaram as outras funções na tela inicial?', resposta: 'Em "Todas as funções", logo abaixo das pendências: clique para abrir. Elas também estão nos menus do cabeçalho.' },
       { pergunta: 'Preciso usar meu WhatsApp pessoal?', resposta: 'Não. Todas as comunicações funcionam pelo e-mail institucional; o WhatsApp é opcional.' },
       { pergunta: 'Digitei bastante coisa e fechei a aba sem querer. Perdi tudo?', resposta: 'Nos formulários longos o navegador pergunta antes de fechar ou recarregar a página com algo preenchido e não enviado: escolha "Ficar na página". O aviso não aparece ao clicar em links do próprio sistema; por isso, envie ou termine o formulário antes de navegar. O editor da grade guarda um rascunho sozinho.' },
-      { pergunta: 'Como ordeno uma lista por data, nome ou situação?', resposta: 'Em Usuários e Turmas, clique no título da coluna: o primeiro clique ordena do menor para o maior (▲), o segundo inverte (▼) e o terceiro volta à ordem padrão. A busca e a página são mantidas.' },
+      { pergunta: 'Como ordeno uma lista por data, nome ou situação?', resposta: 'Em Usuários, Turmas e Disciplinas, clique no título da coluna: o primeiro clique ordena do menor para o maior (▲), o segundo inverte (▼) e o terceiro volta à ordem padrão. A busca e a página são mantidas.' },
     ],
     relacionados: ['comunicacao', 'privacidade'],
   },

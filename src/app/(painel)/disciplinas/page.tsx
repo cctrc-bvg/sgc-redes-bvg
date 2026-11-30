@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LinkExportar } from '@/components/barra-impressao';
 import { Alerta } from '@/components/campo';
-import { BuscaLista, Paginacao } from '@/components/busca-lista';
-import { combinaComBusca, lerBusca } from '@/lib/lista';
+import { BuscaLista, ColunaOrdenavel, Paginacao } from '@/components/busca-lista';
+import { combinaComBusca, compararValores, lerBusca, lerOrdem } from '@/lib/lista';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { temPermissao } from '@/lib/auth/rbac';
@@ -12,12 +12,14 @@ import { NOME_NUCLEO, descreverPeriodo } from '@/lib/disciplinas/regras';
 
 export const metadata: Metadata = { title: 'Disciplinas — SGC-Redes' };
 
-export default async function PaginaDisciplinas({ searchParams }: { searchParams: Promise<{ aviso?: string; q?: string }> }) {
+export default async function PaginaDisciplinas({ searchParams }: { searchParams: Promise<{ aviso?: string; q?: string; ordem?: string }> }) {
   const { usuario } = await exigirPermissao('disciplinas:ver');
   const podeGerenciar = temPermissao(usuario, 'disciplinas:gerenciar');
   const sp = await searchParams;
   const aviso = sp.aviso;
   const q = lerBusca(sp.q);
+  const ordem = lerOrdem(sp.ordem, ['nome', 'periodo', 'carga', 'situacao']);
+  const ordemUrl = ordem ? sp.ordem : undefined;
   const disciplinas = await prisma.disciplina.findMany({
     // Ordem da matriz: ano, anuais antes das semestrais, semestre, núcleo, nome. Desativadas no fim.
     orderBy: [
@@ -41,6 +43,10 @@ export default async function PaginaDisciplinas({ searchParams }: { searchParams
   });
   const ativas = disciplinas.filter((d) => d.ativa).length;
   const achadas = disciplinas.filter((d) => combinaComBusca(q, d.nome, d.codigo, d.nucleo ? NOME_NUCLEO[d.nucleo] : ''));
+  if (ordem) {
+    const chave = (d: (typeof disciplinas)[number]) => (ordem.campo === 'nome' ? d.nome : ordem.campo === 'periodo' ? (d.anoCurso ?? null) : ordem.campo === 'carga' ? d.cargaHoraria : d.ativa ? 0 : 1);
+    achadas.sort((a, b) => compararValores(chave(a), chave(b), ordem.desc) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
 
   return (
     <>
@@ -75,7 +81,7 @@ export default async function PaginaDisciplinas({ searchParams }: { searchParams
         </div>
       )}
 
-      {disciplinas.length > 0 && <BuscaLista base="/disciplinas" q={q} rotulo="Buscar por nome, código ou núcleo" />}
+      {disciplinas.length > 0 && <BuscaLista base="/disciplinas" q={q} rotulo="Buscar por nome, código ou núcleo" mantidos={{ ordem: ordemUrl }} />}
       {q && disciplinas.length > 0 && <p className="mt-2 text-sm text-slate-700" role="status">{achadas.length === 0 ? 'Nenhuma disciplina encontrada.' : `${achadas.length} encontrada(s).`}</p>}
 
       {disciplinas.length === 0 ? (
@@ -92,14 +98,14 @@ export default async function PaginaDisciplinas({ searchParams }: { searchParams
             <caption className="sr-only">Disciplinas do curso, com período, carga horária, teto do PEI, prática e situação</caption>
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Disciplina</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Período</th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">Carga horária</th>
+                <ColunaOrdenavel base="/disciplinas" campo="nome" ordem={ordem} params={{ q: q || undefined }}>Disciplina</ColunaOrdenavel>
+                <ColunaOrdenavel base="/disciplinas" campo="periodo" ordem={ordem} params={{ q: q || undefined }}>Período</ColunaOrdenavel>
+                <ColunaOrdenavel base="/disciplinas" campo="carga" ordem={ordem} params={{ q: q || undefined }} className="text-right">Carga horária</ColunaOrdenavel>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">
                   Teto do PEI <span className="font-normal">(30%)</span>
                 </th>
                 <th scope="col" className="px-4 py-3 font-semibold">Prática</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Situação</th>
+                <ColunaOrdenavel base="/disciplinas" campo="situacao" ordem={ordem} params={{ q: q || undefined }}>Situação</ColunaOrdenavel>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

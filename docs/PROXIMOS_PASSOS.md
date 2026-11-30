@@ -37,7 +37,7 @@
 3. Feito em 30/11: `e2e/grade-editor.spec.ts` (carga exata, desfazer, rascunho, sem versão repetida) e `e2e/preferencia-dias.spec.ts` (abrir período, informar, acatar; usa 2027.1, então rode em banco novo). Falta cobrir o arrastar com mouse (primeira soltura simulada falha) e a distribuição automática pela tela.
 4. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
 
-**Decisões assumidas, ainda a confirmar com o usuário:** só a Coordenação edita a disponibilidade (docente edita apenas a preferência); um "motivo" único por professor vale para todos os horários indisponíveis marcados; carga semanal = CH ÷ 20 (técnica) ou ÷ 40 (anual); salvar a grade exige a carga exata (grades antigas ou importadas que não batem só salvam depois de ajustadas; a cópia das anuais e a importação por planilha não conferem a carga).
+**Decisões CONFIRMADAS pelo usuário em 30/11/2026** (carga: 1 h semanal = 20 h de CH, já implementado): só a Coordenação edita a disponibilidade (docente edita apenas a preferência); um "motivo" único por professor vale para todos os horários indisponíveis marcados; carga semanal = CH ÷ 20 (técnica) ou ÷ 40 (anual); salvar a grade exige a carga exata (grades antigas ou importadas que não batem só salvam depois de ajustadas; a cópia das anuais e a importação por planilha não conferem a carga).
 
 **Limitações conhecidas:** arrastar com mouse só em computador (no toque vale a caixa de escolha dos horários vagos); sem teste automatizado de tela do arrastar (só a lógica unitária e a conferência com Playwright, em que a 1ª soltura simulada falha); `npm run lint` não roda (migração do ESLint pendente, estava assim antes).
 
