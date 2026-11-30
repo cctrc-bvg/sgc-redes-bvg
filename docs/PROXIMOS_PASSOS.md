@@ -8,7 +8,7 @@
 
 ## 0. Retomada da sessão de 29/11/2026 (grade, disponibilidade, comunicação e calendário) — LER ANTES DO RESTO
 
-**Onde parou.** Branch `calendario-feriados-etapas`, **tudo commitado e enviado** (commits `a05771e` e `ef9357b`; árvore limpa). **Sem PR aberto** (pedir confirmação antes de abrir PR e antes de cada push). **GitHub Actions sem cota até 02/12/2026:** nada do que foi enviado passou por CI; a validação foi local (tsc, 590 testes, build do Docker, conferência com Playwright no Docker de teste).
+**Onde parou.** Branch `calendario-feriados-etapas`, tudo commitado e enviado. **PR #14 aberto em 30/11/2026** (https://github.com/cctrc-bvg/sgc-redes-bvg/pull/14; inclui o commit do #13). Durante a revisão, só commits novos (sem reescrever histórico) e pedir confirmação antes de cada push. **GitHub Actions sem cota até 02/12/2026:** nada do que foi enviado passou por CI; a validação foi local (tsc, 590 testes, build do Docker, conferência com Playwright no Docker de teste).
 
 **Entregue nesta sessão** (detalhes em `docs/FSD.md` v0.3: RF01-A a RF01-D e G34 a G42; fluxo em `docs/FLUXOS.md` seção 3):
 - **Grade — editor** (`/grade/turma/[id]/editar`): arrastar e soltar; carga exata por disciplina (nem mais, nem menos; cartão sai da lista ao completar); rascunho automático (`RascunhoGrade`); versões a cada "Salvar grade" (`VersaoGrade`); desfazer/refazer (Ctrl+Z/Y global); destaques de conflito, fora da preferência, janelas, dias sem aula e dias de uma aula só; grade central com coluna lateral; combobox só nos horários vagos.
@@ -24,8 +24,8 @@
 **E2E completa (Playwright, 63 roteiros, banco novo no Docker de teste): tudo verde** depois de corrigir: (1) acessibilidade real: `resumo-dias-letivos.tsx` com região rolável sem teclado (agora `tabIndex=0`, `role="region"`); (2) bug real: `cancelarAusenciaInformada` não revalidava `/grade/minha` (segunda exclusão seguida mostrava lista velha); (3) roteiros desatualizados (Comunicação em `/comunicacao/nova` e `/historico`, rótulos de exportação "Planilha .xlsx"/".csv", contadores do editor, uma ausência informada por aula). tsc e 590 testes passam.
 
 **Próximos passos (em ordem):**
-1. Rodar os `.py` de `.handoff/e2e/` (servidor standalone na 3123 com `e2e_ambiente.sh`, que usa `prisma dev`).
-2. Perguntar se quer **abrir o PR** (descrição em português; avisar que não há CI até 02/12). Code review (`/code-review high`) fica para depois, a pedido do usuário. O `prisma migrate reset` exige consentimento explícito (trava do Prisma); banco do Docker de teste: credenciais no `.env`, porta 5433.
+1. **Code review** (`/code-review high`) do PR #14: fica para depois, a pedido do usuário. Depois de 02/12, conferir o CI do PR.
+2. Os `.py` de `.handoff/e2e/` passam (ausências 126 OK, calendário 65 OK). Para rodá-los sem `npm run build` local (falha sem rede para o Google Fonts): `docker cp sgc_redes_app:/app .next/standalone`, trocar `node_modules/.prisma/client` pelo do host (a imagem é Alpine/musl) e usar `e2e_ambiente.sh`. O `prisma migrate reset` exige consentimento explícito (trava do Prisma); banco do Docker de teste: credenciais no `.env`, porta 5433.
 3. Considerar roteiro Playwright para o editor da grade (carga exata, rascunho, versões) e para preferência/decisão.
 4. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
 
