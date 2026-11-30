@@ -168,6 +168,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
     permissao: 'calendario:ver',
     rota: '/calendario',
     capacidades: [
+      'Ver, no calendário de um ano, o cartão “Comparação com o ano anterior”: quantos dias letivos a mais ou a menos, por etapa, sábados letivos e mês (aparece quando os dois anos têm calendário).',
       'Cadastrar as datas das etapas N1 a N4 e dos semestres de cada ano letivo.',
       'Cadastrar eventos: férias docentes, matrícula, encontro pedagógico, acolhida, feriados, pontos facultativos, PITs/RITs, reuniões, avaliações finais e outros.',
       'Registrar suspensões não previstas (falta de energia, de água, de transporte, luto oficial, ponto facultativo municipal…) como dias a repor.',

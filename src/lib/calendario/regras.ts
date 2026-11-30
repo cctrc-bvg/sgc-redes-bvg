@@ -322,3 +322,50 @@ export function intervaloDoAno(etapas: readonly (Intervalo | null)[], semestres:
   }
   return null;
 }
+
+export interface ResumoDoAno {
+  ano: number;
+  total: number;
+  /** Dias letivos por etapa (null quando a etapa não foi cadastrada). */
+  porEtapa: readonly (number | null)[];
+  /** Dias letivos por mês, chave `AAAA-MM`. */
+  porMes: ReadonlyMap<string, number>;
+  sabados: number;
+}
+
+export interface DiferencaDoAno {
+  anoAnterior: number;
+  /** Diferença do total (positivo = mais dias letivos que no ano anterior). */
+  total: number;
+  sabados: number;
+  /** Diferença por etapa; null quando uma das duas não está cadastrada. */
+  porEtapa: (number | null)[];
+  /** Meses (1–12) com diferença, só os que mudaram. */
+  meses: { mes: number; diferenca: number }[];
+  /** Frase pronta, ex.: "3 dias letivos a menos que 2026". */
+  frase: string;
+}
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** NR11: o que mudou em relação ao ano anterior (dias letivos no total, por etapa e por mês). */
+export function compararAnos(atual: ResumoDoAno, anterior: ResumoDoAno): DiferencaDoAno {
+  const total = atual.total - anterior.total;
+  const meses = MESES.map((_, i) => {
+    const sufixo = `-${String(i + 1).padStart(2, '0')}`;
+    const soma = (r: ResumoDoAno) => [...r.porMes].filter(([k]) => k.endsWith(sufixo)).reduce((n, [, v]) => n + v, 0);
+    return { mes: i + 1, diferenca: soma(atual) - soma(anterior) };
+  }).filter((m) => m.diferenca !== 0);
+  const frase =
+    total === 0
+      ? `Mesmo número de dias letivos que em ${anterior.ano}.`
+      : `${plural(Math.abs(total), 'dia letivo', 'dias letivos')} a ${total < 0 ? 'menos' : 'mais'} que em ${anterior.ano}.`;
+  return {
+    anoAnterior: anterior.ano,
+    total,
+    sabados: atual.sabados - anterior.sabados,
+    porEtapa: atual.porEtapa.map((v, i) => (v === null || anterior.porEtapa[i] == null ? null : v - anterior.porEtapa[i]!)),
+    meses,
+    frase,
+  };
+}

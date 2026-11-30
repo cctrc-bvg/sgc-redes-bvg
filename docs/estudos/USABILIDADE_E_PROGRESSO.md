@@ -49,7 +49,7 @@ Numeração própria (NR) para não confundir com os RF do FSD. Esforço em dias
 | NR08 | Cartão "Semana" na tela inicial da Coordenação (ausências, pendências e eventos; refeições e diários ficaram de fora) | U8 | 3 | **Feito** (30/11/2026) |
 | NR09 | Ordenação por coluna (Usuários, Turmas, Disciplinas e Ausências feitas; falta Diários e PPE/PPI) | U9 | 1 | Parcial |
 | NR10 | Revisão para celular das telas do docente | U10 | 1,5 | Sim |
-| NR11 | Comparação do calendário com o ano anterior | U11 | 1 | Depois |
+| NR11 | Comparação do calendário com o ano anterior (total, etapas, sábados e meses; a conferência contra o calendário oficial segue manual) | U11 | 1 | **Feito** (30/11/2026) |
 | NR12 | **Teste de usabilidade** com Coordenação, um docente e a Assistência Estudantil, e ajustes | todos | 3 | Sim |
 | | **Total** | | **21 dias** | **10,5 dias para o 2027.1** |
 

@@ -56,3 +56,18 @@ test('atalho das avaliações finais: tipo preenchido, início na data sugerida 
   await expect(semAula).toBeChecked();
   await expect(semAula).toBeDisabled();
 });
+
+// NR11: ano novo criado a partir do anterior mostra "o que mudou" em relação a ele.
+test('comparação com o ano anterior aparece no calendário do ano novo', async ({ page }) => {
+  await entrar(page, 'coordenacao');
+  await page.goto('/calendario/editor?ano=2027');
+  const criar = page.getByRole('button', { name: 'Criar 2027 a partir de 2026' });
+  if (await criar.isVisible()) {
+    await criar.click();
+    await expect(page.locator('main')).not.toContainText('Começar o calendário de 2027');
+  }
+  await page.goto('/calendario?ano=2027');
+  const comparacao = page.locator('section[aria-labelledby="comparacao"]');
+  await expect(comparacao.getByRole('heading', { name: 'Comparação com 2026' })).toBeVisible();
+  await expect(comparacao).toContainText(/(dias? letivos? a (menos|mais) que em 2026|Mesmo número de dias letivos que em 2026)/);
+});

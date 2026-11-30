@@ -4,7 +4,7 @@ import { Alerta } from '@/components/campo';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { temPermissao } from '@/lib/auth/rbac';
 import { formatarData } from '@/lib/ausencias/regras';
-import { DIAS_LETIVOS_ANO, DIAS_POR_ETAPA, MESES, NOME_TIPO_EVENTO, datasEntre, diaDaSemanaISO, nomeEtapa, inicioSugeridoAvaliacoes, situacaoDasAulas } from '@/lib/calendario/regras';
+import { DIAS_LETIVOS_ANO, DIAS_POR_ETAPA, compararAnos, MESES, NOME_TIPO_EVENTO, datasEntre, diaDaSemanaISO, nomeEtapa, inicioSugeridoAvaliacoes, situacaoDasAulas } from '@/lib/calendario/regras';
 import { carregarAno } from '@/lib/calendario/servidor';
 import { NOME_DIA_EXTENSO } from '@/lib/grade/regras';
 import { anoLetivoAtual, lerAnoLetivo } from '@/lib/ofertas/regras';
@@ -44,7 +44,7 @@ export default async function PaginaCalendario({ searchParams }: { searchParams:
   const sp = await searchParams;
   const ano = lerAnoLetivo(sp.ano) ?? anoLetivoAtual();
   const mes = /^(?:[1-9]|1[0-2])$/.test(sp.mes ?? '') ? Number(sp.mes) : null;
-  const cal = await carregarAno(ano);
+  const [cal, calAnterior] = await Promise.all([carregarAno(ano), carregarAno(ano - 1)]);
 
   const dias = montarDias(cal);
 
@@ -56,6 +56,10 @@ export default async function PaginaCalendario({ searchParams }: { searchParams:
   const listaEventos = mes
     ? cal.eventos.filter((e) => e.inicio <= `${ano}-${String(mes).padStart(2, '0')}-31` && e.fim >= `${ano}-${String(mes).padStart(2, '0')}-01`)
     : cal.eventos;
+  // NR11: comparação com o ano anterior, só quando os dois anos têm calendário montado.
+  const resumoDoAno = (c: typeof cal) => ({ ano: c.ano, total: c.contagem.letivos.length, porEtapa: c.porEtapa, porMes: c.porMes, sabados: c.contagem.sabados.length });
+  const diferenca = cal.intervalo && calAnterior.intervalo ? compararAnos(resumoDoAno(cal), resumoDoAno(calAnterior)) : null;
+  const sinal = (n: number) => (n > 0 ? `+${n}` : String(n));
   const resumoSemana = resumoDosDiasLetivos(await instantaneoAtual(ano), ano);
 
   return (
@@ -302,6 +306,19 @@ export default async function PaginaCalendario({ searchParams }: { searchParams:
           </p>
         </section>
 
+          {diferenca && (
+            <section aria-labelledby="comparacao" className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+              <h2 id="comparacao" className="text-base font-bold text-slate-900">Comparação com {diferenca.anoAnterior}</h2>
+              <p className={`mt-1 text-sm ${diferenca.total < 0 ? 'font-semibold text-amber-900' : 'text-slate-800'}`}>{diferenca.frase}</p>
+              <ul className="mt-2 space-y-1 text-sm text-slate-700">
+                {diferenca.porEtapa.map((d, i) => (d !== null && d !== 0 ? <li key={i}>{nomeEtapa(i + 1)}: {sinal(d)} dia(s) letivo(s)</li> : null))}
+                {diferenca.sabados !== 0 && <li>Sábados letivos: {sinal(diferenca.sabados)}</li>}
+                {diferenca.meses.map((m) => (
+                  <li key={m.mes} className="capitalize">{MESES[m.mes - 1]}: {sinal(m.diferenca)}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section aria-labelledby="semana" className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
             <h2 id="semana" className="text-base font-bold text-slate-900">Dias letivos por dia da semana</h2>
             <div className="mt-2">
