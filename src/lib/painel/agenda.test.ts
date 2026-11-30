@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inicioDaSemana, montarSemana, periodoCurto, proximosEventos, tituloDoEvento, type CelulaAgenda, type EventoAgenda } from './agenda';
+import { inicioDaSemana, montarSemana, periodoCurto, proximosEventos, resumoDaSemana, tituloDoEvento, type CelulaAgenda, type EventoAgenda } from './agenda';
 
 const bloco = (turno: 'MANHA' | 'TARDE', ordem: number, horaInicio: string, horaFim: string) => ({ id: `${turno}${ordem}`, turno, ordem, horaInicio, horaFim });
 const M1 = bloco('MANHA', 1, '07:30', '08:30');
@@ -98,5 +98,34 @@ describe('proximosEventos', () => {
     expect(r.map((e) => e.titulo)).toEqual(['a', 'b']);
     expect(periodoCurto(r[1])).toBe('01/12 a 02/12');
     expect(periodoCurto(ev('2026-12-08', '2026-12-08', 'x'))).toBe('08/12');
+  });
+});
+
+describe('resumoDaSemana (NR08)', () => {
+  // 2026-12-02 é quarta-feira; a semana vai de 30/11 a 04/12.
+  const ev = [
+    { inicio: '2026-12-03', fim: '2026-12-03', titulo: 'Reunião pedagógica', suspende: false },
+    { inicio: '2026-12-04', fim: '2026-12-08', titulo: 'Recesso', suspende: true },
+  ];
+  it('lista segunda a sexta com contagens e eventos', () => {
+    const dias = resumoDaSemana(
+      '2026-12-02',
+      [
+        { dataISO: '2026-12-02', pendente: true },
+        { dataISO: '2026-12-02', pendente: false },
+        { dataISO: '2026-12-01', pendente: false },
+        { dataISO: '2026-12-09', pendente: true },
+      ],
+      ev,
+    );
+    expect(dias.map((d) => d.dataISO)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']);
+    expect(dias[2]).toMatchObject({ ehHoje: true, ausencias: 2, pendentes: 1, rotulo: 'Quarta, 02/12' });
+    expect(dias[1]).toMatchObject({ ausencias: 1, pendentes: 0, ehHoje: false });
+    expect(dias[3]!.eventos).toEqual([{ titulo: 'Reunião pedagógica', suspende: false }]);
+    expect(dias[4]!.eventos).toEqual([{ titulo: 'Recesso', suspende: true }]);
+    expect(dias[0]!.ausencias).toBe(0);
+  });
+  it('no fim de semana mostra a próxima semana', () => {
+    expect(resumoDaSemana('2026-12-05', [], [])[0]!.dataISO).toBe('2026-12-07');
   });
 });

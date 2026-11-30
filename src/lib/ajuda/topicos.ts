@@ -76,7 +76,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       'Trocar a senha provisória no primeiro acesso (obrigatório).',
       'Na tela inicial, ver primeiro o que precisa da sua atenção agora (do mais urgente ao menos), com um botão para resolver cada item.',
       'Abrir "Todas as funções" com um clique: cada função tem um ícone, o mesmo do menu do cabeçalho. Sem pendências, o menu já vem aberto.',
-      'Acompanhar a agenda: o professor vê a própria semana (aulas, feriados, substituições); a Assistência Estudantil, as refeições previstas para hoje e amanhã; os demais perfis, o mês do calendário acadêmico e os próximos eventos (a Coordenação, também as ausências de hoje).',
+      'Acompanhar a agenda: o professor vê a própria semana (aulas, feriados, substituições); a Assistência Estudantil, as refeições previstas para hoje e amanhã; os demais perfis, o mês do calendário acadêmico e os próximos eventos (a Coordenação, também as ausências de hoje e o cartão “Semana”, de segunda a sexta, com ausências, quantas estão sem decisão e os eventos do calendário).',
       'Se você tem um cargo (Coordenação, Direção, CTP) e também leciona, ver tudo junto: o que é do cargo em verde e o que é da docência em azul, sempre com o nome "Docência" escrito.',
       'Voltar à tela inicial de qualquer página pelo botão "Início" do cabeçalho.',
       'Informar seu WhatsApp e dizer se aceita recebê-lo pelo sistema (Meu contato).',

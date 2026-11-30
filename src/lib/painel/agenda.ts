@@ -153,3 +153,34 @@ export function periodoCurto(e: Pick<EventoAgenda, 'inicio' | 'fim'>): string {
   const a = formatarData(e.inicio).slice(0, 5);
   return e.fim === e.inicio ? a : `${a} a ${formatarData(e.fim).slice(0, 5)}`;
 }
+
+export interface DiaDaSemanaCoord {
+  dataISO: string;
+  rotulo: string;
+  ehHoje: boolean;
+  ausencias: number;
+  /** Ausências do dia ainda sem decisão. */
+  pendentes: number;
+  eventos: { titulo: string; suspende: boolean }[];
+}
+
+/** NR08: a semana (segunda a sexta) da Coordenação, dia a dia: ausências, pendências e eventos do calendário. */
+export function resumoDaSemana(
+  hojeISO: string,
+  ausencias: readonly { dataISO: string; pendente: boolean }[],
+  eventos: readonly EventoAgenda[],
+): DiaDaSemanaCoord[] {
+  const inicio = inicioDaSemana(hojeISO);
+  return [0, 1, 2, 3, 4].map((i) => {
+    const dataISO = somarDias(inicio, i);
+    const doDia = ausencias.filter((a) => a.dataISO === dataISO);
+    return {
+      dataISO,
+      rotulo: `${SEMANA[diaDaSemana(dataISO)]}, ${formatarData(dataISO).slice(0, 5)}`,
+      ehHoje: dataISO === hojeISO,
+      ausencias: doDia.length,
+      pendentes: doDia.filter((a) => a.pendente).length,
+      eventos: eventos.filter((e) => e.inicio <= dataISO && dataISO <= e.fim).map((e) => ({ titulo: e.titulo, suspende: e.suspende })),
+    };
+  });
+}

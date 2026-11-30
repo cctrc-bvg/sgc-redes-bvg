@@ -12,8 +12,8 @@ import { totaisDoDia, type TotaisDoDia } from '@/lib/alimentacao/servidor';
 import { carregarAno } from '@/lib/calendario/servidor';
 import { FUNCOES_DA_CONTA, funcoesPorGrupo, type NomeIcone } from '@/lib/navegacao';
 import { minuscularInicial, separarAcoes, type AcaoPrioritaria, type NivelAcao } from '@/lib/painel/acoes';
-import { periodoCurto, proximosEventos, tituloDoEvento, type EventoAgenda } from '@/lib/painel/agenda';
-import { acoesDoPainel, ausenciasDoDia, semanaDoDocente } from '@/lib/painel/servidor';
+import { inicioDaSemana, periodoCurto, proximosEventos, resumoDaSemana, tituloDoEvento, type DiaDaSemanaCoord, type EventoAgenda } from '@/lib/painel/agenda';
+import { acoesDoPainel, ausenciasDaSemana, ausenciasDoDia, semanaDoDocente } from '@/lib/painel/servidor';
 import { NOME_TIPO_EVENTO } from '@/lib/calendario/regras';
 import { SemanaDoDocente } from '@/components/semana-docente';
 import { montarDias } from '../calendario/dias';
@@ -42,12 +42,14 @@ export default async function PaginaPainel({ searchParams }: { searchParams: Pro
   const cargo = NOME_PERFIL[usuario.role];
   const agendaDaSemana = ehDocente(usuario);
   const agendaDeRefeicoes = pode('alimentacao:confirmar') && !pode('alimentacao:gerenciar');
-  const [acoes, semana, ano, refeicoes, ausenciasHoje] = await Promise.all([
+  const inicioSemana = inicioDaSemana(hoje);
+  const [acoes, semana, ano, refeicoes, ausenciasHoje, ausenciasSemana] = await Promise.all([
     acoesDoPainel(usuario),
     agendaDaSemana ? semanaDoDocente(usuario.id, hoje) : Promise.resolve(null),
     usuario.role === 'PROFESSOR' ? Promise.resolve(null) : carregarAno(Number(hoje.slice(0, 4))),
     agendaDeRefeicoes ? Promise.all([totaisDoDia(hoje), totaisDoDia(somarDias(hoje, 1))]) : Promise.resolve(null),
     pode('ausencias:registrar') ? ausenciasDoDia(hoje) : Promise.resolve(null),
+    pode('ausencias:registrar') ? ausenciasDaSemana(inicioSemana, somarDias(inicioSemana, 4)) : Promise.resolve(null),
   ]);
   const { agir, acompanhar } = separarAcoes(acoes);
   const grupos = funcoesPorGrupo(usuario);
@@ -137,6 +139,15 @@ export default async function PaginaPainel({ searchParams }: { searchParams: Pro
           </h2>
           {refeicoes && <RefeicoesDosDias dias={refeicoes} hoje={hoje} />}
           {ausenciasHoje && <AusenciasDeHoje ausencias={ausenciasHoje} />}
+          {ausenciasSemana && ano && (
+            <SemanaDaCoordenacao
+              dias={resumoDaSemana(
+                hoje,
+                ausenciasSemana,
+                ano.eventos.map((e) => ({ inicio: e.inicio, fim: e.fim, titulo: tituloDoEvento(NOME_TIPO_EVENTO[e.tipo], e.descricao), suspende: e.suspendeAulas })),
+              )}
+            />
+          )}
           {semana && <SemanaDoDocente dias={semana} acumula={acumula} />}
           {ano &&
             (refeicoes ? (
@@ -265,6 +276,51 @@ function AusenciasDeHoje({ ausencias }: { ausencias: Awaited<ReturnType<typeof a
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** NR08, Coordenação: a semana dia a dia, com ausências, pendências e eventos do calendário. */
+function SemanaDaCoordenacao({ dias }: { dias: DiaDaSemanaCoord[] }) {
+  return (
+    <section aria-labelledby="semana-coord" className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 id="semana-coord" className="flex items-center gap-2 font-semibold text-slate-900">
+          <Icone nome="calendario" className="size-5 text-if-verde-700" />
+          Semana
+        </h3>
+        <Link href="/calendario" className="text-sm text-if-verde-700 underline underline-offset-2">
+          Calendário
+        </Link>
+      </div>
+      <ul className="mt-1 divide-y divide-slate-100 text-sm">
+        {dias.map((d) => (
+          <li key={d.dataISO} className="py-1.5" aria-current={d.ehHoje ? 'date' : undefined}>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className={d.ehHoje ? 'font-bold text-slate-900' : 'font-semibold text-slate-800'}>
+                {d.rotulo}
+                {d.ehHoje && <span className="ml-1 text-xs font-semibold text-if-verde-800">(hoje)</span>}
+              </span>
+              {d.ausencias === 0 ? (
+                <span className="text-slate-600">sem ausências</span>
+              ) : (
+                <span className={d.pendentes > 0 ? 'font-semibold text-amber-900' : 'text-slate-700'}>
+                  {d.ausencias} ausência(s){d.pendentes > 0 ? ` · ${d.pendentes} sem decisão` : ''}
+                </span>
+              )}
+            </div>
+            {d.eventos.map((e) => (
+              <p key={e.titulo} className="text-slate-700">
+                {e.titulo}
+                {e.suspende && <span className="ml-1 text-xs font-semibold text-slate-600">(sem aula)</span>}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <Link href="/ausencias" className="mt-1 inline-block text-sm text-if-verde-700 underline underline-offset-2">
+        Ver ausências
+      </Link>
     </section>
   );
 }

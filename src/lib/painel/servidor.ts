@@ -289,3 +289,12 @@ export async function ausenciasDoDia(dataISO: string) {
     }))
     .sort((a, b) => Number(b.pendente) - Number(a.pendente) || a.blocos.localeCompare(b.blocos));
 }
+
+/** Ausências da semana (de `deISO` a `ateISO`), só o necessário para a contagem por dia da Coordenação (NR08). */
+export async function ausenciasDaSemana(deISO: string, ateISO: string) {
+  const lista = await prisma.ausenciaDocente.findMany({
+    where: { dataAula: { gte: dataParaBanco(deISO), lte: dataParaBanco(ateISO) } },
+    select: { dataAula: true, status: true },
+  });
+  return lista.map((a) => ({ dataISO: dataDoBanco(a.dataAula), pendente: a.status === 'PENDENTE_DECISAO' }));
+}

@@ -19,6 +19,11 @@ test('Coordenação: pendências primeiro, funções num menu de um clique e o m
   const hoje = agenda.locator('section[aria-labelledby="hoje"]');
   await expect(hoje.getByRole('heading', { name: 'Hoje' })).toBeVisible();
   await expect(hoje.getByRole('link', { name: 'Todas as ausências' })).toHaveAttribute('href', '/ausencias');
+  // NR08: cartão "Semana" da Coordenação, de segunda a sexta, com o dia de hoje marcado (ou a próxima semana no fim de semana).
+  const semanaCoord = agenda.locator('section[aria-labelledby="semana-coord"]');
+  await expect(semanaCoord.getByRole('heading', { name: 'Semana' })).toBeVisible();
+  await expect(semanaCoord.locator('ul > li')).toHaveCount(5);
+  await expect(semanaCoord.getByRole('link', { name: 'Ver ausências' })).toHaveAttribute('href', '/ausencias');
   await expect(agenda.getByRole('heading', { name: /Minha semana/ })).toContainText('Docência');
   const mes = agenda.locator('details', { has: page.locator('summary', { hasText: 'Calendário do mês' }) });
   await expect(mes).not.toHaveAttribute('open');
