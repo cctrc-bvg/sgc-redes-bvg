@@ -204,6 +204,13 @@ describe('RBAC — docência acumulada ao cargo', () => {
 });
 
 describe('perfil CCA (secretaria escolar)', () => {
+  it('emite as fichas de PPI, mas não gerencia nem vê a PPI inteira', async () => {
+    const { temPermissao } = await import('./rbac');
+    expect(temPermissao('CCA', 'ppi:fichas')).toBe(true);
+    expect(temPermissao('COORDENADOR', 'ppi:fichas')).toBe(true);
+    for (const p of ['ppi:ver', 'ppi:gerenciar'] as const) expect(temPermissao('CCA', p), p).toBe(false);
+    expect(temPermissao('DIRECAO', 'ppi:fichas')).toBe(false);
+  });
   it('acompanha os diários só em leitura e não vê PPI, PPE, processos nem ausências', async () => {
     const { temPermissao } = await import('./rbac');
     expect(temPermissao('CCA', 'diarios:acompanhar')).toBe(true);

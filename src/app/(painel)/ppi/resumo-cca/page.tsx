@@ -35,6 +35,11 @@ export default async function PaginaResumoCca() {
         A CCA (Coordenação de Controle Acadêmico, a secretaria escolar do curso) recebe o apanhado geral de cada turma: quantas solicitações foram deferidas,
         indeferidas ou estão em análise. Nomes e matrículas ficam só com a Coordenação e a CTP (minimização de dados).
       </p>
+      <p className="mt-3">
+        <Link href="/ppi/fichas" className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100">
+          Emitir fichas dos estudantes (individual ou da turma)
+        </Link>
+      </p>
       <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[28rem] text-left text-sm">
           <caption className="sr-only">Solicitações de PPI por turma e situação</caption>

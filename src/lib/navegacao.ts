@@ -20,6 +20,7 @@ export type NomeIcone =
   | 'ofertas'
   | 'auditoria'
   | 'ajuda'
+  | 'glossario'
   | 'contato'
   | 'senha'
   | 'alerta'
@@ -58,6 +59,8 @@ export const FUNCOES: readonly Funcao[] = [
   { id: 'alimentacao', href: '/alimentacao', rotulo: 'Alimentação', descricao: 'Previsão de refeições e avisos à Assistência Estudantil.', icone: 'alimentacao', grupo: 'Operação', requer: ['alimentacao:ver'] },
   { id: 'comunicacao', href: '/comunicacao', rotulo: 'Comunicação', descricao: 'Mensagens prontas por e-mail ou WhatsApp e textos-padrão.', icone: 'comunicacao', grupo: 'Operação', requer: ['comunicacao:enviar'] },
   { id: 'ppe', href: '/ppe', rotulo: 'PPE / PEI', descricao: 'Progressão Parcial de Estudos e Planos de Estudo Individual.', icone: 'ppe', grupo: 'Acompanhamento', requer: ['ppe:ver'] },
+  { id: 'ppi-fichas', href: '/ppi/fichas', rotulo: 'Fichas de PPI', descricao: 'Emitir a ficha de PPI de um estudante ou de toda a turma.', icone: 'ppi', grupo: 'Acompanhamento', requer: ['ppi:fichas'], ocultarCom: 'ppi:ver' },
+  { id: 'inclusao', href: '/inclusao', rotulo: 'Inclusão (PEI-AC)', descricao: 'Fluxo, prazos e modelos dos documentos do PEI-AC para o SEI.', icone: 'ppe', grupo: 'Acompanhamento', requer: ['inclusao:ver'] },
   { id: 'ppi', href: '/ppi', rotulo: 'PPI (40h)', descricao: 'Solicitações e auditoria da Prática Profissional Integrada.', icone: 'ppi', grupo: 'Acompanhamento', requer: ['ppi:ver'] },
   { id: 'diarios', href: '/diarios', rotulo: 'Diários', descricao: 'Aulas ministradas e diários em dia, por disciplina.', icone: 'diarios', grupo: 'Acompanhamento', requer: ['diarios:ver-proprios', 'diarios:ver-todos', 'diarios:acompanhar'] },
   { id: 'processos', href: '/processos', rotulo: 'Processos SEI', descricao: 'Quadro de processos e atendimentos com prazos.', icone: 'processos', grupo: 'Acompanhamento', requer: ['kanban:ver'] },

@@ -16,12 +16,12 @@ export function Campo({ id, rotulo, dica, erros, className, ...props }: CampoPro
   const descritores = [dica && `${id}-dica`, temErro && `${id}-erro`].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className={className}>
-      <label htmlFor={id} className="block text-sm font-semibold text-slate-800">
+    <div className={`flex flex-col ${className ?? ''}`}>
+      <label htmlFor={id} className={`block text-sm font-semibold text-slate-800 ${dica ? '' : 'mb-1'}`}>
         {rotulo}
       </label>
       {dica && (
-        <p id={`${id}-dica`} className="mt-0.5 text-sm text-slate-600">
+        <p id={`${id}-dica`} className="mb-1 mt-0.5 text-sm text-slate-600">
           {dica}
         </p>
       )}
@@ -30,7 +30,7 @@ export function Campo({ id, rotulo, dica, erros, className, ...props }: CampoPro
         name={id}
         aria-invalid={temErro || undefined}
         aria-describedby={descritores}
-        className={`mt-1 block w-full rounded-md border bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm focus:border-if-verde-700 focus:outline-none focus:ring-2 focus:ring-if-verde-700 ${
+        className={`mt-auto block w-full rounded-md border bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm focus:border-if-verde-700 focus:outline-none focus:ring-2 focus:ring-if-verde-700 ${
           temErro ? 'border-if-vermelho-700' : 'border-slate-400'
         }`}
         {...props}
@@ -88,12 +88,12 @@ export function Selecao({ id, rotulo, opcoes, dica, erros, className, ...props }
   const temErro = Boolean(erros?.length);
   const descritores = [dica && `${id}-dica`, temErro && `${id}-erro`].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={className}>
-      <label htmlFor={id} className="block text-sm font-semibold text-slate-800">
+    <div className={`flex flex-col ${className ?? ''}`}>
+      <label htmlFor={id} className={`block text-sm font-semibold text-slate-800 ${dica ? '' : 'mb-1'}`}>
         {rotulo}
       </label>
       {dica && (
-        <p id={`${id}-dica`} className="mt-0.5 text-sm text-slate-600">
+        <p id={`${id}-dica`} className="mb-1 mt-0.5 text-sm text-slate-600">
           {dica}
         </p>
       )}
@@ -105,7 +105,7 @@ export function Selecao({ id, rotulo, opcoes, dica, erros, className, ...props }
         name={id}
         aria-invalid={temErro || undefined}
         aria-describedby={descritores}
-        className={`mt-1 block min-h-11 w-full rounded-md border bg-white px-3 py-2 text-base text-slate-900 focus:border-if-verde-700 focus:outline-none focus:ring-2 focus:ring-if-verde-700 ${
+        className={`mt-auto block min-h-11 w-full rounded-md border bg-white px-3 py-2 text-base text-slate-900 focus:border-if-verde-700 focus:outline-none focus:ring-2 focus:ring-if-verde-700 ${
           temErro ? 'border-if-vermelho-700' : 'border-slate-400'
         }`}
         {...props}

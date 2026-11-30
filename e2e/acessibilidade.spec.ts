@@ -11,12 +11,12 @@ const PAGINAS: [Perfil, string[]][] = [
       '/painel', '/calendario', '/calendario/editor', '/calendario/eventos/novo', '/grade', '/grade/minha', '/diarios?escopo=meus', '/ppe?escopo=minhas', '/ausencias', '/ausencias/nova',
       '/alimentacao', '/alimentacao/adicionar', '/comunicacao', '/comunicacao/modelos', '/comunicacao/periodicas', '/usuarios', '/usuarios/importar',
       '/turmas', '/turmas/nova', '/disciplinas', '/ofertas', '/ppe', '/ppi', '/diarios', '/diarios/conferencia', '/reposicoes', '/periodos', '/processos', '/relatorios',
-      '/auditoria', '/ajuda', '/conta/contato', '/conta/senha',
+      '/auditoria', '/ajuda', '/conta/contato', '/conta/senha', '/inclusao', '/inclusao/documentos/pei-ac', '/ppi/fichas',
     ],
   ],
   ['professor', ['/painel', '/grade/minha', '/ausencias/informar']],
   ['cae', ['/painel', '/alimentacao']],
-  ['cca', ['/painel', '/diarios']],
+  ['cca', ['/painel', '/diarios', '/ppi/fichas']],
 ];
 
 async function violacoes(page: Page) {

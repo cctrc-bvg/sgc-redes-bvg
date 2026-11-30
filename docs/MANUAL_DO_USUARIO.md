@@ -19,12 +19,13 @@ processos e relatórios. Ele complementa os sistemas oficiais (SUAP/Q-Acadêmico
 8. [PPI (40 horas)](#8-ppi-40-horas)
 9. [Diários](#9-diários)
 10. [Processos SEI](#10-processos-sei)
-11. [Relatórios](#11-relatórios)
-12. [Cadastros: usuários, turmas, disciplinas e ofertas](#12-cadastros-usuários-turmas-disciplinas-e-ofertas)
-13. [Planilhas, impressão e PDF](#13-planilhas-impressão-e-pdf)
-14. [Glossário: o que significa cada termo](#14-glossário-o-que-significa-cada-termo)
-15. [Privacidade, segurança e auditoria](#15-privacidade-segurança-e-auditoria)
-16. [Quem vê o quê](#16-quem-vê-o-quê)
+11. [Inclusão: PEI-AC](#11-inclusão-pei-ac)
+12. [Relatórios](#12-relatórios)
+13. [Cadastros: usuários, turmas, disciplinas e ofertas](#13-cadastros-usuários-turmas-disciplinas-e-ofertas)
+14. [Planilhas, impressão e PDF](#14-planilhas-impressão-e-pdf)
+15. [Glossário: o que significa cada termo](#15-glossário-o-que-significa-cada-termo)
+16. [Privacidade, segurança e auditoria](#16-privacidade-segurança-e-auditoria)
+17. [Quem vê o quê](#17-quem-vê-o-quê)
 
 ## 1. Primeiros passos
 
@@ -673,7 +674,8 @@ No sistema: `/ppi`.
 - Mostrar o progresso até as 40 horas e marcar a solicitação como em análise, deferida ou indeferida.
 - Gerar a ficha "Solicitação de Prática Profissional Integrada" para assinatura.
 - Ao deferir ou indeferir, abrir as mensagens prontas para o estudante e a CTP (e-mail ou WhatsApp), com as horas e o motivo.
-- Enviar à CCA (secretaria escolar) o apanhado geral por turma, só com os totais, em "Resumo para a CCA": nomes e matrículas não vão para a CCA.
+- Enviar à CCA (secretaria escolar) o apanhado geral por turma, só com os totais, em "Resumo para a CCA": a mensagem não leva nomes nem matrículas.
+- Emitir as fichas de PPI que contabilizam as horas de cada estudante: uma por estudante ou o arquivo com as fichas de toda a turma, em "Fichas por turma". A Coordenação e a CCA podem emitir; cada emissão em lote fica na auditoria.
 
 ### Fluxo: Auditoria de PPI
 
@@ -843,7 +845,56 @@ flowchart LR
 
 - **A CTP vê os itens sigilosos?** Não. Itens sigilosos aparecem só para a Coordenação (Art. 22, VIII).
 
-## 11. Relatórios
+## 11. Inclusão: PEI-AC
+
+Fluxo, prazos e modelos dos documentos do PEI-AC (Resolução 142) para anexar ao processo no SEI.
+
+No sistema: `/inclusao`.
+
+### O que você pode fazer
+
+- Consultar o processo do PEI-AC passo a passo (identificação, termo, comitê, plano, pareceres, conselho de classe e certificação) e quem faz cada etapa.
+- Ver os prazos da Resolução 142 (30 dias, 5, 15 e 20 dias úteis, por etapa, bimestral e semestral) e o artigo de cada um.
+- Preencher os modelos dos Anexos II (identificação espontânea), III (termo do NAPNE), VII (PEI-AC), VIII (parecer descritivo) e XII (relatório do conselho de classe) e gerar o PDF para o SEI.
+- O que você digita nos modelos fica só no seu navegador: não é enviado nem guardado no sistema. Gere o PDF antes de fechar a página.
+- Não digite diagnóstico, CID, CPF nem endereço: o plano trata da necessidade pedagógica (a Resolução dispensa o laudo, Art. 11).
+
+### Fluxo: Do modelo ao SEI
+
+```mermaid
+flowchart LR
+  classDef gestao fill:#e8f5ea,stroke:#237a32,color:#1b5e27
+  classDef docencia fill:#e8f0fb,stroke:#1d5fb8,color:#174a8f
+  classDef setor fill:#fffbeb,stroke:#d97706,color:#78350f
+  classDef sistema fill:#f8fafc,stroke:#64748b,color:#1e293b
+  classDef todos fill:#ffffff,stroke:#64748b,color:#1e293b
+  E0["<b>1. Escolher o modelo</b><br/><i>Quem produz o documento</i><br/>Anexo II, III, VII, VIII ou XII<br/>Onde: Inclusão (PEI-AC)"]:::todos
+  E1["<b>2. Preencher</b><br/><i>Quem produz o documento</i><br/>no navegador; nada é guardado no sistema"]:::todos
+  E0 --> E1
+  E2["<b>3. Gerar o PDF</b><br/><i>Quem produz o documento</i><br/>Imprimir › Salvar como PDF"]:::todos
+  E1 --> E2
+  E3["<b>4. Anexar ao SEI</b><br/><i>Quem produz o documento</i><br/>no processo do estudante, com acesso restrito (Art. 12 e 26)"]:::todos
+  E2 --> E3
+```
+
+*Cores: verde, Coordenação e gestão; azul, docência; âmbar, setores; cinza, o próprio sistema.*
+
+### Passo a passo
+
+**Produzir um documento para o SEI** (Coordenação, docentes, CTP e Direção)
+
+1. Em Inclusão (PEI-AC), abra o documento desejado.
+2. Preencha os campos; a prévia aparece abaixo.
+3. Clique em "Imprimir / salvar em PDF" e escolha "Salvar como PDF".
+4. Anexe o PDF ao processo do estudante no SEI, com acesso restrito.
+
+### Dúvidas frequentes
+
+- **O sistema guarda o que eu digito nos modelos?** Não. O texto fica só no seu navegador, até você fechar a página. Por isso gere o PDF antes de sair.
+- **Por que não há campo de diagnóstico ou CID?** A Resolução 142 não exige laudo (Art. 11) e o dado de saúde de estudante é sigiloso (Art. 12 e LGPD). Descreva a necessidade pedagógica, não a doença.
+- **Este "PEI-AC" é o mesmo "PEI" de PPE / PEI?** Não. O PEI da PPE é o Plano de Estudo Individual da progressão parcial (ROD). O PEI-AC é o plano de acessibilidade curricular da Resolução 142.
+
+## 12. Relatórios
 
 Números consolidados de ausências, cobertura, alimentação, PPE e PPI, em tela, PDF e planilha.
 
@@ -887,7 +938,7 @@ flowchart LR
 
 *Relatório consolidado do ano.*
 
-## 12. Cadastros: usuários, turmas, disciplinas e ofertas
+## 13. Cadastros: usuários, turmas, disciplinas e ofertas
 
 Base do sistema: pessoas, turmas, matriz curricular e distribuição das disciplinas aos professores.
 
@@ -953,7 +1004,7 @@ flowchart LR
 
 - **Como desligo o acesso de quem saiu do campus?** Em Usuários, abra a pessoa e desative. O histórico continua, mas o acesso é encerrado na hora.
 
-## 13. Planilhas, impressão e PDF
+## 14. Planilhas, impressão e PDF
 
 Importar e exportar dados em planilha e gerar PDF do calendário, das grades e dos relatórios.
 
@@ -1014,7 +1065,7 @@ flowchart LR
 - **Meu CSV dá "Faltam colunas obrigatórias".** Use os títulos de coluna do modelo. O sistema aceita CSV separado por ponto e vírgula, vírgula ou tabulação, e arquivos do Excel em português.
 - **A importação apaga o que não está na planilha?** Não, exceto na grade com o modo "Substituir", que vale só para as turmas presentes na planilha.
 
-## 14. Glossário: o que significa cada termo
+## 15. Glossário: o que significa cada termo
 
 Os termos usados no sistema, em linguagem simples.
 
@@ -1042,7 +1093,7 @@ Os termos usados no sistema, em linguagem simples.
 1. Em qualquer tela, use "Glossário" no alto da página (ao lado de "Como funciona esta tela").
 2. Procure o termo nesta lista; para ver o passo a passo da tela, abra o tópico dela na Ajuda.
 
-## 15. Privacidade, segurança e auditoria
+## 16. Privacidade, segurança e auditoria
 
 Como o sistema protege os dados (LGPD) e o que fica registrado na auditoria.
 
@@ -1090,7 +1141,7 @@ flowchart LR
 
 - **Posso compartilhar uma planilha exportada?** Planilhas com dados pessoais devem ficar só com quem precisa delas para o trabalho e ser apagadas quando não forem mais necessárias.
 
-## 16. Quem vê o quê
+## 17. Quem vê o quê
 
 | Módulo | Coordenação | Professor(a) | CTP | Direção | Assistência Estudantil | CCA (Controle Acadêmico) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -1099,9 +1150,10 @@ flowchart LR
 | Alimentação | ✔ | — | — | — | ✔ | — |
 | Comunicação | ✔ | — | — | — | — | — |
 | PPE / PEI | ✔ | ✔ | ✔ | — | — | — |
-| PPI (40h) | ✔ | — | — | — | — | — |
+| PPI (40h) | ✔ | — | — | — | — | ✔ |
 | Diários | ✔ | ✔ | — | — | — | ✔ |
 | Processos SEI | ✔ | — | ✔ | — | — | — |
+| Inclusão (PEI-AC) | ✔ | ✔ | ✔ | ✔ | — | — |
 | Relatórios | ✔ | — | ✔ | ✔ | — | — |
 
-Cadastros (usuários, turmas, disciplinas, ofertas), auditoria e mensagens são da Coordenação. Módulos: 9.
+Cadastros (usuários, turmas, disciplinas, ofertas), auditoria e mensagens são da Coordenação. Módulos: 10.

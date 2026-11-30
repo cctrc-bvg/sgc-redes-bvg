@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LinkExportar } from '@/components/barra-impressao';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { Download, Upload } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { Alerta } from '@/components/campo';
@@ -80,13 +81,15 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
           <h1 className="text-2xl font-bold text-slate-900">Ofertas de disciplinas</h1>
           <p className="mt-1 text-slate-700">Distribuição das disciplinas aos professores por turma e ano letivo (Art. 22, XXIV).</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <LinkExportar href={`/exportar/ofertas?ano=${anoLetivo}`} />
-          <Link href="/ofertas/importar" className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100">
-            Importar planilha
-          </Link>
-        </div>
       </div>
+
+      <BarraDeAcoes rotulo="Ações de ofertas" ajuda="cadastros" grupos={[
+          { titulo: 'Planilhas', acoes: [
+            { href: `/exportar/ofertas?ano=${anoLetivo}`, rotulo: 'Exportar .xlsx', Icone: Download, arquivo: true },
+            { href: `/exportar/ofertas?ano=${anoLetivo}&formato=csv`, rotulo: 'Exportar .csv', Icone: Download, arquivo: true },
+            { href: '/ofertas/importar', rotulo: 'Importar planilha', Icone: Upload },
+          ] }
+        ]} />
 
       {sp.aviso === 'copiado' && (
         <div className="mt-4">

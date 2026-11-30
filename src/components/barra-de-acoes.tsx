@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Fragment } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { BookText, CircleHelp, type LucideIcon } from 'lucide-react';
 
 export interface AcaoDaBarra {
   href: string;
@@ -61,10 +61,11 @@ function Grupo({ titulo, acoes, antes }: GrupoDaBarra) {
  * Barra única de ações de uma tela: poucos botões compactos, com ícone e texto (o texto fica sempre visível; o ícone só ajuda a
  * achar), agrupados por finalidade e separados por um traço. Padrão do Calendário e da Grade horária.
  */
-export function BarraDeAcoes({ rotulo, grupos }: { rotulo: string; grupos: GrupoDaBarra[] }) {
+export function BarraDeAcoes({ rotulo, grupos, ajuda }: { rotulo: string; grupos: GrupoDaBarra[]; ajuda?: string }) {
   const visiveis = grupos.filter((g) => g.acoes.length > 0 || g.antes);
+  const classeAjuda = `${classeAcaoBase} border border-if-verde-700 bg-if-verde-50 text-if-verde-800 hover:bg-if-verde-100`;
   return (
-    <nav aria-label={rotulo} className="mt-4 rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm">
+    <nav aria-label={rotulo} className="mt-4 rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm print:hidden">
       <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">
         {visiveis.map((g, i) => (
           <Fragment key={g.titulo}>
@@ -72,6 +73,19 @@ export function BarraDeAcoes({ rotulo, grupos }: { rotulo: string; grupos: Grupo
             <Grupo {...g} />
           </Fragment>
         ))}
+        {ajuda && (
+          <li className="ml-auto flex flex-wrap items-center gap-1 sm:border-l sm:border-slate-300 sm:pl-2">
+            <span className="sr-only">Ajuda:</span>
+            <Link href={`/ajuda/${ajuda}`} className={classeAjuda}>
+              <CircleHelp aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
+              Como funciona esta tela
+            </Link>
+            <Link href="/ajuda/glossario" className={classeAjuda}>
+              <BookText aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
+              Glossário
+            </Link>
+          </li>
+        )}
       </ul>
     </nav>
   );

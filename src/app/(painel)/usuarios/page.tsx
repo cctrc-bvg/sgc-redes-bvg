@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LinkExportar } from '@/components/barra-impressao';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { Download, Plus, Upload } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { NOME_PERFIL } from '@/lib/auth/rbac';
@@ -40,19 +41,16 @@ export default async function PaginaUsuarios({ searchParams }: { searchParams: P
             {ativos} com acesso ativo{usuarios.length > ativos ? ` · ${usuarios.length - ativos} desativado(s)` : ''}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <LinkExportar href="/exportar/usuarios" />
-          <Link
-            href="/usuarios/importar"
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100"
-          >
-            Importar planilha
-          </Link>
-          <Link href="/usuarios/novo" className="inline-flex min-h-11 items-center rounded-md bg-if-verde-700 px-4 font-semibold text-white hover:bg-if-verde-800">
-            Cadastrar usuário
-          </Link>
-        </div>
       </div>
+
+      <BarraDeAcoes rotulo="Ações de usuários" ajuda="cadastros" grupos={[
+          { titulo: 'Planilhas', acoes: [
+            { href: '/exportar/usuarios', rotulo: 'Exportar .xlsx', Icone: Download, arquivo: true },
+            { href: '/exportar/usuarios&formato=csv', rotulo: 'Exportar .csv', Icone: Download, arquivo: true },
+            { href: '/usuarios/importar', rotulo: 'Importar planilha', Icone: Upload },
+          ] },
+          { titulo: 'Cadastro', acoes: [{ href: '/usuarios/novo', rotulo: 'Cadastrar usuário', Icone: Plus, destaque: true }] }
+        ]} />
 
       <BuscaLista base="/usuarios" q={q} rotulo="Buscar por nome, e-mail ou perfil" mantidos={{ ordem: params.ordem }} />
       {q && <p className="mt-2 text-sm text-slate-700" role="status">{achados.length === 0 ? 'Nenhum usuário encontrado.' : `${achados.length} encontrado(s).`}</p>}

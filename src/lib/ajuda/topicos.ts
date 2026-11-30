@@ -738,7 +738,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
     id: 'ppi',
     titulo: 'PPI (40 horas)',
     resumo: 'Lançamento e auditoria das atividades da Prática Profissional Integrada, com os tetos do Manual 2022.',
-    permissao: 'ppi:ver',
+    permissao: ['ppi:ver', 'ppi:fichas'],
     rota: '/ppi',
     capacidades: [
       'Abrir a solicitação de PPI de um estudante e lançar as atividades com comprovante (só a Coordenação, G11).',
@@ -747,7 +747,8 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       'Mostrar o progresso até as 40 horas e marcar a solicitação como em análise, deferida ou indeferida.',
       'Gerar a ficha "Solicitação de Prática Profissional Integrada" para assinatura.',
       'Ao deferir ou indeferir, abrir as mensagens prontas para o estudante e a CTP (e-mail ou WhatsApp), com as horas e o motivo.',
-      'Enviar à CCA (secretaria escolar) o apanhado geral por turma, só com os totais, em "Resumo para a CCA": nomes e matrículas não vão para a CCA.',
+      'Enviar à CCA (secretaria escolar) o apanhado geral por turma, só com os totais, em "Resumo para a CCA": a mensagem não leva nomes nem matrículas.',
+      'Emitir as fichas de PPI que contabilizam as horas de cada estudante: uma por estudante ou o arquivo com as fichas de toda a turma, em "Fichas por turma". A Coordenação e a CCA podem emitir; cada emissão em lote fica na auditoria.',
     ],
     diagrama: {
       titulo: 'Auditoria de PPI',
@@ -893,6 +894,43 @@ export const TOPICOS: readonly TopicoAjuda[] = [
     ],
     duvidas: [{ pergunta: 'A CTP vê os itens sigilosos?', resposta: 'Não. Itens sigilosos aparecem só para a Coordenação (Art. 22, VIII).' }],
     relacionados: ['privacidade'],
+  },
+  {
+    id: 'inclusao',
+    titulo: 'Inclusão: PEI-AC',
+    resumo: 'Fluxo, prazos e modelos dos documentos do PEI-AC (Resolução 142) para anexar ao processo no SEI.',
+    permissao: 'inclusao:ver',
+    rota: '/inclusao',
+    capacidades: [
+      'Consultar o processo do PEI-AC passo a passo (identificação, termo, comitê, plano, pareceres, conselho de classe e certificação) e quem faz cada etapa.',
+      'Ver os prazos da Resolução 142 (30 dias, 5, 15 e 20 dias úteis, por etapa, bimestral e semestral) e o artigo de cada um.',
+      'Preencher os modelos dos Anexos II (identificação espontânea), III (termo do NAPNE), VII (PEI-AC), VIII (parecer descritivo) e XII (relatório do conselho de classe) e gerar o PDF para o SEI.',
+      'O que você digita nos modelos fica só no seu navegador: não é enviado nem guardado no sistema. Gere o PDF antes de fechar a página.',
+      'Não digite diagnóstico, CID, CPF nem endereço: o plano trata da necessidade pedagógica (a Resolução dispensa o laudo, Art. 11).',
+    ],
+    diagrama: {
+      titulo: 'Do modelo ao SEI',
+      etapas: [
+        { rotulo: 'Escolher o modelo', ator: 'Quem produz o documento', detalhe: 'Anexo II, III, VII, VIII ou XII', onde: { tela: 'Inclusão (PEI-AC)', rota: '/inclusao' } },
+        { rotulo: 'Preencher', ator: 'Quem produz o documento', detalhe: 'no navegador; nada é guardado no sistema' },
+        { rotulo: 'Gerar o PDF', ator: 'Quem produz o documento', detalhe: 'Imprimir › Salvar como PDF' },
+        { rotulo: 'Anexar ao SEI', ator: 'Quem produz o documento', detalhe: 'no processo do estudante, com acesso restrito (Art. 12 e 26)' },
+      ],
+    },
+    fluxos: [
+      {
+        titulo: 'Produzir um documento para o SEI',
+        quem: 'Coordenação, docentes, CTP e Direção',
+        passos: ['Em Inclusão (PEI-AC), abra o documento desejado.', 'Preencha os campos; a prévia aparece abaixo.', 'Clique em "Imprimir / salvar em PDF" e escolha "Salvar como PDF".', 'Anexe o PDF ao processo do estudante no SEI, com acesso restrito.'],
+      },
+    ],
+    imagens: [],
+    duvidas: [
+      { pergunta: 'O sistema guarda o que eu digito nos modelos?', resposta: 'Não. O texto fica só no seu navegador, até você fechar a página. Por isso gere o PDF antes de sair.' },
+      { pergunta: 'Por que não há campo de diagnóstico ou CID?', resposta: 'A Resolução 142 não exige laudo (Art. 11) e o dado de saúde de estudante é sigiloso (Art. 12 e LGPD). Descreva a necessidade pedagógica, não a doença.' },
+      { pergunta: 'Este "PEI-AC" é o mesmo "PEI" de PPE / PEI?', resposta: 'Não. O PEI da PPE é o Plano de Estudo Individual da progressão parcial (ROD). O PEI-AC é o plano de acessibilidade curricular da Resolução 142.' },
+    ],
+    relacionados: ['calendario', 'privacidade'],
   },
   {
     id: 'relatorios',

@@ -22,6 +22,7 @@ export const PERMISSOES = [
   'ppe:gerenciar',
   'ppi:ver',
   'ppi:gerenciar',
+  'ppi:fichas', // emitir as fichas de PPI (por aluno ou em lote por turma): Coordenação e CCA
   'diarios:ver-proprios',
   'diarios:ver-todos',
   'diarios:acompanhar', // só leitura de todos os diários (CCA, a secretaria escolar do curso)
@@ -37,22 +38,23 @@ export const PERMISSOES = [
   'auditoria:ver',
   'calendario:ver', // calendário acadêmico: dias letivos, etapas e eventos
   'calendario:gerenciar',
+  'inclusao:ver', // PEI-AC (Res. 142): fluxo, prazos e modelos de documentos; sem dados de estudantes
 ] as const;
 
 export type Permissao = (typeof PERMISSOES)[number];
 
 /** Permissões da docência: do Professor e de quem, em outro cargo, também leciona. */
-export const PERMISSOES_DOCENCIA: readonly Permissao[] = ['grade:ver', 'substituicao:responder', 'ausencias:informar', 'preferencia:informar', 'ppe:ver', 'ppe:definir', 'diarios:ver-proprios', 'disciplinas:ver', 'calendario:ver'];
+export const PERMISSOES_DOCENCIA: readonly Permissao[] = ['grade:ver', 'substituicao:responder', 'ausencias:informar', 'preferencia:informar', 'ppe:ver', 'ppe:definir', 'diarios:ver-proprios', 'disciplinas:ver', 'calendario:ver', 'inclusao:ver'];
 
 const PERMISSOES_POR_PERFIL: Record<Role, readonly Permissao[]> = {
   COORDENADOR: PERMISSOES,
   PROFESSOR: PERMISSOES_DOCENCIA,
-  CTP: ['ppe:ver', 'kanban:ver', 'relatorios:ver', 'disciplinas:ver', 'calendario:ver'],
-  DIRECAO: ['relatorios:ver', 'disciplinas:ver', 'calendario:ver'],
+  CTP: ['ppe:ver', 'kanban:ver', 'relatorios:ver', 'disciplinas:ver', 'calendario:ver', 'inclusao:ver'],
+  DIRECAO: ['relatorios:ver', 'disciplinas:ver', 'calendario:ver', 'inclusao:ver'],
   // Minimização de dados (LGPD): apenas refeições, sem notas, PPI, PPE, processos ou motivos.
   ASSISTENCIA_ESTUDANTIL: ['alimentacao:ver', 'alimentacao:confirmar', 'calendario:ver'],
-  // Secretaria escolar do curso: acompanha os diários (só leitura), o catálogo e o calendário. Não vê nomes de PPI (recebe o apanhado por turma).
-  CCA: ['diarios:acompanhar', 'disciplinas:ver', 'calendario:ver'],
+  // Secretaria escolar do curso: acompanha os diários (só leitura), o catálogo e o calendário; emite as fichas de PPI (por pedido do usuário, 30/11/2026). Não gerencia a PPI e o resumo por turma continua sem nomes.
+  CCA: ['diarios:acompanhar', 'disciplinas:ver', 'calendario:ver', 'ppi:fichas'],
 };
 
 /**
@@ -120,9 +122,10 @@ export const MODULOS: readonly Modulo[] = [
   { id: 'alimentacao', titulo: 'Alimentação', descricao: 'Previsão e alterações de refeições por turma.', fase: 1, requer: ['alimentacao:ver'], href: '/alimentacao' },
   { id: 'comunicacao', titulo: 'Comunicação', descricao: 'Mensagens prontas por e-mail ou WhatsApp, textos-padrão e histórico.', fase: 1, requer: ['comunicacao:enviar'], href: '/comunicacao' },
   { id: 'ppe', titulo: 'PPE / PEI', descricao: 'Progressão Parcial de Estudos e Planos de Estudo Individual.', fase: 2, requer: ['ppe:ver'], href: '/ppe' },
-  { id: 'ppi', titulo: 'PPI (40h)', descricao: 'Cálculo e auditoria da Prática Profissional Integrada.', fase: 2, requer: ['ppi:ver'], href: '/ppi' },
+  { id: 'ppi', titulo: 'PPI (40h)', descricao: 'Cálculo e auditoria da Prática Profissional Integrada.', fase: 2, requer: ['ppi:ver', 'ppi:fichas'], href: '/ppi' },
   { id: 'diarios', titulo: 'Diários', descricao: 'Semáforo de carga horária e preenchimento de diários.', fase: 2, requer: ['diarios:ver-proprios', 'diarios:ver-todos', 'diarios:acompanhar'], href: '/diarios' },
   { id: 'processos', titulo: 'Processos SEI', descricao: 'Kanban de processos e atendimentos.', fase: 2, requer: ['kanban:ver'], href: '/processos' },
+  { id: 'inclusao', titulo: 'Inclusão (PEI-AC)', descricao: 'Fluxo, prazos e modelos dos documentos do PEI-AC (Res. 142) para o SEI.', fase: 2, requer: ['inclusao:ver'], href: '/inclusao' },
   { id: 'relatorios', titulo: 'Relatórios', descricao: 'Faltas, substituições, PPE e PPI consolidados.', fase: 2, requer: ['relatorios:ver'], href: '/relatorios' },
 ];
 

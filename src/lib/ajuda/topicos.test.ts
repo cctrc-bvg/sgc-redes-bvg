@@ -57,8 +57,8 @@ describe('conteúdo da Ajuda', () => {
     }
   });
 
-  it('a CCA vê os tópicos gerais, de calendário e de diários (só consulta)', () => {
-    expect(topicosDoPerfil('CCA').map((t) => t.id)).toEqual(['primeiros-passos', 'calendario', 'diarios', 'planilhas', 'glossario', 'privacidade']);
+  it('a CCA vê os tópicos gerais, de calendário, de diários (só consulta) e das fichas de PPI', () => {
+    expect(topicosDoPerfil('CCA').map((t) => t.id)).toEqual(['primeiros-passos', 'calendario', 'ppi', 'diarios', 'planilhas', 'glossario', 'privacidade']);
   });
 
   it('a Assistência Estudantil vê só os tópicos gerais, de calendário e de alimentação', () => {

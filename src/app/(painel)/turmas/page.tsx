@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LinkExportar } from '@/components/barra-impressao';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { Download, Plus, Upload } from 'lucide-react';
 import { Alerta } from '@/components/campo';
 import { ColunaOrdenavel } from '@/components/busca-lista';
 import { compararValores, lerOrdem } from '@/lib/lista';
@@ -44,13 +45,15 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
               `${ativas} ativa(s)${turmas.length > ativas ? ` · ${turmas.length - ativas} desativada(s)` : ''}.`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <LinkExportar href="/exportar/turmas" />
-          <Link href="/turmas/nova" className="inline-flex min-h-11 items-center rounded-md bg-if-verde-700 px-4 font-semibold text-white hover:bg-if-verde-800">
-            Cadastrar turma
-          </Link>
-        </div>
       </div>
+
+      <BarraDeAcoes rotulo="Ações de turmas" ajuda="cadastros" grupos={[
+          { titulo: 'Planilhas', acoes: [
+            { href: '/exportar/turmas', rotulo: 'Exportar .xlsx', Icone: Download, arquivo: true },
+            { href: '/exportar/turmas&formato=csv', rotulo: 'Exportar .csv', Icone: Download, arquivo: true },
+          ] },
+          { titulo: 'Cadastro', acoes: [{ href: '/turmas/nova', rotulo: 'Cadastrar turma', Icone: Plus, destaque: true }] }
+        ]} />
 
       {aviso === 'excluida' && (
         <div className="mt-4">
