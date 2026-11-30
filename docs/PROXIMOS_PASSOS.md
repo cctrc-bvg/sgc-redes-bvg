@@ -26,7 +26,7 @@
 **Próximos passos (em ordem):**
 1. **Code review** (`/code-review high`) do PR #14: fica para depois, a pedido do usuário. Depois de 02/12, conferir o CI do PR.
 2. Os `.py` de `.handoff/e2e/` passam (ausências 126 OK, calendário 65 OK). Para rodá-los sem `npm run build` local (falha sem rede para o Google Fonts): `docker cp sgc_redes_app:/app .next/standalone`, trocar `node_modules/.prisma/client` pelo do host (a imagem é Alpine/musl) e usar `e2e_ambiente.sh`. O `prisma migrate reset` exige consentimento explícito (trava do Prisma); banco do Docker de teste: credenciais no `.env`, porta 5433.
-3. Considerar roteiro Playwright para o editor da grade (carga exata, rascunho, versões) e para preferência/decisão.
+3. Feito em 30/11: `e2e/grade-editor.spec.ts` (carga exata, desfazer, rascunho, sem versão repetida) e `e2e/preferencia-dias.spec.ts` (abrir período, informar, acatar; usa 2027.1, então rode em banco novo). Falta cobrir o arrastar com mouse (primeira soltura simulada falha) e a distribuição automática pela tela.
 4. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
 
 **Decisões assumidas, ainda a confirmar com o usuário:** só a Coordenação edita a disponibilidade (docente edita apenas a preferência); um "motivo" único por professor vale para todos os horários indisponíveis marcados; carga semanal = CH ÷ 20 (técnica) ou ÷ 40 (anual); salvar a grade exige a carga exata (grades antigas ou importadas que não batem só salvam depois de ajustadas; a cópia das anuais e a importação por planilha não conferem a carga).

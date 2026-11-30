@@ -221,7 +221,7 @@ Os roteiros são **de fumaça**: login e sessão, menus do cabeçalho, acesso po
 mensagem (copiar, e-mail, registrar), importação com prévia, páginas principais de cada perfil sem erro, PPI/PPE,
 exportação de planilhas (.xlsx/.csv) e modelos, cadastro de turma (erro de validação, edição, exclusão), máscara de
 telefone em Meu contato, suspensão de aulas no calendário (formulário dinâmico, mensagens prontas, remoção),
-ausência com convite de substituição aceito pelo docente em Minha grade, acréscimo de refeição com ciência da
+editor da grade (carga exata, desfazer e rascunho), preferência de dias do docente com decisão da Coordenação, ausência com convite de substituição aceito pelo docente em Minha grade, acréscimo de refeição com ciência da
 Assistência Estudantil e diário com lembrete ao docente. O `acessibilidade.spec.ts` roda o axe-core (WCAG 2.1 A/AA,
 base do eMAG) nas páginas principais e de detalhe; o `paginas.spec.ts` falha com violação da política de conteúdo
 (CSP do `next.config.ts`) — recurso externo novo exige ajustar a política. Roteiros que gravam dados usam datas futuras e textos únicos
