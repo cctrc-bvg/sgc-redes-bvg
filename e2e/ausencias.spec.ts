@@ -82,6 +82,38 @@ test('ausência: registrar, convidar substituto, aceitar em Minha grade e cancel
   await expect(page).toHaveURL(/\/ausencias\?.*aviso=cancelada/);
 });
 
+// NR07: resumo antes de salvar e "Desfazer decisão".
+test('decisão de ausência: resumo ao escolher e desfazer volta os horários para sem decisão', async ({ page }) => {
+  test.setTimeout(120_000);
+  await entrar(page, 'coordenacao');
+  await abrirDiaComAula(page, 'Ana Exemplo Lima');
+  const aulas = page.locator('input[name="aula"]:not([disabled])');
+  const total = await aulas.count();
+  for (let i = 1; i < total; i++) await aulas.nth(i).uncheck();
+  await page.getByLabel('Motivo operacional').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Registrar ausência' }).click();
+  await expect(page).toHaveURL(/\/ausencias\/[^/?]+\?aviso=registrada/);
+  const url = page.url().split('?')[0];
+
+  const secao = page.locator('section[aria-labelledby="decisao"]');
+  await expect(secao.getByRole('button', { name: 'Desfazer decisão' })).toHaveCount(0);
+  const seletor = secao.locator('select[name^="decisao:"]').first();
+  await seletor.selectOption('dispensa');
+  await expect(secao.getByText('Resumo do que será salvo').locator('..')).toContainText('Dispensar a turma neste horário');
+  await secao.getByLabel(/Justificativa/).fill('Roteiro de teste: decisão para desfazer em seguida.');
+  await secao.getByRole('button', { name: 'Salvar decisão' }).click();
+  await expect(secao).toContainText('Decisão salva.');
+
+  await page.goto(url);
+  await secao.getByRole('button', { name: 'Desfazer decisão' }).click();
+  await expect(page.locator('main')).toContainText('Decisão desfeita');
+  await expect(secao.getByRole('button', { name: 'Desfazer decisão' })).toHaveCount(0);
+
+  await page.getByLabel(/Confirmo que o docente não vai faltar/).check();
+  await page.getByRole('button', { name: 'Cancelar registro' }).click();
+  await expect(page).toHaveURL(/\/ausencias\?.*aviso=cancelada/);
+});
+
 test('turma dispensada mostra o prazo de reposição do ROD (15 dias letivos ou fim da etapa)', async ({ page }) => {
   await entrar(page, 'coordenacao');
   await page.goto('/ausencias');

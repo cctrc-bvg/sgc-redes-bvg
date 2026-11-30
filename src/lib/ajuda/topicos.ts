@@ -409,6 +409,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       'Reposição de aulas (menu da tela inicial ou "Reposição de aulas"): o docente informa a data em que repôs, com o formulário em anexo se quiser (PDF, JPG ou PNG, até 5 MB), e a Coordenação dá ciência; a Coordenação também pode registrar direto. O formulário pode ir só pelo e-mail institucional: o anexo no sistema é opcional.',
       'Receber as ausências que os próprios docentes informam (selo "Informada pelo docente" e contagem na tela inicial) e dar ciência a eles.',
       'Para cada horário perdido: substituição por outro docente, adiantamento de uma aula posterior da turma, dispensa da turma ou decidir depois.',
+      'Conferir o “Resumo do que será salvo” antes de confirmar a decisão; se errar, “Desfazer decisão” devolve os horários para “sem decisão” e cancela os avisos de refeição ligados a eles.',
       'Sugestões de ocupação do horário priorizando professores da mesma turma e livres no horário.',
       'Convidar docentes para substituir; eles aceitam ou recusam em Minha grade.',
       'Calcular o impacto nas refeições da turma (lanches e almoço) e avisar a Assistência Estudantil com a urgência (24h, imprevisto, emergência).',

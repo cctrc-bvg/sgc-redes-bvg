@@ -92,6 +92,7 @@ export const NOME_ACAO: Record<string, string> = {
   EXCLUIU_SABADO_LETIVO: 'Excluiu sábado letivo',
   REGISTROU_AUSENCIA: 'Registrou ausência docente',
   DECIDIU_AUSENCIA: 'Decidiu cobertura de ausência',
+  DESFEZ_DECISAO_AUSENCIA: 'Desfez a decisão de cobertura de ausência',
   CANCELOU_AUSENCIA: 'Cancelou registro de ausência',
   CONVIDOU_SUBSTITUTO: 'Convidou docente para substituição',
   ACEITOU_CONVITE: 'Aceitou convite de substituição',
