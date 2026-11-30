@@ -47,7 +47,7 @@ Numeração própria (NR) para não confundir com os RF do FSD. Esforço em dias
 | NR06 | Aviso ao sair de formulário não salvo | U6 | 1 | **Feito** (30/11/2026) |
 | NR07 | Resumo e "desfazer" nas decisões de ausência | U7 | 1,5 | Depois |
 | NR08 | Cartão "Semana" na tela inicial da Coordenação | U8 | 3 | Depois |
-| NR09 | Ordenação por coluna | U9 | 1 | Depois |
+| NR09 | Ordenação por coluna (Usuários e Turmas feitas; falta aplicar às demais listas) | U9 | 1 | Parcial |
 | NR10 | Revisão para celular das telas do docente | U10 | 1,5 | Sim |
 | NR11 | Comparação do calendário com o ano anterior | U11 | 1 | Depois |
 | NR12 | **Teste de usabilidade** com Coordenação, um docente e a Assistência Estudantil, e ajustes | todos | 3 | Sim |

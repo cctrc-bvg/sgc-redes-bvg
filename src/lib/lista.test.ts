@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { combinaComBusca, lerBusca, paginar, semAcento } from './lista';
+import { combinaComBusca, compararValores, lerBusca, lerOrdem, paginar, proximaOrdem, semAcento } from './lista';
 
 describe('busca em listas', () => {
   it('ignora acento, caixa e ordem das palavras', () => {
@@ -23,5 +23,28 @@ describe('páginas', () => {
     expect(paginar(120, '99').pagina).toBe(3);
     expect(paginar(120, '0').pagina).toBe(1);
     expect(paginar(120, 'abc').pagina).toBe(1);
+  });
+});
+
+describe('ordenação', () => {
+  const campos = ['nome', 'acesso'] as const;
+  it('aceita só campos permitidos', () => {
+    expect(lerOrdem('nome', campos)).toEqual({ campo: 'nome', desc: false });
+    expect(lerOrdem('-acesso', campos)).toEqual({ campo: 'acesso', desc: true });
+    expect(lerOrdem('senha', campos)).toBeNull();
+    expect(lerOrdem(undefined, campos)).toBeNull();
+    expect(lerOrdem(['nome'], campos)).toBeNull();
+  });
+  it('alterna crescente, decrescente e padrão', () => {
+    expect(proximaOrdem(null, 'nome')).toBe('nome');
+    expect(proximaOrdem({ campo: 'nome', desc: false }, 'nome')).toBe('-nome');
+    expect(proximaOrdem({ campo: 'nome', desc: true }, 'nome')).toBeUndefined();
+    expect(proximaOrdem({ campo: 'acesso', desc: true }, 'nome')).toBe('nome');
+  });
+  it('compara sem acento e deixa vazios no fim', () => {
+    expect(['Érica', 'Ana', 'Zé'].sort((a, b) => compararValores(a, b, false))).toEqual(['Ana', 'Érica', 'Zé']);
+    expect(['Ana', 'Zé'].sort((a, b) => compararValores(a, b, true))).toEqual(['Zé', 'Ana']);
+    expect([null, 2, 1].sort((a, b) => compararValores(a, b, true))).toEqual([2, 1, null]);
+    expect(compararValores(new Date(2), new Date(1), false)).toBeGreaterThan(0);
   });
 });

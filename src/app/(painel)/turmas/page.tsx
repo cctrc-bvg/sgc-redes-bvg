@@ -2,14 +2,17 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LinkExportar } from '@/components/barra-impressao';
 import { Alerta } from '@/components/campo';
+import { ColunaOrdenavel } from '@/components/busca-lista';
+import { compararValores, lerOrdem } from '@/lib/lista';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 
 export const metadata: Metadata = { title: 'Turmas — SGC-Redes' };
 
-export default async function PaginaTurmas({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
+export default async function PaginaTurmas({ searchParams }: { searchParams: Promise<{ aviso?: string; ordem?: string }> }) {
   await exigirPermissao('turmas:gerenciar');
-  const { aviso } = await searchParams;
+  const { aviso, ordem: ordemPedida } = await searchParams;
+  const ordem = lerOrdem(ordemPedida, ['nome', 'ano', 'estudantes', 'situacao']);
   const turmas = await prisma.turma.findMany({
     orderBy: [{ ativa: 'desc' }, { anoCurso: { sort: 'asc', nulls: 'last' } }, { nome: 'asc' }],
     select: {
@@ -24,6 +27,10 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
       qtdMediaLancheTarde: true,
     },
   });
+  if (ordem) {
+    const chave = (t: (typeof turmas)[number]) => (ordem.campo === 'nome' ? t.nome : ordem.campo === 'ano' ? t.anoCurso : ordem.campo === 'estudantes' ? t.qtdAlunosAtivos : t.ativa ? 0 : 1);
+    turmas.sort((a, b) => compararValores(chave(a), chave(b), ordem.desc) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
   const ativas = turmas.filter((t) => t.ativa).length;
 
   return (
@@ -61,13 +68,13 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
             <caption className="sr-only">Turmas, com ano do curso, estudantes ativos, médias de refeição e situação</caption>
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Turma</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Ano do curso</th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">Estudantes ativos</th>
+                <ColunaOrdenavel base="/turmas" campo="nome" ordem={ordem}>Turma</ColunaOrdenavel>
+                <ColunaOrdenavel base="/turmas" campo="ano" ordem={ordem}>Ano do curso</ColunaOrdenavel>
+                <ColunaOrdenavel base="/turmas" campo="estudantes" ordem={ordem} className="text-right">Estudantes ativos</ColunaOrdenavel>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">
                   Refeições <span className="font-normal">(manhã / almoço / tarde)</span>
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">Situação</th>
+                <ColunaOrdenavel base="/turmas" campo="situacao" ordem={ordem}>Situação</ColunaOrdenavel>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
