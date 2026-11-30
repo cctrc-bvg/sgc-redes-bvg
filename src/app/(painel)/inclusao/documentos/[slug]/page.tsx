@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { modeloPorSlug } from '@/lib/inclusao/documentos';
@@ -16,9 +15,6 @@ export default async function PaginaDocumento({ params }: { params: Promise<{ sl
   if (!modelo) notFound();
   return (
     <>
-      <p className="print:hidden">
-        <Link href="/inclusao" className="text-sm text-if-verde-700 underline underline-offset-2">← Inclusão (PEI-AC)</Link>
-      </p>
       <EditorDocumento modelo={modelo} />
     </>
   );

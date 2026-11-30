@@ -49,7 +49,37 @@ const IDENTIFICACAO: SecaoDocumento = {
   ],
 };
 
-const campo = (id: string, rotulo: string, tipo: TipoCampo = 'texto', extra: Partial<CampoDocumento> = {}): CampoDocumento => ({ id, rotulo, tipo, ...extra });
+/** Orientação curta para campos que se repetem entre os modelos e não têm instrução própria. */
+const DICA_PADRAO: Readonly<Record<string, string>> = {
+  estudante: 'Nome completo, como na matrícula.',
+  componente: 'Disciplina para a qual o plano vale.',
+  docente: 'Quem ministra o componente.',
+  matricula: 'Número de matrícula do estudante.',
+  semestre: 'Ex.: 2027.1',
+  data: 'Data do preenchimento.',
+  etapa: 'Etapa a que o parecer se refere.',
+  atendimento: 'Como o estudante é atendido (ex.: horário de atendimento, monitoria).',
+  dificuldades: 'O que dificultou a aprendizagem, sem diagnóstico.',
+  responsavel: 'Quem coordena o conselho de classe.',
+  novos: 'O que mudar ou acrescentar daqui para frente.',
+  qualidade: 'Marque a opção que vale para quem assina.',
+  decisao: 'Escolha uma das opções; a recusa deve ser respeitada.',
+  local: 'Cidade onde o documento é assinado.',
+  nivel: 'Nível de ensino do estudante.',
+};
+
+/** Resumo do que é cada seção, mostrado no topo dela no editor. */
+export const DESCRICAO_SECAO: Readonly<Record<string, string>> = {
+  Identificação: 'Campus e curso; já vêm preenchidos e podem ser trocados.',
+  Dados: 'Quem é o estudante e a que o documento se refere.',
+  'Histórico e necessidades': 'Quem é o estudante e o que ele precisa para aprender. Escreva em termos pedagógicos.',
+  'Adaptações razoáveis e/ou acessibilidades curriculares': 'O que muda no componente: objetivos, conteúdos, metodologia e avaliação.',
+  Parecer: 'A avaliação do período, em texto corrido.',
+  Relatório: 'A evolução do estudante e o que fazer a seguir.',
+  Declarante: 'Quem assina e se concorda com o acompanhamento.',
+};
+
+const campo = (id: string, rotulo: string, tipo: TipoCampo = 'texto', extra: Partial<CampoDocumento> = {}): CampoDocumento => ({ id, rotulo, tipo, dica: DICA_PADRAO[id], ...extra });
 
 export const MODELOS: readonly ModeloDocumento[] = [
   {
@@ -74,10 +104,10 @@ export const MODELOS: readonly ModeloDocumento[] = [
       {
         titulo: 'Histórico e necessidades',
         campos: [
-          campo('historico', 'Histórico (antes e na instituição)', 'area', { quem: 'CTP, Assistência Estudantil e NAPNE', dica: 'Descrição breve da trajetória, para o professor ter uma ideia mais abrangente.' }),
+          campo('historico', 'Histórico (antes e na instituição)', 'area', { quem: 'CTP, Assistência Estudantil e NAPNE', dica: 'Resumo da trajetória, para o professor ter uma visão geral.' }),
           campo('necessidades', 'Necessidades educacionais específicas', 'area', {
             quem: 'CTP, Assistência Estudantil e NAPNE',
-            dica: 'O que o estudante necessita (ex.: material ampliado, leitor de tela). Escreva a necessidade pedagógica; não é preciso informar diagnóstico nem CID (Art. 11).',
+            dica: 'O que ele precisa para aprender (ex.: material ampliado, leitor de tela). Sem diagnóstico nem CID (Art. 11).',
           }),
           campo('conhecimentos', 'Conhecimentos, habilidades, capacidades e interesses', 'area', { quem: 'CTP, Assistência Estudantil, NAPNE e docente', dica: 'O que sabe, do que gosta, afinidades.' }),
           campo('dificuldades', 'Dificuldades apresentadas', 'area', { quem: 'CTP, Assistência Estudantil, NAPNE e docente' }),
@@ -88,13 +118,13 @@ export const MODELOS: readonly ModeloDocumento[] = [
         campos: [
           campo('objetivos', 'Objetivos específicos', 'area', { quem: 'Docente', dica: 'A partir dos objetivos previstos para o componente curricular.' }),
           campo('conteudos', 'Conteúdos programáticos', 'area', { quem: 'Docente', dica: 'É possível priorizar ou substituir conteúdos, conforme a necessidade.' }),
-          campo('metodologia', 'Metodologia', 'area', { quem: 'Docente', dica: 'Recursos didáticos e estratégias diferenciadas, em sala e nos horários de atendimento.' }),
-          campo('avaliacao', 'Avaliação', 'area', { quem: 'Docente', dica: 'Quais instrumentos e como foram aplicados; oportunize diversas formas de expressão da aprendizagem.' }),
+          campo('metodologia', 'Metodologia', 'area', { quem: 'Docente', dica: 'Recursos e estratégias diferentes, em sala e no atendimento.' }),
+          campo('avaliacao', 'Avaliação', 'area', { quem: 'Docente', dica: 'Instrumentos usados e como; ofereça formas variadas de expressão.' }),
         ],
       },
       {
         titulo: 'Parecer',
-        campos: [campo('parecer', 'Parecer', 'area', { quem: 'Docente', dica: 'Avanços, dificuldades, propostas com e sem êxito e objetivos da próxima etapa. Se o estudante acompanhou a turma sem adaptações, registre.' })],
+        campos: [campo('parecer', 'Parecer', 'area', { quem: 'Docente', dica: 'Avanços, dificuldades, propostas (com e sem êxito) e objetivos da próxima etapa.' })],
       },
     ],
     assinaturas: ['Docente', 'Coordenador(a) de Curso', 'NAPNE', 'CTP (responsável)', 'Assistência Estudantil (responsável)'],
@@ -123,8 +153,8 @@ export const MODELOS: readonly ModeloDocumento[] = [
         titulo: 'Parecer',
         campos: [
           campo('atendimento', 'Tipo de atendimento', 'area'),
-          campo('avancos', 'Avanços do estudante no período', 'area', { dica: 'Aquisição de conhecimentos e também sociabilidade, amadurecimento intelectual e social (Art. 20, I).' }),
-          campo('dificuldades', 'Dificuldades ou retrocessos', 'area', { dica: 'Podem ser característicos da especificidade ou decorrentes de outros fatores (Art. 20, II).' }),
+          campo('avancos', 'Avanços do estudante no período', 'area', { dica: 'Conhecimentos, sociabilidade e amadurecimento (Art. 20, I).' }),
+          campo('dificuldades', 'Dificuldades ou retrocessos', 'area', { dica: 'Da especificidade ou de outros fatores (Art. 20, II).' }),
         ],
       },
     ],
@@ -147,7 +177,7 @@ export const MODELOS: readonly ModeloDocumento[] = [
       {
         titulo: 'Relatório',
         campos: [
-          campo('avancos', 'Avanços do estudante no período', 'area', { dica: 'Conhecimentos escolares, formação integral, sociabilidade, amadurecimento intelectual e social.' }),
+          campo('avancos', 'Avanços do estudante no período', 'area', { dica: 'Conhecimentos, formação integral, sociabilidade e amadurecimento.' }),
           campo('dificuldades', 'Dificuldades e/ou retrocessos', 'area'),
           campo('fatores', 'Fatores externos que possam estar influenciando o processo escolar', 'area', { dica: 'Registre e informe aos responsáveis quando o NAPNE julgar necessário.' }),
           campo('pertinencia', 'Pertinência dos encaminhamentos iniciais frente à demanda do estudante', 'area', { dica: 'Avaliação docente sistemática dos procedimentos adotados.' }),
@@ -170,7 +200,7 @@ export const MODELOS: readonly ModeloDocumento[] = [
       {
         titulo: 'Declarante',
         campos: [
-          campo('declarante', 'Nome de quem assina', 'texto', { dica: 'O estudante, se maior de idade, ou o responsável legal. RG e CPF ficam em branco, para preencher à mão.' }),
+          campo('declarante', 'Nome de quem assina', 'texto', { dica: 'O estudante (se maior) ou o responsável legal. RG e CPF ficam à mão.' }),
           campo('qualidade', 'Na qualidade de', 'selecao', { opcoes: ['Estudante matriculado', 'Responsável legal'] }),
           campo('estudante', 'Nome do estudante (se o declarante for o responsável)'),
           campo('periodo', 'Período'),

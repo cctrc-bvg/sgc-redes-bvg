@@ -24,16 +24,23 @@ export interface ResultadoDistribuicao {
   diasSemAula: number[];
 }
 
-/** Chaves das janelas: horários vagos entre a primeira e a última aula da turma no mesmo dia e turno. */
+/**
+ * Chaves das janelas: horários vagos entre a primeira e a última aula da turma no mesmo dia. A conta atravessa os turnos
+ * (manhã e tarde formam uma sequência só): vago entre a última aula da manhã e a primeira da tarde é janela. O intervalo
+ * de almoço não é horário da grade, então manhã cheia seguida de tarde cheia não tem janela.
+ */
 export function chavesDeJanela(valores: Readonly<Record<string, string>>, celulas: readonly CelulaDaGrade[]): Set<string> {
-  const grupos = new Map<string, CelulaDaGrade[]>();
-  for (const c of celulas) grupos.set(`${c.dia}|${c.turno}`, [...(grupos.get(`${c.dia}|${c.turno}`) ?? []), c]);
+  const dias = new Map<number, CelulaDaGrade[]>();
+  for (const c of celulas) dias.set(c.dia, [...(dias.get(c.dia) ?? []), c]);
   const janelas = new Set<string>();
-  for (const g of grupos.values()) {
-    const ordens = g.filter((c) => valores[c.chave]).map((c) => c.ordem);
-    if (ordens.length < 2) continue;
-    const [min, max] = [Math.min(...ordens), Math.max(...ordens)];
-    for (const c of g) if (!valores[c.chave] && c.ordem > min && c.ordem < max) janelas.add(c.chave);
+  for (const g of dias.values()) {
+    const seq = [...g].sort((a, b) => a.turno.localeCompare(b.turno) || a.ordem - b.ordem);
+    const ocupadas = seq.map((c, i) => (valores[c.chave] ? i : -1)).filter((i) => i >= 0);
+    if (ocupadas.length < 2) continue;
+    const [min, max] = [ocupadas[0]!, ocupadas[ocupadas.length - 1]!];
+    seq.forEach((c, i) => {
+      if (i > min && i < max && !valores[c.chave]) janelas.add(c.chave);
+    });
   }
   return janelas;
 }

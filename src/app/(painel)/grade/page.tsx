@@ -57,6 +57,7 @@ export default async function PaginaGrade({ searchParams }: { searchParams: Prom
 
       <BarraDeAcoes
         rotulo="Ações da grade horária"
+        ajuda="grade"
         grupos={[
           {
             titulo: 'Gerenciar',

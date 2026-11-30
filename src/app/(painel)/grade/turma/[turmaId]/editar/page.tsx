@@ -60,6 +60,21 @@ export default async function PaginaEditarGrade({
       noites: dp?.noites ? [...dp.noites].sort() : [],
     };
   });
+  // Grades salvas das outras turmas do período, para a caixa "Espiar outra turma" (só leitura).
+  const [turmasDoCurso, celulasOutras] = await Promise.all([
+    prisma.turma.findMany({ where: { id: { not: turma.id }, ativa: true, anoLetivo }, orderBy: { nome: 'asc' }, select: { id: true, nome: true } }),
+    prisma.gradeHorario.findMany({
+      where: { anoLetivo, semestreLetivo, turmaId: { not: turma.id }, ofertaId: { not: null } },
+      select: { turmaId: true, diaSemana: true, blocoId: true, oferta: { select: { disciplina: { select: { nome: true } }, professor: { select: { nome: true } } } } },
+    }),
+  ]);
+  const outrasTurmas = turmasDoCurso.map((t) => ({
+    id: t.id,
+    nome: t.nome,
+    celulas: Object.fromEntries(
+      celulasOutras.filter((c) => c.turmaId === t.id).map((c) => [chaveCelula(c.diaSemana, c.blocoId), { disciplina: c.oferta!.disciplina.nome, professor: c.oferta!.professor.nome }]),
+    ),
+  }));
   const bloqueios = bloqueiosDosProfessores({ professorIds, blocoIds: blocos.map((b) => b.id), ocupacao, disponibilidade });
   // Grades de outros períodos desta turma, convertidas para as disciplinas ofertadas agora.
   const ofertaPorDisciplina = new Map(ofertas.map((o) => [o.disciplinaId, o.id]));
@@ -169,6 +184,7 @@ export default async function PaginaEditarGrade({
               copiaAnuais={semestreLetivo === 2}
               docentes={docentesDaVisao}
               nomeDaTurma={turma.nome}
+              outrasTurmas={outrasTurmas}
               blocos={blocos.map((b) => ({ id: b.id, turno: String(b.turno), ordem: b.ordem, rotulo: rotuloBloco(b), horario: `${b.horaInicio}–${b.horaFim}` }))}
             />
           </div>

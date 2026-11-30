@@ -5,6 +5,7 @@ import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import { Alerta, BotaoPrimario, BotaoSecundario } from '@/components/campo';
 import { montarVisaoDocentes, type DocenteDaVisao } from '@/lib/grade/recomendacoes';
 import { PainelDocentes, type BlocoDoPainel } from './painel-docentes';
+import { CaixaDocente, CaixaOutraTurma, type TurmaParaEspiar } from './caixas-flutuantes';
 import { conferirCarga, motivoDeBloqueio, soltarNaCelula } from '@/lib/grade/arrastar';
 import { aplicarGradeAnterior, chavesDeJanela, diasComUmaAula, diasSemAula, distribuirAutomaticamente } from '@/lib/grade/distribuicao';
 import { desfazer, empurrar, mesmaGrade, novoHistorico, refazer, type Historico } from '@/lib/grade/historico';
@@ -96,6 +97,7 @@ export function FormularioGrade(
     docentes: DocenteDaVisao[]; // todos os docentes, para a visão consolidada e as recomendações
     nomeDaTurma: string;
     blocos: BlocoDoPainel[];
+    outrasTurmas: TurmaParaEspiar[]; // grades salvas das outras turmas do período, só para consulta
   },
 ) {
   const [estado, acao, enviando] = useActionState<EstadoGrade | undefined, FormData>(salvarGrade, undefined);
@@ -128,6 +130,8 @@ export function FormularioGrade(
   const [arrastando, setArrastando] = useState<{ ofertaId: string; origem?: string } | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [caixaDocente, setCaixaDocente] = useState<string | null>(null); // professorId na caixa flutuante
+  const [espiando, setEspiando] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [origemAnterior, setOrigemAnterior] = useState(props.anteriores[0]?.rotulo ?? '');
   const mapaOfertas = useMemo(() => new Map(props.ofertas.map((o) => [o.id, o])), [props.ofertas]);
@@ -368,6 +372,11 @@ export function FormularioGrade(
         <BotaoSecundario type="button" onClick={refazerAlteracao} disabled={hist.futuro.length === 0} aria-keyshortcuts="Control+Y">
           <span aria-hidden="true">↷&nbsp;</span>Refazer
         </BotaoSecundario>
+        {props.outrasTurmas.length > 0 && (
+          <BotaoSecundario type="button" onClick={() => setEspiando((e) => !e)} aria-pressed={espiando}>
+            Espiar outra turma
+          </BotaoSecundario>
+        )}
         <span className="text-xs text-slate-600">Atalhos: Ctrl+Z desfaz, Ctrl+Y (ou Ctrl+Shift+Z) refaz.</span>
         <span role="status" aria-live="polite" className="ml-auto text-sm text-slate-700">
           {autosave.estado === 'salvando' && 'Salvando rascunho…'}
@@ -416,8 +425,8 @@ export function FormularioGrade(
             </tr>
           </thead>
           <tbody>
-            {props.linhas.map((l) => (
-              <tr key={l.rotuloBloco} className={l.separaTurno ? 'border-t-4 border-slate-300' : 'border-t border-slate-200'}>
+            {props.linhas.map((l, i) => (
+              <tr key={l.rotuloBloco} className={`${l.separaTurno ? 'border-t-4 border-slate-300' : 'border-t border-slate-200'} ${i % 2 === 0 ? 'bg-white' : 'bg-slate-100'}`}>
                 <th scope="row" className="px-3 py-2 align-top font-semibold text-slate-800">
                   {l.rotuloBloco}
                   <span className="block text-xs font-normal text-slate-600">{l.horario}</span>
@@ -450,6 +459,11 @@ export function FormularioGrade(
                           <input type="hidden" name={c.campo} value={valor} />
                           <div
                             draggable
+                            onContextMenu={(e) => {
+                              e.preventDefault();
+                              setCaixaDocente(oferta.professorId);
+                            }}
+                            title="Clique com o botão direito para ver o horário do docente"
                             onDragStart={(e) => iniciar(e, oferta.id, c.chave)}
                             onDragEnd={() => {
                               setArrastando(null);
@@ -477,6 +491,16 @@ export function FormularioGrade(
                                 </span>
                               ))}
                             </span>
+                            <span className="flex shrink-0 flex-col">
+                            <button
+                              type="button"
+                              onClick={() => setCaixaDocente(oferta.professorId)}
+                              aria-label={`Ver horário de ${oferta.professor}`}
+                              title="Ver horário do docente (ou clique com o botão direito no cartão)"
+                              className="inline-flex size-6 items-center justify-center rounded text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-if-verde-700"
+                            >
+                              <span aria-hidden="true">◷</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => mudar({ ...valores, [c.chave]: '' })}
@@ -486,6 +510,7 @@ export function FormularioGrade(
                             >
                               <span aria-hidden="true">✕</span>
                             </button>
+                            </span>
                           </div>
                         </>
                       ) : (
@@ -578,6 +603,23 @@ export function FormularioGrade(
         blocos={props.blocos}
         dias={props.dias.map((nome, i) => ({ numero: i + 1, curto: nome.slice(0, 3) }))}
       />
+
+      {caixaDocente && visaoDocentes.find((v) => v.id === caixaDocente) && (
+        <CaixaDocente
+          visao={visaoDocentes.find((v) => v.id === caixaDocente)!}
+          blocos={props.blocos}
+          dias={props.dias.map((nome, i) => ({ numero: i + 1, curto: nome.slice(0, 3) }))}
+          onFechar={() => setCaixaDocente(null)}
+        />
+      )}
+      {espiando && (
+        <CaixaOutraTurma
+          turmas={props.outrasTurmas}
+          blocos={props.blocos}
+          dias={props.dias.map((nome, i) => ({ numero: i + 1, curto: nome.slice(0, 3) }))}
+          onFechar={() => setEspiando(false)}
+        />
+      )}
     </form>
 
     <aside aria-label="Pontos de partida e disciplinas" className="min-w-0 space-y-3 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto">

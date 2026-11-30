@@ -17,6 +17,7 @@ const TOPICO_DA_ROTA: readonly [string, string][] = [
   ['/comunicacao', 'comunicacao'],
   ['/ppe', 'ppe'],
   ['/ppi', 'ppi'],
+  ['/inclusao', 'inclusao'],
   ['/diarios', 'diarios'],
   ['/processos', 'processos'],
   ['/relatorios', 'relatorios'],

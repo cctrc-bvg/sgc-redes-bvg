@@ -15,7 +15,7 @@ const COR = {
   indisponivel: 'bg-if-vermelho-50 text-if-vermelho-700 ring-1 ring-inset ring-if-vermelho-700/40',
 } as const;
 
-function Matriz({ v, blocos, dias }: { v: VisaoDoDocente; blocos: BlocoDoPainel[]; dias: { numero: number; curto: string }[] }) {
+export function Matriz({ v, blocos, dias }: { v: VisaoDoDocente; blocos: BlocoDoPainel[]; dias: { numero: number; curto: string }[] }) {
   return (
     <table className="mt-2 border-separate border-spacing-0.5 text-xs">
       <caption className="sr-only">Horários de {v.nome}: E esta turma, O outra turma, × indisponível, N aula à noite</caption>
@@ -66,6 +66,7 @@ function Matriz({ v, blocos, dias }: { v: VisaoDoDocente; blocos: BlocoDoPainel[
 export function PainelDocentes({ visao, blocos, dias }: { visao: VisaoDoDocente[]; blocos: BlocoDoPainel[]; dias: { numero: number; curto: string }[] }) {
   const [filtro, setFiltro] = useState<'turma' | 'todos' | 'recomendacoes'>('turma');
   const [busca, setBusca] = useState('');
+  const [aberto, setAberto] = useState(false);
   const comRecomendacao = visao.filter((v) => v.recomendacoes.length > 0);
   const lista = useMemo(() => {
     const base = filtro === 'turma' ? visao.filter((v) => v.daTurma) : filtro === 'recomendacoes' ? comRecomendacao : visao;
@@ -77,7 +78,23 @@ export function PainelDocentes({ visao, blocos, dias }: { visao: VisaoDoDocente[
   return (
     <section aria-labelledby="docentes-titulo" className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <h2 id="docentes-titulo" className="text-lg font-semibold text-slate-900">Horários dos docentes</h2>
-      <p className="mt-1 max-w-4xl text-sm text-slate-700">
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          aria-expanded={aberto}
+          aria-controls="docentes-conteudo"
+          onClick={() => setAberto((a) => !a)}
+          className="inline-flex min-h-10 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+        >
+          {aberto ? 'Ocultar horários dos docentes' : 'Mostrar horários dos docentes'}
+        </button>
+        <p role="status" aria-live="polite" className={`text-sm ${comRecomendacao.length ? 'font-semibold text-amber-900' : 'text-slate-700'}`}>
+          {comRecomendacao.length ? `${comRecomendacao.length} docente(s) com recomendação a considerar.` : 'Nenhuma recomendação de carga no momento.'}
+        </p>
+      </div>
+      <p className="mt-1 text-xs text-slate-600">Dica: clique com o botão direito numa disciplina da grade para ver só o horário do docente, numa caixa que flutua.</p>
+      <div id="docentes-conteudo" hidden={!aberto}>
+      <p className="mt-2 max-w-4xl text-sm text-slate-700">
         A semana de cada docente em todas as turmas, com o que você está montando agora. <span className="font-semibold">E</span> esta turma, <span className="font-semibold">O</span> outra turma,{' '}
         <span className="font-semibold">×</span> indisponível ou fora do campus, <span className="font-semibold">N</span> aula à noite (informada em Disponibilidade). Recomendações: não encadear manhã, tarde e noite
         no mesmo dia; não pegar a 1ª aula da manhã depois de aula à noite.
@@ -93,9 +110,6 @@ export function PainelDocentes({ visao, blocos, dias }: { visao: VisaoDoDocente[
           <input id="busca-docente" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} placeholder="Buscar docente" className="min-h-10 rounded-md border border-slate-400 px-3 text-sm" />
         </div>
       </div>
-      <p role="status" aria-live="polite" className={`mt-2 text-sm ${comRecomendacao.length ? 'font-semibold text-amber-900' : 'text-slate-700'}`}>
-        {comRecomendacao.length ? `${comRecomendacao.length} docente(s) com recomendação a considerar.` : 'Nenhuma recomendação de carga no momento.'}
-      </p>
       {lista.length === 0 ? (
         <p className="mt-3 text-sm text-slate-700">Nenhum docente neste filtro.</p>
       ) : (
@@ -118,6 +132,7 @@ export function PainelDocentes({ visao, blocos, dias }: { visao: VisaoDoDocente[
           ))}
         </ul>
       )}
+      </div>
     </section>
   );
 }

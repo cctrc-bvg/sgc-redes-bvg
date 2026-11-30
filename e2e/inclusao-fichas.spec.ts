@@ -1,21 +1,41 @@
 import { expect, test } from '@playwright/test';
 import { entrar } from './apoio';
 
-test('Inclusão (PEI-AC): modelo preenchido no navegador, sem enviar nada ao servidor', async ({ page }) => {
+test('Inclusão (PEI-AC): painel com abas, fluxograma navegável e modelo preenchido no navegador, com rascunho local', async ({ page }) => {
   await entrar(page, 'coordenacao');
   await page.goto('/inclusao');
   await expect(page.getByRole('heading', { level: 1, name: 'Inclusão: PEI-AC' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Plano Educacional Individualizado/ })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Seções da Inclusão' }).getByRole('tab')).toHaveCount(4);
+  await expect(page.getByRole('link', { name: 'Como funciona esta tela' })).toHaveAttribute('href', '/ajuda/inclusao');
+  await expect(page.getByRole('link', { name: 'Glossário' })).toHaveAttribute('href', '/ajuda/glossario');
+  await expect(page.getByRole('link', { name: 'Como funciona esta tela' })).toHaveCount(1);
+
+  // Fluxograma: clicar numa etapa mostra o detalhe, a decisão e o modelo.
+  await page.getByRole('tab', { name: 'Processo' }).click();
+  await page.getByRole('button', { name: /Termo de atendimento/ }).click();
+  const detalhe = page.getByRole('region', { name: /^Etapa 3: Termo de atendimento/ });
+  await expect(detalhe).toContainText('Aceita o acompanhamento?');
+  await expect(detalhe.getByRole('link', { name: /Preencher Anexo/ })).toBeVisible();
+  await page.getByRole('button', { name: /Comitê/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('region', { name: /^Etapa 5: Acolhimento/ })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Prazos' }).click();
   await expect(page.locator('section[aria-labelledby="prazos"] tbody tr')).not.toHaveCount(0);
 
-  await page.getByRole('link', { name: /Plano Educacional Individualizado/ }).click();
+  await page.getByRole('tab', { name: 'Documentos' }).click();
+  await page.getByRole('link', { name: /Preencher Anexo VII —/ }).click();
   await expect(page).toHaveURL(/\/inclusao\/documentos\/pei-ac$/);
   const envios: string[] = [];
   page.on('request', (r) => {
     if (r.method() !== 'GET') envios.push(`${r.method()} ${r.url()}`);
   });
-  await page.getByLabel('Nome do estudante').fill('Estudante Exemplo Quatro');
-  await page.getByLabel('Objetivos específicos').fill('Reconhecer endereços IPv4 com apoio de material ampliado.');
+  await page.getByRole('button', { name: /Dados/ }).click();
+  await page.getByRole('textbox', { name: 'Nome do estudante' }).fill('Estudante Exemplo Quatro');
+  await page.getByRole('button', { name: 'Como preencher: Nome do estudante' }).click();
+  await expect(page.getByText('Nome completo, como na matrícula.')).toBeVisible();
+  await page.getByRole('button', { name: /Adaptações razoáveis/ }).click();
+  await page.getByRole('textbox', { name: /^Objetivos específicos/ }).fill('Reconhecer endereços IPv4 com apoio de material ampliado.');
   const previa = page.getByRole('article', { name: 'Prévia do documento' });
   await expect(previa).toContainText('Estudante Exemplo Quatro');
   await expect(previa).toContainText('Reconhecer endereços IPv4');
@@ -23,9 +43,16 @@ test('Inclusão (PEI-AC): modelo preenchido no navegador, sem enviar nada ao ser
   await expect(previa.getByText('Docente', { exact: true }).last()).toBeVisible();
   expect(envios, 'nada deve ser enviado ao servidor ao preencher').toEqual([]);
 
-  // Ao recarregar, nada foi guardado.
+  // O rascunho fica só no navegador: sobrevive ao recarregamento e some ao apagar.
+  await expect(page.getByText(/Rascunho guardado neste navegador/)).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('Nome do estudante')).toHaveValue('');
+  await expect(page.getByText(/Rascunho recuperado/)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /^Objetivos específicos/ })).toHaveValue(/IPv4/);
+  await page.getByRole('button', { name: 'Apagar rascunho' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: /Dados/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Nome do estudante' })).toHaveValue('');
+  expect(envios, 'nada deve ser enviado ao servidor').toEqual([]);
   await page.goto('/inclusao/documentos/nao-existe');
   await expect(page.getByRole('heading', { level: 1, name: /Não encontramos/ })).toBeVisible();
 });
@@ -81,4 +108,43 @@ test('telas de cadastro têm a barra de ações com ajuda e glossário em destaq
   }
   await page.goto('/usuarios');
   await expect(page.getByRole('navigation', { name: 'Ações de usuários' }).getByRole('link', { name: 'Cadastrar usuário' })).toBeVisible();
+});
+
+test('Calendário e Grade seguem o mesmo padrão: Como funciona esta tela e Glossário na barra', async ({ page }) => {
+  await entrar(page, 'coordenacao');
+  for (const [rota, rotulo, topico] of [['/calendario', 'Ações do calendário', 'calendario'], ['/grade', 'Ações da grade horária', 'grade']] as const) {
+    await page.goto(rota);
+    const barra = page.getByRole('navigation', { name: rotulo });
+    await expect(barra.getByRole('link', { name: 'Como funciona esta tela' })).toHaveAttribute('href', `/ajuda/${topico}`);
+    await expect(barra.getByRole('link', { name: 'Glossário' })).toHaveAttribute('href', '/ajuda/glossario');
+    await expect(page.getByRole('link', { name: 'Como funciona esta tela' })).toHaveCount(1);
+  }
+});
+
+test('Preparar o ano: primeiro escolhe o ano (corrente em destaque, com o progresso); depois mostra os passos', async ({ page }) => {
+  await entrar(page, 'coordenacao');
+  await page.goto('/ano-letivo');
+  await expect(page.getByRole('heading', { level: 1, name: 'Preparar o ano letivo' })).toBeVisible();
+  await expect(page.getByText('Etapa 1 de 2')).toBeVisible();
+  await expect(page.getByText('Ano corrente')).toHaveCount(1);
+  await expect(page.locator('progress')).toHaveCount(3);
+  await expect(page.getByText('1º semestre').first()).toBeVisible();
+  await expect(page.getByText('2º semestre').first()).toBeVisible();
+  await page.getByRole('link', { name: /^(Começar|Continuar|Revisar) \d{4}$/ }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: /^Preparar o ano letivo \d{4}$/ })).toBeVisible();
+  await expect(page.getByText('Etapa 2 de 2')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Como funciona esta tela' })).toHaveCount(1);
+  await expect(page.getByText('Montar a grade do 1º semestre').first()).toBeVisible();
+  await expect(page.getByText('Montar a grade do 2º semestre').first()).toBeVisible();
+  await page.getByRole('link', { name: 'trocar o ano' }).click();
+  await expect(page.getByText('Etapa 1 de 2')).toBeVisible();
+});
+
+test('Minha grade: o docente imprime a grade exibida (página de impressão em PDF)', async ({ page }) => {
+  await entrar(page, 'professor');
+  await page.goto('/grade/minha?ano=2026&sem=2');
+  await page.getByRole('link', { name: 'Imprimir / salvar em PDF' }).click();
+  await expect(page).toHaveURL(/\/grade\/minha\/imprimir\?ano=2026&sem=2$/);
+  await expect(page.getByRole('heading', { level: 1, name: /^Grade horária de .* — 2026\.2$/ })).toBeVisible();
+  await expect(page.locator('table')).toHaveCount(1);
 });
