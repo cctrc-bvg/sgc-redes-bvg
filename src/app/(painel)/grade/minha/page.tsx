@@ -39,12 +39,16 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
     }
   })();
   const segunda = segundaDaUrl ?? segundaAtual;
-  const [blocos, celulas, mudancas, semana] = await Promise.all([
+  const [todosBlocos, celulas, mudancas, semana] = await Promise.all([
     blocosOrdenados(),
     celulasDoProfessor(usuario.id, anoLetivo, semestreLetivo),
     mudancasDoProfessor(usuario.id, hoje, somarDias(hoje, 14)),
     ehDocente(usuario) ? semanaDoDocente(usuario.id, hoje, segunda) : Promise.resolve(null),
   ]);
+  // As linhas da noite só aparecem para quem tem aula à noite.
+  const idsNoite = new Set(todosBlocos.filter((b) => b.turno === 'NOITE').map((b) => b.id));
+  const temNoite = celulas.some((c) => idsNoite.has(c.blocoId));
+  const blocos = todosBlocos.filter((b) => b.turno !== 'NOITE' || temNoite);
   const janelasPreferencia = temPermissao(usuario, 'preferencia:informar')
     ? await prisma.janelaPreferencia.findMany({ where: { encerradaEm: null }, select: { inicio: true, fim: true, todos: true, docentes: { select: { professorId: true } } } })
     : [];

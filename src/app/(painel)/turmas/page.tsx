@@ -21,6 +21,7 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
       codigo: true,
       nome: true,
       anoCurso: true,
+      noturna: true,
       ativa: true,
       qtdAlunosAtivos: true,
       qtdMediaLancheManha: true,
@@ -50,7 +51,7 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
       <BarraDeAcoes rotulo="Ações de turmas" ajuda="cadastros" grupos={[
           { titulo: 'Planilhas', acoes: [
             { href: '/exportar/turmas', rotulo: 'Exportar .xlsx', Icone: Download, arquivo: true },
-            { href: '/exportar/turmas&formato=csv', rotulo: 'Exportar .csv', Icone: Download, arquivo: true },
+            { href: '/exportar/turmas?formato=csv', rotulo: 'Exportar .csv', Icone: Download, arquivo: true },
           ] },
           { titulo: 'Cadastro', acoes: [{ href: '/turmas/nova', rotulo: 'Cadastrar turma', Icone: Plus, destaque: true }] }
         ]} />
@@ -90,7 +91,9 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
                     <span className="block text-slate-600">{t.codigo}</span>
                   </th>
                   <td className="px-4 py-3">
-                    {t.anoCurso ? (
+                    {t.noturna ? (
+                      'Noturna'
+                    ) : t.anoCurso ? (
                       `${t.anoCurso}º ano`
                     ) : (
                       <span className="inline-flex items-center gap-1 font-semibold text-if-vermelho-700">

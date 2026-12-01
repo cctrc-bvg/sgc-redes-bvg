@@ -20,11 +20,18 @@ describe('TurmaSchema', () => {
       codigo: 'REDES-1',
       nome: 'Redes 1º Ano (Integrado)',
       anoCurso: 1,
+      noturna: false,
       qtdAlunosAtivos: 40,
       qtdMediaLancheManha: 35,
       qtdMediaAlmoco: 30,
       qtdMediaLancheTarde: 28,
     });
+  });
+
+  it('turma noturna não tem ano do curso; as demais precisam dele', () => {
+    const { anoCurso: _ano, ...semAno } = base as Record<string, string>;
+    expect(TurmaSchema.parse({ ...semAno, noturna: 'on' })).toMatchObject({ noturna: true, anoCurso: null });
+    expect(mensagem({ ...semAno }, 'anoCurso')).toMatch(/ano do curso/);
   });
 
   it('valida código e nome', () => {

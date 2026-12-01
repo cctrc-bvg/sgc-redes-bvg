@@ -43,32 +43,27 @@ test('editor da grade: alertas fixos embaixo e visão consolidada dos docentes c
   await painel.getByRole('searchbox', { name: 'Buscar docente' }).press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: /^Editar grade/ })).toBeVisible();
 
-  // Aulas à noite do docente (Disponibilidade) viram recomendações e aparecem na visão.
-  const nome = (await cartoes.first().locator('p.font-semibold').first().textContent())!.trim();
+  // As aulas à noite não são mais informadas à mão: vêm da grade das turmas noturnas (ver turno-noite.spec.ts).
   await page.goto('/grade/disponibilidade');
-  await page.getByRole('link', { name: new RegExp(nome) }).first().click();
-  const noite = page.getByRole('group', { name: 'Aulas à noite' });
-  await expect(noite).toBeVisible();
-  await page.waitForLoadState('networkidle');
-  for (const caixaDia of await noite.getByRole('checkbox').all()) await caixaDia.check();
-  await page.getByRole('button', { name: 'Salvar disponibilidade' }).click();
-  await expect(page.getByText(`Disponibilidade de ${nome} salva.`)).toBeVisible();
+  await page.getByRole('link', { name: /Ana Exemplo Lima/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'Horários indisponíveis' }).or(page.getByText('Horários indisponíveis').first())).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Aulas à noite' })).toHaveCount(0);
+});
 
+test('editor da grade: botão "Conferir todas as turmas" varre o semestre e mostra o resultado numa caixa', async ({ page }) => {
+  test.setTimeout(90_000);
+  await entrar(page, 'coordenacao');
   await abrirEditor(page);
-  await page.locator('section[aria-labelledby="docentes-titulo"]').getByRole('button', { name: /^Mostrar horários dos docentes$/ }).click();
-  const cartao = page.locator('section[aria-labelledby="docentes-titulo"] ul > li', { hasText: nome }).first();
-  await expect(cartao).toContainText('noite: Seg, Ter, Qua, Qui, Sex');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(cartao.locator('td[title="aula à noite (fora deste sistema)"]')).toHaveCount(5);
-  await expect(page.getByText(/Recomendações de carga dos docentes: \d+/)).toBeVisible();
-
-  // Desfaz, para não deixar noite marcada para os outros roteiros.
-  await page.goto('/grade/disponibilidade');
-  await page.getByRole('link', { name: new RegExp(nome) }).first().click();
-  await page.waitForLoadState('networkidle'); // sem isso, desmarcar antes da hidratação do React não vale
-  for (const caixaDia of await page.getByRole('group', { name: 'Aulas à noite' }).getByRole('checkbox').all()) await caixaDia.uncheck();
-  await page.getByRole('button', { name: 'Salvar disponibilidade' }).click();
-  await expect(page.getByText(`Disponibilidade de ${nome} salva.`)).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Conferir todas as turmas' }).click();
+  const caixa = page.getByRole('dialog', { name: 'Conferência das grades do semestre' });
+  await expect(caixa).toBeVisible();
+  await expect(caixa.getByRole('status')).toContainText(/turma\(s\) e \d+ aula\(s\)/);
+  for (const t of ['Choques de horário', 'Fora da disponibilidade do docente', 'Recomendações de carga não seguidas', 'Qualidade da grade de cada turma']) {
+    await expect(caixa.getByRole('region', { name: t })).toBeVisible();
+  }
+  await caixa.getByRole('button', { name: /^Fechar/ }).click();
+  await expect(caixa).toHaveCount(0);
 });
 
 test('editor da grade: botão direito no cartão abre o horário do docente numa caixa flutuante; espiar outra turma', async ({ page }) => {

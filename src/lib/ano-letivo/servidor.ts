@@ -8,7 +8,7 @@ export async function roteiroDoAno(ano: number) {
   const [cal, turmasAtivas, turmasSemAno, disciplinasAtivas, semProfessor, semGrade1, semGrade2, canais, docentesSemAcesso] = await Promise.all([
     carregarAno(ano),
     prisma.turma.count({ where: { ativa: true } }),
-    prisma.turma.count({ where: { ativa: true, anoCurso: null } }),
+    prisma.turma.count({ where: { ativa: true, anoCurso: null, noturna: false } }),
     prisma.disciplina.count({ where: { ativa: true, anoCurso: { not: null } } }),
     disciplinasSemProfessorNoAno(ano),
     prisma.turma.count({ where: { ativa: true, anoCurso: { not: null }, gradeHoraria: { none: { anoLetivo: ano, semestreLetivo: 1, ofertaId: { not: null } } } } }),

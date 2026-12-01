@@ -25,8 +25,7 @@ export default async function PaginaDisponibilidade({ searchParams }: { searchPa
     Promise.all([
       prisma.diaNoCampus.findMany({ distinct: ['anoLetivo', 'semestreLetivo', 'professorId'], select: { anoLetivo: true, semestreLetivo: true, professorId: true } }),
       prisma.indisponibilidadeDocente.findMany({ distinct: ['anoLetivo', 'semestreLetivo', 'professorId'], select: { anoLetivo: true, semestreLetivo: true, professorId: true } }),
-      prisma.noiteDocente.findMany({ distinct: ['anoLetivo', 'semestreLetivo', 'professorId'], select: { anoLetivo: true, semestreLetivo: true, professorId: true } }),
-    ]).then(([a, b, c]) => [...a, ...b, ...c]),
+    ]).then(([a, b]) => [...a, ...b]),
   ]);
   const prefDe = new Map(preferencias.map((p) => [p.professorId, p]));
   // Semestres (diferentes do aberto) em que há disponibilidade cadastrada, do mais recente ao mais antigo.
@@ -171,7 +170,6 @@ export default async function PaginaDisponibilidade({ searchParams }: { searchPa
                 dias={DIAS_SEMANA.map((n) => ({ numero: n, nome: NOME_DIA[n] }))}
                 blocos={blocos.map((b) => ({ id: b.id, rotulo: rotuloBloco(b), horario: `${b.horaInicio}–${b.horaFim}` }))}
                 diasMarcados={d ? [...d.diasNoCampus] : []}
-                noitesMarcadas={d?.noites ? [...d.noites] : []}
                 indisponiveis={d ? [...d.indisponiveis.keys()] : []}
                 motivo={motivo}
               />

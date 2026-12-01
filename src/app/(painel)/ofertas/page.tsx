@@ -26,7 +26,7 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
     prisma.turma.findMany({
       where: { ativa: true },
       orderBy: [{ anoCurso: { sort: 'asc', nulls: 'last' } }, { nome: 'asc' }],
-      select: { id: true, nome: true, anoCurso: true, _count: { select: { ofertas: { where: { anoLetivo } } } } },
+      select: { id: true, nome: true, anoCurso: true, noturna: true, _count: { select: { ofertas: { where: { anoLetivo } } } } },
     }),
     prisma.disciplinaOferta.findMany({ distinct: ['anoLetivo'], select: { anoLetivo: true } }),
     prisma.disciplinaOferta.findMany({
@@ -156,13 +156,13 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
         </h2>
         <ul className="mt-3 grid gap-4 sm:grid-cols-3">
           {turmas.map((t) => {
-            const total = t.anoCurso ? (porAnoCurso.get(t.anoCurso) ?? 0) : 0;
+            const total = t.anoCurso ? (porAnoCurso.get(t.anoCurso) ?? 0) : t.noturna ? (porAnoCurso.get(null) ?? 0) : 0;
             const completa = total > 0 && t._count.ofertas >= total;
             return (
               <li key={t.id} className="flex flex-col rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
                 <h3 className="font-semibold text-slate-900">{t.nome}</h3>
                 <p className="mt-1 flex-1 text-sm text-slate-700">
-                  {t.anoCurso ? `${t._count.ofertas} de ${total} disciplina(s) com professor` : 'Ano do curso não definido'}
+                  {t.anoCurso || t.noturna ? `${t._count.ofertas} de ${total} disciplina(s) ${t.noturna ? 'avulsa(s) ' : ''}com professor` : 'Ano do curso não definido'}
                 </p>
                 <p className="mt-2">
                   {completa ? (

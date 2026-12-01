@@ -34,7 +34,7 @@ export default async function PaginaDistribuicao({
     </nav>
   );
 
-  if (!turma.anoCurso) {
+  if (!turma.anoCurso && !turma.noturna) {
     return (
       <div className="max-w-3xl">
         {trilha}
@@ -107,7 +107,7 @@ export default async function PaginaDistribuicao({
       {disciplinas.length === 0 ? (
         <div className="mt-6">
           <Alerta tipo="info">
-            Nenhuma disciplina ativa do {turma.anoCurso}º ano no catálogo. <Link href="/disciplinas" className="underline">Ver catálogo</Link>.
+            {turma.noturna ? 'Nenhuma disciplina avulsa no catálogo.' : `Nenhuma disciplina ativa do ${turma.anoCurso}º ano no catálogo.`} <Link href="/disciplinas" className="underline">Ver catálogo</Link>{turma.noturna ? ' e cadastre as disciplinas da turma noturna (marque "Disciplina avulsa").' : '.'}
           </Alerta>
         </div>
       ) : (

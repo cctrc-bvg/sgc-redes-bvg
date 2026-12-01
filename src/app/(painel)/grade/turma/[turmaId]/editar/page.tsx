@@ -5,7 +5,7 @@ import { Alerta } from '@/components/campo';
 import { rotuloBloco } from '@/components/quadro-grade';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
-import { blocosOrdenados, celulasDaTurma, disponibilidadesDoSemestre, ocupacaoDeOutrasTurmas, ofertasDoSemestre } from '@/lib/grade/consultas';
+import { blocosDaTurma, blocosOrdenados, celulasDaTurma, disponibilidadesDoSemestre, ocupacaoDeOutrasTurmas, ofertasDoSemestre } from '@/lib/grade/consultas';
 import { bloqueiosDosProfessores } from '@/lib/grade/arrastar';
 import { converterGradeAnterior } from '@/lib/grade/distribuicao';
 import type { DocenteDaVisao } from '@/lib/grade/recomendacoes';
@@ -24,14 +24,15 @@ export default async function PaginaEditarGrade({
   await exigirPermissao('grade:editar');
   const { turmaId } = await params;
   const { anoLetivo, semestreLetivo } = periodoDaUrl(await searchParams);
-  const turma = await prisma.turma.findUnique({ where: { id: turmaId }, select: { id: true, nome: true } });
+  const turma = await prisma.turma.findUnique({ where: { id: turmaId }, select: { id: true, nome: true, noturna: true } });
   if (!turma) notFound();
 
-  const [blocos, ofertas, celulas] = await Promise.all([
+  const [todosBlocos, ofertas, celulas] = await Promise.all([
     blocosOrdenados(),
     ofertasDoSemestre(turma.id, anoLetivo, semestreLetivo),
     celulasDaTurma(turma.id, anoLetivo, semestreLetivo),
   ]);
+  const blocos = blocosDaTurma(todosBlocos, turma.noturna);
   const professorIds = [...new Set(ofertas.map((o) => o.professorId))];
   const [ocupacao, disponibilidade] = await Promise.all([
     ocupacaoDeOutrasTurmas(turma.id, anoLetivo, semestreLetivo),

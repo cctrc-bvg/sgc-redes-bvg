@@ -5,11 +5,12 @@ import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import { Alerta, BotaoPrimario, BotaoSecundario } from '@/components/campo';
 import { montarVisaoDocentes, type DocenteDaVisao } from '@/lib/grade/recomendacoes';
 import { PainelDocentes, type BlocoDoPainel } from './painel-docentes';
-import { CaixaDocente, CaixaOutraTurma, type TurmaParaEspiar } from './caixas-flutuantes';
+import { CaixaConferencia, CaixaDocente, CaixaOutraTurma, type TurmaParaEspiar } from './caixas-flutuantes';
+import type { ResultadoConferencia } from '@/lib/grade/conferencia';
 import { conferirCarga, motivoDeBloqueio, soltarNaCelula } from '@/lib/grade/arrastar';
 import { aplicarGradeAnterior, chavesDeJanela, diasComUmaAula, diasSemAula, distribuirAutomaticamente } from '@/lib/grade/distribuicao';
 import { desfazer, empurrar, mesmaGrade, novoHistorico, refazer, type Historico } from '@/lib/grade/historico';
-import { copiarAnuaisDoPrimeiroSemestre, descartarRascunhoGrade, salvarGrade, salvarRascunhoGrade, type EstadoGrade } from '../../../actions';
+import { conferirGradesDoSemestre, copiarAnuaisDoPrimeiroSemestre, descartarRascunhoGrade, salvarGrade, salvarRascunhoGrade, type EstadoGrade } from '../../../actions';
 
 export interface CelulaEditavel {
   chave: string; // "<dia>:<blocoId>"
@@ -132,6 +133,9 @@ export function FormularioGrade(
   const [aviso, setAviso] = useState<string | null>(null);
   const [caixaDocente, setCaixaDocente] = useState<string | null>(null); // professorId na caixa flutuante
   const [espiando, setEspiando] = useState(false);
+  const [conferencia, setConferencia] = useState<{ resultado: ResultadoConferencia; em: string } | null>(null);
+  const [conferindo, setConferindo] = useState(false);
+  const [erroConferencia, setErroConferencia] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [origemAnterior, setOrigemAnterior] = useState(props.anteriores[0]?.rotulo ?? '');
   const mapaOfertas = useMemo(() => new Map(props.ofertas.map((o) => [o.id, o])), [props.ofertas]);
@@ -278,6 +282,18 @@ export function FormularioGrade(
     setInfo(`Versão ${v.numero} (${dataHora(v.em)}) carregada no editor. Revise e clique em "Salvar grade" para torná-la a grade oficial; Ctrl+Z desfaz.`);
   }
 
+  async function conferirTudo() {
+    setConferindo(true);
+    setErroConferencia(null);
+    try {
+      const r = await conferirGradesDoSemestre(props.anoLetivo, props.semestreLetivo);
+      if (r.ok && r.resultado && r.em) setConferencia({ resultado: r.resultado, em: r.em });
+      else setErroConferencia(r.erro ?? 'Não foi possível conferir agora.');
+    } catch {
+      setErroConferencia('Não foi possível conferir agora. Tente de novo.');
+    }
+    setConferindo(false);
+  }
   function distribuir() {
     const celulas = props.linhas.flatMap((l) => l.celulas.map((c) => ({ chave: c.chave, dia: c.dia, turno: c.turno, ordem: c.ordem })));
     const faltam = props.ofertas.map((o) => ({ id: o.id, professorId: o.professorId, faltam: Math.max(0, o.previstas - (alocadas.get(o.id) ?? 0)) }));
@@ -371,6 +387,9 @@ export function FormularioGrade(
         </BotaoSecundario>
         <BotaoSecundario type="button" onClick={refazerAlteracao} disabled={hist.futuro.length === 0} aria-keyshortcuts="Control+Y">
           <span aria-hidden="true">↷&nbsp;</span>Refazer
+        </BotaoSecundario>
+        <BotaoSecundario type="button" onClick={conferirTudo} disabled={conferindo}>
+          {conferindo ? 'Conferindo…' : 'Conferir todas as turmas'}
         </BotaoSecundario>
         {props.outrasTurmas.length > 0 && (
           <BotaoSecundario type="button" onClick={() => setEspiando((e) => !e)} aria-pressed={espiando}>
@@ -611,6 +630,10 @@ export function FormularioGrade(
           dias={props.dias.map((nome, i) => ({ numero: i + 1, curto: nome.slice(0, 3) }))}
           onFechar={() => setCaixaDocente(null)}
         />
+      )}
+      {erroConferencia && <p role="alert" className="text-sm font-semibold text-if-vermelho-700">{erroConferencia}</p>}
+      {conferencia && (
+        <CaixaConferencia resultado={conferencia.resultado} em={conferencia.em} periodo={`?ano=${props.anoLetivo}&sem=${props.semestreLetivo}`} onFechar={() => setConferencia(null)} />
       )}
       {espiando && (
         <CaixaOutraTurma

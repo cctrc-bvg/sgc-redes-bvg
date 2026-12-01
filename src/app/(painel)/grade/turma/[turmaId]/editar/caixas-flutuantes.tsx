@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Matriz, type BlocoDoPainel } from './painel-docentes';
 import type { VisaoDoDocente } from '@/lib/grade/recomendacoes';
+import { NOME_GRUPO, type GrupoAchado, type ResultadoConferencia } from '@/lib/grade/conferencia';
 
 type Dia = { numero: number; curto: string };
 
@@ -80,7 +81,7 @@ export function CaixaDocente({ visao, blocos, dias, onFechar }: { visao: VisaoDo
         {visao.aulasNaSemana} aula(s) na semana{visao.noites.length > 0 ? ` · noite: ${visao.noites.map((n) => dias.find((d) => d.numero === n)?.curto).join(', ')}` : ''}
       </p>
       <p className="mt-1 text-xs text-slate-700">
-        <span className="font-semibold">E</span> esta turma, <span className="font-semibold">O</span> outra turma, <span className="font-semibold">×</span> indisponível, <span className="font-semibold">N</span> noite.
+        <span className="font-semibold">E</span> esta turma, <span className="font-semibold">O</span> outra turma, <span className="font-semibold">×</span> indisponível, <span className="font-semibold">N</span> noite (turmas noturnas).
         Passe o mouse numa aula para ver a turma.
       </p>
       <Matriz v={visao} blocos={blocos} dias={dias} />
@@ -154,6 +155,52 @@ export function CaixaOutraTurma({ turmas, blocos, dias, inicial, onFechar }: { t
           </tbody>
         </table>
       )}
+    </CaixaFlutuante>
+  );
+}
+
+const ORDEM_GRUPOS: GrupoAchado[] = ['choque', 'indisponibilidade', 'recomendacao', 'turma'];
+
+/** Resultado da conferência de todas as turmas do semestre: o que está errado, o que é só recomendação, e onde abrir para corrigir. */
+export function CaixaConferencia({ resultado, em, periodo, onFechar }: { resultado: ResultadoConferencia; em: string; periodo: string; onFechar: () => void }) {
+  const total = resultado.achados.length;
+  return (
+    <CaixaFlutuante titulo="Conferência das grades do semestre" onFechar={onFechar} largura={520} posicaoInicial="esquerda">
+      <p role="status" aria-live="polite" className={`text-sm font-semibold ${total ? 'text-amber-900' : 'text-if-verde-800'}`}>
+        {total === 0
+          ? `Nada a corrigir: ${resultado.turmasConferidas} turma(s) e ${resultado.aulasConferidas} aula(s) conferidas.`
+          : `${total} ponto(s) a ver em ${resultado.turmasConferidas} turma(s) e ${resultado.aulasConferidas} aula(s).`}
+      </p>
+      <p className="mt-1 text-xs text-slate-600">
+        Confere as grades <strong>salvas</strong> de todas as turmas ativas (às {new Date(em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}); o que você ainda não salvou aqui não entra.
+        Choques e disponibilidade precisam ser corrigidos; recomendações e qualidade da grade são orientações.
+      </p>
+      {ORDEM_GRUPOS.map((g) => {
+        const itens = resultado.achados.filter((a) => a.grupo === g);
+        return (
+          <section key={g} aria-label={NOME_GRUPO[g]} className="mt-3">
+            <h3 className="text-sm font-bold text-slate-900">
+              <span aria-hidden="true">{itens.length === 0 ? '✔ ' : g === 'choque' || g === 'indisponibilidade' ? '✖ ' : '◐ '}</span>
+              {NOME_GRUPO[g]} ({itens.length})
+            </h3>
+            {itens.length > 0 && (
+              <ul className="mt-1 space-y-1 text-sm text-slate-800">
+                {itens.map((a, i) => (
+                  <li key={`${g}-${i}`}>
+                    {a.texto}
+                    {a.turmaId && (
+                      <>
+                        {' '}
+                        <a href={`/grade/turma/${a.turmaId}/editar${periodo}`} className="font-semibold text-if-verde-700 underline underline-offset-2">Abrir a turma</a>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
     </CaixaFlutuante>
   );
 }

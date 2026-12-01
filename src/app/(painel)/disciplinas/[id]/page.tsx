@@ -53,6 +53,7 @@ export default async function PaginaDisciplina({ params }: { params: Promise<{ i
               nucleo: d.nucleo ?? '',
               anoCurso: d.anoCurso ? String(d.anoCurso) : '',
               semestreCurso: d.semestreCurso ? String(d.semestreCurso) : '',
+              avulsa: d.anoCurso === null,
               ativa: d.ativa,
             }}
           />

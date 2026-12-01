@@ -24,7 +24,6 @@ export async function salvarDisponibilidade(_estado: EstadoDisponibilidade | und
   if (!anoLetivo || !semestreLetivo || !professor) return { mensagem: 'Professor ou período inválido. Volte à lista e tente de novo.' };
 
   const dias = lerDiasNoCampus(formData.getAll('dia'));
-  const noites = lerDiasNoCampus(formData.getAll('noite'));
   const motivo = String(formData.get('motivo') ?? '').trim().slice(0, 120) || null;
   const blocos = await blocosOrdenados();
   const indisponiveis = new Map<string, string>();
@@ -39,8 +38,6 @@ export async function salvarDisponibilidade(_estado: EstadoDisponibilidade | und
   await prisma.$transaction([
     prisma.diaNoCampus.deleteMany({ where: onde }),
     prisma.indisponibilidadeDocente.deleteMany({ where: onde }),
-    prisma.noiteDocente.deleteMany({ where: onde }),
-    prisma.noiteDocente.createMany({ data: noites.map((diaSemana) => ({ ...onde, diaSemana })) }),
     prisma.diaNoCampus.createMany({ data: dias.map((diaSemana) => ({ ...onde, diaSemana })) }),
     prisma.indisponibilidadeDocente.createMany({
       data: [...indisponiveis].map(([chave, m]) => {
@@ -71,7 +68,7 @@ export async function salvarDisponibilidade(_estado: EstadoDisponibilidade | und
     acao: 'EDITOU_DISPONIBILIDADE_DOCENTE',
     entidade: 'User',
     entidadeId: professor.id,
-    detalhes: { anoLetivo, semestreLetivo, dias: dias.length, noites: noites.length, indisponiveis: indisponiveis.size, conflitos: conflitos.length },
+    detalhes: { anoLetivo, semestreLetivo, dias: dias.length, indisponiveis: indisponiveis.size, conflitos: conflitos.length },
   });
   revalidatePath('/grade');
   return { sucesso: true, mensagem: `Disponibilidade de ${professor.nome} salva.`, aviso: avisos.join(' ') || undefined };
@@ -104,30 +101,27 @@ export async function copiarDisponibilidade(formData: FormData): Promise<void> {
     semestreLetivo: origem.semestreLetivo,
     ...(alvo === 'todos' ? {} : { professorId: alvo }),
   };
-  const [dias, indisp, noitesOrigem, jaTem] = await Promise.all([
+  const [dias, indisp, jaTem] = await Promise.all([
     prisma.diaNoCampus.findMany({ where: doOrigem }),
     prisma.indisponibilidadeDocente.findMany({ where: doOrigem }),
-    prisma.noiteDocente.findMany({ where: doOrigem }),
     alvo === 'todos'
       ? Promise.all([
           prisma.diaNoCampus.findMany({ where: { anoLetivo, semestreLetivo }, select: { professorId: true } }),
           prisma.indisponibilidadeDocente.findMany({ where: { anoLetivo, semestreLetivo }, select: { professorId: true } }),
-          prisma.noiteDocente.findMany({ where: { anoLetivo, semestreLetivo }, select: { professorId: true } }),
-        ]).then(([a, b, c]) => new Set([...a, ...b, ...c].map((x) => x.professorId)))
+        ]).then(([a, b]) => new Set([...a, ...b].map((x) => x.professorId)))
       : Promise.resolve(new Set<string>()),
   ]);
   const ativos = new Set(
     (await prisma.user.findMany({ where: { ativo: true, OR: [{ role: 'PROFESSOR' }, { leciona: true }] }, select: { id: true } })).map((u) => u.id),
   );
-  const professores = [...new Set([...dias, ...indisp, ...noitesOrigem].map((x) => x.professorId))].filter((id) => ativos.has(id) && !jaTem.has(id));
+  const professores = [...new Set([...dias, ...indisp].map((x) => x.professorId))].filter((id) => ativos.has(id) && !jaTem.has(id));
   if (professores.length === 0) voltar(anoLetivo, semestreLetivo, alvo === 'todos' ? null : alvo, 'nada-a-copiar');
 
   const destino = { anoLetivo, semestreLetivo };
   await prisma.$transaction([
     ...(alvo === 'todos'
       ? []
-      : [prisma.diaNoCampus.deleteMany({ where: { professorId: alvo, ...destino } }), prisma.indisponibilidadeDocente.deleteMany({ where: { professorId: alvo, ...destino } }), prisma.noiteDocente.deleteMany({ where: { professorId: alvo, ...destino } })]),
-    prisma.noiteDocente.createMany({ data: noitesOrigem.filter((n) => professores.includes(n.professorId)).map((n) => ({ professorId: n.professorId, ...destino, diaSemana: n.diaSemana })) }),
+      : [prisma.diaNoCampus.deleteMany({ where: { professorId: alvo, ...destino } }), prisma.indisponibilidadeDocente.deleteMany({ where: { professorId: alvo, ...destino } })]),
     prisma.diaNoCampus.createMany({ data: dias.filter((d) => professores.includes(d.professorId)).map((d) => ({ professorId: d.professorId, ...destino, diaSemana: d.diaSemana })) }),
     prisma.indisponibilidadeDocente.createMany({
       data: indisp.filter((i) => professores.includes(i.professorId)).map((i) => ({ professorId: i.professorId, ...destino, diaSemana: i.diaSemana, blocoId: i.blocoId, motivo: i.motivo })),

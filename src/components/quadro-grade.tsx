@@ -14,7 +14,7 @@ export interface ConteudoCelula {
 }
 
 export const rotuloBloco = (b: { turno: string; ordem: number }) =>
-  `${'ABCDEFGH'[b.ordem - 1] ?? b.ordem} ${b.turno === 'MANHA' ? 'Manhã' : 'Tarde'}`;
+  `${'ABCDEFGH'[b.ordem - 1] ?? b.ordem} ${b.turno === 'MANHA' ? 'Manhã' : b.turno === 'NOITE' ? 'Noite' : 'Tarde'}`;
 
 /**
  * Quadro semanal (blocos × segunda a sexta), somente leitura. Tabela com cabeçalhos de linha e coluna

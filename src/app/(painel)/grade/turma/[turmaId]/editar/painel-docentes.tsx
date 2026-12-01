@@ -31,7 +31,7 @@ export function Matriz({ v, blocos, dias }: { v: VisaoDoDocente; blocos: BlocoDo
         {blocos.map((b, i) => (
           <tr key={b.id} className={i > 0 && blocos[i - 1]!.turno !== b.turno ? '[&>*]:pt-1.5' : ''}>
             <th scope="row" className="pr-1 text-right font-normal text-slate-600" title={`${b.rotulo} (${b.horario})`}>
-              {b.turno === 'MANHA' ? 'M' : 'T'}{b.rotulo}
+              {b.turno === 'MANHA' ? 'M' : b.turno === 'NOITE' ? 'N' : 'T'}{b.rotulo}
             </th>
             {dias.map((d) => {
               const c = v.celulas.get(`${d.numero}:${b.id}`);
@@ -43,6 +43,7 @@ export function Matriz({ v, blocos, dias }: { v: VisaoDoDocente; blocos: BlocoDo
             })}
           </tr>
         ))}
+        {!blocos.some((b) => b.turno === 'NOITE') && (
         <tr className="[&>*]:pt-1.5">
           <th scope="row" className="pr-1 text-right font-normal text-slate-600">Noite</th>
           {dias.map((d) => {
@@ -54,6 +55,7 @@ export function Matriz({ v, blocos, dias }: { v: VisaoDoDocente; blocos: BlocoDo
             );
           })}
         </tr>
+        )}
       </tbody>
     </table>
   );
@@ -96,7 +98,7 @@ export function PainelDocentes({ visao, blocos, dias }: { visao: VisaoDoDocente[
       <div id="docentes-conteudo" hidden={!aberto}>
       <p className="mt-2 max-w-4xl text-sm text-slate-700">
         A semana de cada docente em todas as turmas, com o que você está montando agora. <span className="font-semibold">E</span> esta turma, <span className="font-semibold">O</span> outra turma,{' '}
-        <span className="font-semibold">×</span> indisponível ou fora do campus, <span className="font-semibold">N</span> aula à noite (informada em Disponibilidade). Recomendações: não encadear manhã, tarde e noite
+        <span className="font-semibold">×</span> indisponível ou fora do campus, <span className="font-semibold">N</span> aula à noite (vem da grade das turmas noturnas). Recomendações: não encadear manhã, tarde e noite
         no mesmo dia; não pegar a 1ª aula da manhã depois de aula à noite.
       </p>
       <div className="mt-3 flex flex-wrap items-end gap-2">

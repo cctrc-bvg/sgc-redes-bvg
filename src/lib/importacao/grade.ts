@@ -22,7 +22,7 @@ export const COLUNAS_GRADE = [
 export type CampoGrade = (typeof COLUNAS_GRADE)[number]['campo'];
 export type RegistroGrade = Record<CampoGrade, string>;
 
-export const NOME_TURNO: Record<Turno, string> = { MANHA: 'Manhã', TARDE: 'Tarde' };
+export const NOME_TURNO: Record<Turno, string> = { MANHA: 'Manhã', TARDE: 'Tarde', NOITE: 'Noite' };
 export const LETRAS_BLOCO = 'ABCDEFGH';
 export const OPCOES_GRADE: Partial<Record<CampoGrade, readonly string[]>> = {
   dia: OPCOES_DIA_PLANILHA,
@@ -77,7 +77,7 @@ export function lerBloco(valores: Pick<RegistroGrade, 'inicio' | 'turno' | 'bloc
   const turno = normalizarCabecalho(valores.turno);
   const letra = valores.bloco.trim().toUpperCase();
   if (!turno && !letra) return null;
-  const t: Turno | null = turno.startsWith('man') ? 'MANHA' : turno.startsWith('tar') ? 'TARDE' : null;
+  const t: Turno | null = turno.startsWith('man') ? 'MANHA' : turno.startsWith('tar') ? 'TARDE' : turno.startsWith('noi') ? 'NOITE' : null;
   const ordem = LETRAS_BLOCO.indexOf(letra) + 1 || Number(letra) || 0;
   return (t && blocos.find((b) => b.turno === t && b.ordem === ordem)) || 'invalido';
 }

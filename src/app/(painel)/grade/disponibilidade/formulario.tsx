@@ -18,13 +18,11 @@ export function FormularioDisponibilidade(props: {
   dias: { numero: number; nome: string }[];
   blocos: BlocoLinha[];
   diasMarcados: number[];
-  noitesMarcadas: number[]; // dias com aula à noite (cursos superiores ou outros)
   indisponiveis: string[]; // chaves "<dia>:<blocoId>"
   motivo: string;
 }) {
   const [estado, acao, enviando] = useActionState<EstadoDisponibilidade | undefined, FormData>(salvarDisponibilidade, undefined);
   const marcados = new Set(props.diasMarcados);
-  const noites = new Set(props.noitesMarcadas);
   const indisp = new Set(props.indisponiveis);
   return (
     <form action={acao} className="space-y-6">
@@ -44,22 +42,6 @@ export function FormularioDisponibilidade(props: {
           {props.dias.map((d) => (
             <label key={d.numero} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-900">
               <input type="checkbox" name="dia" value={d.numero} defaultChecked={marcados.has(d.numero)} className="h-5 w-5 accent-if-verde-700" />
-              {d.nome}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-        <legend className="px-1 font-semibold text-slate-900">Aulas à noite</legend>
-        <p className="mb-3 text-sm text-slate-700">
-          Marque os dias em que o professor dá aula à noite (cursos superiores ou outros). Não trava a grade: ela passa a recomendar não encadear manhã, tarde e noite no mesmo dia
-          e não colocar a 1ª aula da manhã logo depois de uma aula à noite.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          {props.dias.map((d) => (
-            <label key={d.numero} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-900">
-              <input type="checkbox" name="noite" value={d.numero} defaultChecked={noites.has(d.numero)} className="h-5 w-5 accent-if-verde-700" />
               {d.nome}
             </label>
           ))}

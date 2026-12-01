@@ -35,7 +35,9 @@ export const TurmaSchema = z
       .trim()
       .min(3, { error: 'Informe o nome da turma.' })
       .max(80, { error: 'Use no máximo 80 caracteres.' }),
-    anoCurso: z.enum(['1', '2', '3'], { error: 'Escolha o ano do curso.' }).transform(Number),
+    // Turma noturna não tem ano do curso (as disciplinas dela são avulsas, fora da matriz de Redes).
+    anoCurso: z.string().optional(),
+    noturna: z.string().optional().transform((v) => v === 'on'),
     qtdAlunosAtivos: quantidade('a quantidade de estudantes ativos'),
     qtdMediaLancheManha: quantidade('a média do lanche da manhã'),
     qtdMediaAlmoco: quantidade('a média do almoço'),
@@ -43,6 +45,7 @@ export const TurmaSchema = z
   })
   // A média de quem come não pode passar do número de estudantes da turma.
   .superRefine((d, ctx) => {
+    if (!d.noturna && !['1', '2', '3'].includes(d.anoCurso ?? '')) ctx.addIssue({ code: 'custom', path: ['anoCurso'], message: 'Escolha o ano do curso.' });
     for (const campo of CAMPOS_REFEICAO) {
       if (d[campo] > d.qtdAlunosAtivos) {
         ctx.addIssue({
@@ -52,7 +55,8 @@ export const TurmaSchema = z
         });
       }
     }
-  });
+  })
+  .transform((d) => ({ ...d, anoCurso: d.noturna ? null : Number(d.anoCurso) }));
 
 export type DadosTurma = z.infer<typeof TurmaSchema>;
 
@@ -78,7 +82,8 @@ export function verificarExclusaoTurma(uso: UsoTurma): string | null {
  * O ano do curso decide quais disciplinas a turma recebe. Com ofertas já lançadas, trocar o ano
  * deixaria disciplinas de outro ano penduradas na turma: retorna a mensagem de bloqueio, ou null.
  */
-export function verificarTrocaAnoCurso(anoAtual: number | null, anoNovo: number, ofertas: number): string | null {
+export function verificarTrocaAnoCurso(anoAtual: number | null, anoNovo: number | null, ofertas: number): string | null {
   if (anoAtual === null || anoAtual === anoNovo || ofertas === 0) return null;
+  if (anoNovo === null) return `A turma já tem ${ofertas} oferta(s) de disciplinas do ${anoAtual}º ano. Remova-as em Ofertas antes de torná-la noturna.`;
   return `A turma já tem ${ofertas} oferta(s) de disciplinas do ${anoAtual}º ano. Remova-as em Ofertas antes de mudar o ano do curso, ou cadastre uma nova turma.`;
 }

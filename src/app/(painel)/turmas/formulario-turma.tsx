@@ -13,6 +13,7 @@ export type ValoresTurma = {
   codigo: string;
   nome: string;
   anoCurso: string;
+  noturna: boolean;
   qtdAlunosAtivos: string;
   qtdMediaLancheManha: string;
   qtdMediaAlmoco: string;
@@ -55,8 +56,9 @@ export function FormularioTurma({ modo, turmaId, iniciais, temOfertas }: Props) 
 
   // Após erro, mantém o que foi digitado; senão, usa os valores iniciais.
   const v = estado?.valores;
-  const texto = (campo: Exclude<keyof ValoresTurma, 'ativa'>) => v?.[campo] ?? iniciais?.[campo] ?? '';
+  const texto = (campo: Exclude<keyof ValoresTurma, 'ativa' | 'noturna'>) => v?.[campo] ?? iniciais?.[campo] ?? '';
   const ativa = v ? v.ativa === 'on' : (iniciais?.ativa ?? true);
+  const noturna = v ? v.noturna === 'on' : (iniciais?.noturna ?? false);
 
   return (
     <form action={acao} className="space-y-5" noValidate>
@@ -82,8 +84,19 @@ export function FormularioTurma({ modo, turmaId, iniciais, temOfertas }: Props) 
           opcoes={OPCOES_ANO}
           defaultValue={texto('anoCurso')}
           erros={estado?.erros?.anoCurso}
-          dica={temOfertas ? 'A turma já tem ofertas: o ano só muda depois de removê-las.' : 'Define as disciplinas da matriz oferecidas à turma.'}
+          dica={temOfertas ? 'A turma já tem ofertas: o ano só muda depois de removê-las.' : 'Define as disciplinas da matriz oferecidas à turma. Deixe em branco se a turma for noturna.'}
         />
+      </div>
+      <div className="flex items-start gap-3">
+        <input id="noturna" name="noturna" type="checkbox" defaultChecked={noturna} aria-describedby="noturna-dica" className="mt-1 size-5 accent-if-verde-700" />
+        <div>
+          <label htmlFor="noturna" className="font-semibold text-slate-800">
+            Turma noturna
+          </label>
+          <p id="noturna-dica" className="text-sm text-slate-600">
+            Aulas nos horários da noite (A 18:30 a D 22:00). As disciplinas dela são avulsas, fora da matriz de Redes, e servem para saber em que dias os docentes dão aula à noite.
+          </p>
+        </div>
       </div>
 
       <fieldset className="space-y-4">

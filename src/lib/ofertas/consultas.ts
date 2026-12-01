@@ -4,10 +4,10 @@ import { ONDE_DOCENTES } from './regras';
 
 /**
  * Disciplinas que aparecem na distribuição de uma turma num ano letivo: as ativas da matriz do ano
- * do curso da turma e, além delas, qualquer uma que já tenha oferta ali (mesmo desativada depois).
+ * do curso da turma (turma noturna: as disciplinas avulsas, sem ano do curso) e, além delas, qualquer uma que já tenha oferta ali (mesmo desativada depois).
  * Inclui a oferta existente, com o uso (grade/ausências) que impede removê-la.
  */
-export function disciplinasDaDistribuicao(turma: { id: string; anoCurso: number }, anoLetivo: number) {
+export function disciplinasDaDistribuicao(turma: { id: string; anoCurso: number | null }, anoLetivo: number) {
   const daTurmaNoAno = { turmaId: turma.id, anoLetivo };
   return prisma.disciplina.findMany({
     where: { OR: [{ ativa: true, anoCurso: turma.anoCurso }, { ofertas: { some: daTurmaNoAno } }] },

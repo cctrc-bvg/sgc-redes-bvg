@@ -8,6 +8,9 @@ export function blocosOrdenados() {
   return prisma.blocoHorario.findMany({ orderBy: [{ turno: 'asc' }, { ordem: 'asc' }] });
 }
 
+/** Blocos que a turma usa: a noturna só os da noite; as demais, manhã e tarde. */
+export const blocosDaTurma = <T extends { turno: string }>(blocos: readonly T[], noturna: boolean): T[] => blocos.filter((b) => (b.turno === 'NOITE') === noturna);
+
 /** Ofertas da turma que entram na grade do semestre (anuais + técnicas do semestre). */
 export function ofertasDoSemestre(turmaId: string, anoLetivo: number, semestreLetivo: number) {
   return prisma.disciplinaOferta.findMany({
@@ -64,7 +67,11 @@ export async function disponibilidadesDoSemestre(anoLetivo: number, semestreLeti
   const [dias, indisponiveis, noites] = await Promise.all([
     prisma.diaNoCampus.findMany({ where: onde, select: { professorId: true, diaSemana: true } }),
     prisma.indisponibilidadeDocente.findMany({ where: onde, select: { professorId: true, diaSemana: true, blocoId: true, motivo: true } }),
-    prisma.noiteDocente.findMany({ where: onde, select: { professorId: true, diaSemana: true } }),
+    // As noites vêm da grade das turmas noturnas: o docente lotado numa disciplina à noite tem aula nesses dias.
+    prisma.gradeHorario.findMany({
+      where: { anoLetivo, semestreLetivo, bloco: { turno: 'NOITE' }, oferta: professorIds ? { professorId: { in: [...professorIds] } } : { isNot: null } },
+      select: { diaSemana: true, oferta: { select: { professorId: true } } },
+    }),
   ]);
   const mapa = new Map<string, { diasNoCampus: Set<number>; indisponiveis: Map<string, string>; noites: Set<number> }>();
   const de = (id: string) => {
@@ -74,7 +81,7 @@ export async function disponibilidadesDoSemestre(anoLetivo: number, semestreLeti
   };
   for (const d of dias) de(d.professorId).diasNoCampus.add(d.diaSemana);
   for (const i of indisponiveis) de(i.professorId).indisponiveis.set(chaveCelula(i.diaSemana, i.blocoId), i.motivo ?? '');
-  for (const n of noites) de(n.professorId).noites.add(n.diaSemana);
+  for (const n of noites) if (n.oferta) de(n.oferta.professorId).noites.add(n.diaSemana);
   return mapa as ReadonlyMap<string, DisponibilidadeDocente>;
 }
 

@@ -48,7 +48,6 @@ model User {
   coberturasFeitas       CoberturaBloco[]
   revisoesCalendario     CalendarioRevisao[]
   diasNoCampus           DiaNoCampus[]
-  noitesDocente          NoiteDocente[]
   indisponibilidades     IndisponibilidadeDocente[]
   preferenciasAlocacao   PreferenciaAlocacao[]
   rascunhosGrade         RascunhoGrade[]
@@ -98,6 +97,7 @@ model AuditLog {
 enum Turno {
   MANHA
   TARDE
+  NOITE // blocos A–D noturnos (18:30 a 22:00): só turmas noturnas
 }
 
 // Núcleos da matriz: técnicas são semestrais; propedêuticas e diversificadas são anuais.
@@ -124,7 +124,8 @@ model Turma {
   qtdMediaAlmoco      Int      @default(30)
   qtdMediaLancheTarde Int      @default(30)
   ativa               Boolean  @default(true)
-  anoCurso            Int?     // 1, 2 ou 3: liga a turma às disciplinas da matriz daquele ano
+  anoCurso            Int?     // 1, 2 ou 3: liga a turma às disciplinas da matriz daquele ano (turma noturna não tem)
+  noturna             Boolean  @default(false) // aulas só nos blocos da noite; as disciplinas são avulsas (sem matriz de Redes)
 
   gradeHoraria        GradeHorario[]
   rascunhosGrade      RascunhoGrade[]
@@ -756,19 +757,6 @@ model DiaNoCampus {
   diaSemana   Int
 
   @@unique([professorId, anoLetivo, semestreLetivo, diaSemana], map: "DiaNoCampus_unico")
-}
-
-// Dia da semana em que o docente tem aula à noite (cursos superiores ou outros), fora das turmas deste sistema.
-// Serve às recomendações da grade: não encadear manhã, tarde e noite; não pegar a 1ª aula da manhã depois de aula à noite.
-model NoiteDocente {
-  id          String @id @default(cuid())
-  professorId String
-  professor   User   @relation(fields: [professorId], references: [id], onDelete: Cascade)
-  anoLetivo   Int
-  semestreLetivo Int
-  diaSemana   Int
-
-  @@unique([professorId, anoLetivo, semestreLetivo, diaSemana], map: "NoiteDocente_unico")
 }
 
 // Horário em que o docente não pode receber aula (ex.: aulas em outro curso ou instituição).

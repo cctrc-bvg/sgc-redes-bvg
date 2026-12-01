@@ -11,7 +11,9 @@ export const metadata: Metadata = { title: 'Minha grade (impressão) — SGC-Red
 export default async function PaginaImprimirMinhaGrade({ searchParams }: { searchParams: Promise<{ ano?: string; sem?: string }> }) {
   const { usuario } = await exigirPermissao('grade:ver');
   const { anoLetivo, semestreLetivo } = periodoDaUrl(await searchParams);
-  const [blocos, celulas] = await Promise.all([blocosOrdenados(), celulasDoProfessor(usuario.id, anoLetivo, semestreLetivo)]);
+  const [todosBlocos, celulas] = await Promise.all([blocosOrdenados(), celulasDoProfessor(usuario.id, anoLetivo, semestreLetivo)]);
+  const idsNoite = new Set(todosBlocos.filter((b) => b.turno === 'NOITE').map((b) => b.id));
+  const blocos = todosBlocos.filter((b) => b.turno !== 'NOITE' || celulas.some((c) => idsNoite.has(c.blocoId)));
   const conteudo = new Map<string, ConteudoCelula[]>();
   for (const c of celulas) {
     const chave = chaveCelula(c.diaSemana, c.blocoId);

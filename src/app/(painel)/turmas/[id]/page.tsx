@@ -29,7 +29,7 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
       <h1 className="mt-2 text-2xl font-bold text-slate-900">{t.nome}</h1>
       <p className="mt-1 text-slate-700">
         {t._count.ofertas} oferta(s) em todos os anos letivos
-        {t.anoCurso && (
+        {(t.anoCurso || t.noturna) && (
           <>
             {' · '}
             <Link href={`/ofertas/${t.id}`} className="text-if-verde-700 underline underline-offset-2 hover:text-if-verde-800">
@@ -53,6 +53,7 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
             codigo: t.codigo,
             nome: t.nome,
             anoCurso: t.anoCurso ? String(t.anoCurso) : '',
+            noturna: t.noturna,
             qtdAlunosAtivos: String(t.qtdAlunosAtivos),
             qtdMediaLancheManha: String(t.qtdMediaLancheManha),
             qtdMediaAlmoco: String(t.qtdMediaAlmoco),

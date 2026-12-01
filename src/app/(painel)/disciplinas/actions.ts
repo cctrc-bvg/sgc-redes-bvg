@@ -11,7 +11,7 @@ import { DisciplinaSchema, verificarExclusao } from '@/lib/disciplinas/regras';
 
 // O id da disciplina chega por campo oculto, nunca por `acao.bind(null, id)` (ver usuarios/actions.ts).
 
-const CAMPOS = ['codigo', 'nome', 'cargaHoraria', 'exigePratica', 'ementaUrl', 'programaTexto', 'nucleo', 'anoCurso', 'semestreCurso'] as const;
+const CAMPOS = ['codigo', 'nome', 'cargaHoraria', 'exigePratica', 'ementaUrl', 'programaTexto', 'nucleo', 'anoCurso', 'semestreCurso', 'avulsa'] as const;
 type ErrosCampos = Partial<Record<(typeof CAMPOS)[number], string[]>>;
 
 export type EstadoDisciplina = {
