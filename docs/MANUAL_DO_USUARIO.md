@@ -1054,6 +1054,24 @@ flowchart LR
 1. Clique em "Imprimir / PDF" na página desejada.
 2. No navegador, use Ctrl+P e escolha "Salvar como PDF". A orientação (retrato/paisagem) já vem ajustada.
 
+**Preencher a planilha (vale para todos os modelos)** (Coordenação)
+
+1. Sempre parta do modelo baixado na própria tela de importação: ele já traz os títulos certos e, quando possível, os dados atuais.
+2. Não mude, apague nem reordene os títulos da primeira linha. Colunas com título desconhecido são ignoradas e o sistema avisa.
+3. Uma linha por item (uma pessoa, uma disciplina, um sábado…). Apague as linhas de exemplo que não forem reais; nunca deixe título no meio dos dados.
+4. Escreva datas como dd/mm/aaaa, horas só como número (80, não "80h") e use exatamente as opções da aba "Instruções" (Sim/Não, Propedêutica/Diversificada/Técnica, Segunda…Sexta).
+5. Cada modelo tem uma aba "Instruções" com o significado de cada coluna e um exemplo. Leia antes de preencher.
+6. Salve como .xlsx (Excel ou LibreOffice) ou .csv. O arquivo tem até 1 MB e 500 linhas; para mais, envie em partes.
+7. A planilha nunca apaga o que já está cadastrado (só a grade, no modo "Substituir", refaz as turmas presentes no arquivo).
+
+**Em que ordem cadastrar um ano por planilha** (Coordenação)
+
+1. 1º Usuários (professores e servidores; cada um recebe senha provisória) e Calendário do ano.
+2. 2º Disciplinas (a matriz). As turmas são cadastradas na tela de Turmas.
+3. 3º Ofertas: quem leciona cada disciplina em cada turma (usa o e-mail do professor).
+4. 4º Grade: os horários (usa as ofertas). Por último, os sábados letivos.
+5. Cada passo só aceita o que já foi cadastrado nos anteriores; a prévia mostra o que faltar.
+
 **Importar uma planilha** (Coordenação)
 
 1. Abra "Importar planilha" no módulo e baixe o modelo (ele já vem pré-preenchido quando possível).
@@ -1074,6 +1092,8 @@ flowchart LR
 ### Dúvidas frequentes
 
 - **Meu CSV dá "Faltam colunas obrigatórias".** Use os títulos de coluna do modelo. O sistema aceita CSV separado por ponto e vírgula, vírgula ou tabulação, e arquivos do Excel em português.
+- **O que a prévia significa?** Cada linha aparece como Novo (será criada), Alterar, Sem mudança, Ignorado ou Erro. Se houver qualquer erro, nada é gravado: corrija a planilha e envie de novo.
+- **Recebi "A planilha não pôde ser aberta com segurança".** O arquivo declara um conteúdo muito maior do que uma planilha comum. Abra-o no Excel ou LibreOffice, salve como novo .xlsx (ou como .csv) e envie de novo.
 - **A importação apaga o que não está na planilha?** Não, exceto na grade com o modo "Substituir", que vale só para as turmas presentes na planilha.
 
 ## 15. Glossário: o que significa cada termo

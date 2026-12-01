@@ -1067,6 +1067,30 @@ export const TOPICOS: readonly TopicoAjuda[] = [
         passos: ['Clique em "Imprimir / PDF" na página desejada.', 'No navegador, use Ctrl+P e escolha "Salvar como PDF". A orientação (retrato/paisagem) já vem ajustada.'],
       },
       {
+        titulo: 'Preencher a planilha (vale para todos os modelos)',
+        quem: 'Coordenação',
+        passos: [
+          'Sempre parta do modelo baixado na própria tela de importação: ele já traz os títulos certos e, quando possível, os dados atuais.',
+          'Não mude, apague nem reordene os títulos da primeira linha. Colunas com título desconhecido são ignoradas e o sistema avisa.',
+          'Uma linha por item (uma pessoa, uma disciplina, um sábado…). Apague as linhas de exemplo que não forem reais; nunca deixe título no meio dos dados.',
+          'Escreva datas como dd/mm/aaaa, horas só como número (80, não "80h") e use exatamente as opções da aba "Instruções" (Sim/Não, Propedêutica/Diversificada/Técnica, Segunda…Sexta).',
+          'Cada modelo tem uma aba "Instruções" com o significado de cada coluna e um exemplo. Leia antes de preencher.',
+          'Salve como .xlsx (Excel ou LibreOffice) ou .csv. O arquivo tem até 1 MB e 500 linhas; para mais, envie em partes.',
+          'A planilha nunca apaga o que já está cadastrado (só a grade, no modo "Substituir", refaz as turmas presentes no arquivo).',
+        ],
+      },
+      {
+        titulo: 'Em que ordem cadastrar um ano por planilha',
+        quem: 'Coordenação',
+        passos: [
+          '1º Usuários (professores e servidores; cada um recebe senha provisória) e Calendário do ano.',
+          '2º Disciplinas (a matriz). As turmas são cadastradas na tela de Turmas.',
+          '3º Ofertas: quem leciona cada disciplina em cada turma (usa o e-mail do professor).',
+          '4º Grade: os horários (usa as ofertas). Por último, os sábados letivos.',
+          'Cada passo só aceita o que já foi cadastrado nos anteriores; a prévia mostra o que faltar.',
+        ],
+      },
+      {
         titulo: 'Importar uma planilha',
         quem: 'Coordenação',
         passos: [
@@ -1093,6 +1117,8 @@ export const TOPICOS: readonly TopicoAjuda[] = [
     ],
     duvidas: [
       { pergunta: 'Meu CSV dá "Faltam colunas obrigatórias".', resposta: 'Use os títulos de coluna do modelo. O sistema aceita CSV separado por ponto e vírgula, vírgula ou tabulação, e arquivos do Excel em português.' },
+      { pergunta: 'O que a prévia significa?', resposta: 'Cada linha aparece como Novo (será criada), Alterar, Sem mudança, Ignorado ou Erro. Se houver qualquer erro, nada é gravado: corrija a planilha e envie de novo.' },
+      { pergunta: 'Recebi "A planilha não pôde ser aberta com segurança".', resposta: 'O arquivo declara um conteúdo muito maior do que uma planilha comum. Abra-o no Excel ou LibreOffice, salve como novo .xlsx (ou como .csv) e envie de novo.' },
       { pergunta: 'A importação apaga o que não está na planilha?', resposta: 'Não, exceto na grade com o modo "Substituir", que vale só para as turmas presentes na planilha.' },
     ],
     relacionados: ['cadastros', 'calendario', 'grade', 'relatorios'],

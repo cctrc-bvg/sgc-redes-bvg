@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { Alerta, BotaoPrimario } from '@/components/campo';
 import type { EstadoImportacao, LinhaResultado } from '@/lib/importacao/estado';
@@ -45,8 +46,15 @@ export function ImportadorPlanilha({
       <section aria-labelledby="passo1" className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         <h2 id="passo1" className="text-lg font-semibold text-slate-900">1. Baixe o modelo</h2>
         <p className="mt-1 text-sm text-slate-700">
-          O modelo já vem preenchido. Edite no Excel ou no LibreOffice: a aba &quot;Instruções&quot; explica cada coluna.
+          Preencha <strong>o modelo</strong>, sem mudar os títulos das colunas. A aba &quot;Instruções&quot; explica cada coluna.
         </p>
+        <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
+          <li>Uma linha por item. Apague as linhas de exemplo que não forem suas.</li>
+          <li>A planilha nunca apaga o que já está cadastrado.</li>
+          <li>
+            Nada é gravado antes da prévia. <Link href="/ajuda/planilhas" className="text-if-verde-700 underline underline-offset-2">Guia completo</Link>
+          </li>
+        </ul>
         <div className="mt-3 flex flex-wrap gap-3">
           <a href={`${modeloBase}${modeloBase.includes('?') ? '&' : '?'}formato=xlsx`} className={classeLinkModelo} download>
             Baixar modelo (.xlsx)

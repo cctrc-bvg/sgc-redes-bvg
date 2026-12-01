@@ -7,7 +7,7 @@ import { registrarAuditoria } from '@/lib/auditoria';
 import { exigirUsuario } from '@/lib/auth/dal';
 import { temPermissao } from '@/lib/auth/rbac';
 import { dataDoBanco, dataParaBanco, hojeEmFortaleza } from '@/lib/ausencias/regras';
-import { nomeSeguroDoAnexo, ReposicaoSchema, STATUS_COM_REPOSICAO, validarAnexo, validarDataReposicao } from '@/lib/reposicao/regras';
+import { MAX_ANEXOS_POR_AUSENCIA, nomeSeguroDoAnexo, ReposicaoSchema, STATUS_COM_REPOSICAO, validarAnexo, validarDataReposicao } from '@/lib/reposicao/regras';
 
 export type EstadoReposicao = {
   mensagem?: string;
@@ -41,7 +41,11 @@ async function lerFormulario(formData: FormData, existentes: number): Promise<{ 
   return { bytes, mime: tipo.mime, ext: tipo.ext, nome: nomeSeguroDoAnexo(arquivo.name, tipo.ext) };
 }
 
+class LimiteDeAnexos extends Error {}
+
+/** Grava o anexo conferindo o limite na mesma transação: dois envios ao mesmo tempo não passam de MAX_ANEXOS_POR_AUSENCIA. */
 async function guardarFormulario(ausenciaId: string, userId: string, f: { bytes: Buffer; mime: string; nome: string }, tx: Pick<typeof prisma, 'anexoReposicao'> = prisma) {
+  if ((await tx.anexoReposicao.count({ where: { ausenciaId } })) >= MAX_ANEXOS_POR_AUSENCIA) throw new LimiteDeAnexos();
   return tx.anexoReposicao.create({
     data: { ausenciaId, nome: f.nome, tipoMime: f.mime, tamanho: f.bytes.length, conteudo: new Uint8Array(f.bytes), enviadoPorId: userId },
   });
@@ -69,21 +73,30 @@ export async function registrarReposicao(_estado: EstadoReposicao | undefined, f
   const agora = new Date();
   // Registro e anexo juntos: se o anexo falhar, a reposição não fica registrada pela metade.
   // O filtro reposicaoEm: null impede o registro duplo (duplo clique ou duas abas).
-  const gravou = await prisma.$transaction(async (tx) => {
-    const r = await tx.ausenciaDocente.updateMany({
-      where: { id: ausencia.id, reposicaoEm: null },
-      data: {
-        reposicaoEm: dataParaBanco(parsed.data.data),
-        reposicaoOrigem: coordenacao ? 'COORDENACAO' : 'DOCENTE',
-        reposicaoObservacao: parsed.data.observacao ?? null,
-        reposicaoInformadaEm: agora,
-        ...(coordenacao ? { reposicaoCienteEm: agora, reposicaoCientePorId: usuario.id } : {}),
+  let gravou: boolean;
+  try {
+    gravou = await prisma.$transaction(
+      async (tx) => {
+        const r = await tx.ausenciaDocente.updateMany({
+          where: { id: ausencia.id, reposicaoEm: null },
+          data: {
+            reposicaoEm: dataParaBanco(parsed.data.data),
+            reposicaoOrigem: coordenacao ? 'COORDENACAO' : 'DOCENTE',
+            reposicaoObservacao: parsed.data.observacao ?? null,
+            reposicaoInformadaEm: agora,
+            ...(coordenacao ? { reposicaoCienteEm: agora, reposicaoCientePorId: usuario.id } : {}),
+          },
+        });
+        if (r.count === 0) return false;
+        if (formulario) await guardarFormulario(ausencia.id, usuario.id, formulario, tx);
+        return true;
       },
-    });
-    if (r.count === 0) return false;
-    if (formulario) await guardarFormulario(ausencia.id, usuario.id, formulario, tx);
-    return true;
-  });
+      { isolationLevel: 'Serializable' },
+    );
+  } catch (e) {
+    if (e instanceof LimiteDeAnexos) return { erros: { formulario: [`Já há ${MAX_ANEXOS_POR_AUSENCIA} arquivos anexados a esta ausência.`] }, valores };
+    throw e;
+  }
   if (!gravou) return { mensagem: 'A reposição desta aula já foi registrada.' };
   await registrarAuditoria({
     userId: usuario.id,
@@ -104,7 +117,12 @@ export async function anexarFormulario(_estado: EstadoReposicao | undefined, for
   const formulario = await lerFormulario(formData, ausencia._count.anexosReposicao);
   if (!formulario) return { erros: { formulario: ['Escolha o arquivo do formulário (PDF, JPG ou PNG).'] } };
   if ('erro' in formulario) return { erros: { formulario: [formulario.erro] } };
-  await guardarFormulario(ausencia.id, usuario.id, formulario);
+  try {
+    await prisma.$transaction((tx) => guardarFormulario(ausencia.id, usuario.id, formulario, tx), { isolationLevel: 'Serializable' });
+  } catch (e) {
+    if (e instanceof LimiteDeAnexos) return { erros: { formulario: [`Já há ${MAX_ANEXOS_POR_AUSENCIA} arquivos anexados a esta ausência.`] } };
+    throw e;
+  }
   await registrarAuditoria({ userId: usuario.id, acao: 'ANEXOU_FORMULARIO_REPOSICAO', entidade: 'AusenciaDocente', entidadeId: ausencia.id });
   revalidarReposicoes(ausencia.id);
   return { sucesso: true, mensagem: 'Formulário anexado.' };
