@@ -23,7 +23,8 @@ export async function criarDeclaracao(_e: EstadoDeclaracao | undefined, formData
   if (!validacao.success) return { erros: z.flattenError(validacao.error).fieldErrors, valores };
   const d = validacao.data;
   const [turma, regra] = await Promise.all([
-    prisma.turma.findFirst({ where: { nome: d.turmaNome, ativa: true }, select: { id: true } }),
+    // turmaNome guarda o CÓDIGO da turma: é o que a solicitação de PPI (turmaAtual) também guarda.
+    prisma.turma.findFirst({ where: { codigo: d.turmaNome, ativa: true }, select: { id: true } }),
     prisma.ppiRegraCategoria.findUnique({ where: { id: d.regraId }, select: { id: true } }),
   ]);
   if (!turma) return { erros: { turmaNome: ['Turma inválida.'] }, valores };

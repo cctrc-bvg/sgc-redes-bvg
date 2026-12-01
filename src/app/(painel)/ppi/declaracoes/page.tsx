@@ -21,9 +21,11 @@ export default async function PaginaDeclaracoesPpi() {
       take: 200,
       include: { regra: true, responsavel: { select: { nome: true } }, _count: { select: { atividades: true } } },
     }),
-    prisma.turma.findMany({ where: { ativa: true }, orderBy: [{ anoCurso: { sort: 'asc', nulls: 'last' } }, { nome: 'asc' }], select: { nome: true } }),
+    prisma.turma.findMany({ where: { ativa: true }, orderBy: [{ anoCurso: { sort: 'asc', nulls: 'last' } }, { nome: 'asc' }], select: { codigo: true, nome: true } }),
     prisma.ppiRegraCategoria.findMany({ orderBy: [{ grupo: 'asc' }, { descricao: 'asc' }] }),
   ]);
+
+  const nomeDaTurma = new Map(turmas.map((t) => [t.codigo, t.nome]));
 
   return (
     <>
@@ -43,7 +45,7 @@ export default async function PaginaDeclaracoesPpi() {
           {coordenacao ? 'Como Coordenação, a declaração já nasce aprovada e é lançada na hora.' : 'Ela só conta nas 40 horas depois que a Coordenação aprovar.'} Não anexe arquivos: informe só a referência.
         </p>
         <FormularioDeclaracao
-          turmas={turmas.map((t) => ({ valor: t.nome, rotulo: t.nome }))}
+          turmas={turmas.map((t) => ({ valor: t.codigo, rotulo: t.nome }))}
           categorias={regras.map((r) => ({ valor: r.id, rotulo: `${NOME_GRUPO_ROMANO[r.grupo]} — ${r.descricao} (${r.ponderacaoTexto})` }))}
           aprovaNaHora={coordenacao}
         />
@@ -63,7 +65,7 @@ export default async function PaginaDeclaracoesPpi() {
                   <div>
                     <h3 className="font-semibold text-slate-900">{d.descricao}</h3>
                     <p className="mt-1 text-sm text-slate-700">
-                      {d.turmaNome} · {formatarData(dataDoBanco(d.dataRealizacao))} · Grupo {NOME_GRUPO_ROMANO[d.regra.grupo]} — {d.regra.descricao}
+                      {nomeDaTurma.get(d.turmaNome) ?? d.turmaNome} · {formatarData(dataDoBanco(d.dataRealizacao))} · Grupo {NOME_GRUPO_ROMANO[d.regra.grupo]} — {d.regra.descricao}
                       {' '}({formatarHoras(d.quantidade)} × {formatarHoras(d.regra.horasPorUnidade)}h, até {formatarHoras(d.regra.pontuacaoMaxima)}h)
                     </p>
                     <p className="mt-1 text-sm text-slate-600">
