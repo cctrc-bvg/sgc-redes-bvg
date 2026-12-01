@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BarraDeAcoes } from '@/components/barra-de-acoes';
-import { ClipboardList, FileText, Plus } from 'lucide-react';
+import { ClipboardList, FileText, Plus, Users } from 'lucide-react';
 import { Alerta, BotaoSecundario, Campo } from '@/components/campo';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
@@ -27,7 +27,7 @@ export default async function PaginaPpi({ searchParams }: { searchParams: Promis
         rotulo="Ações de PPI"
         ajuda="ppi"
         grupos={[
-          { titulo: 'Consultar', acoes: [{ href: '/ppi/fichas', rotulo: 'Fichas por turma', Icone: ClipboardList }, { href: '/ppi/resumo-cca', rotulo: 'Resumo para a CCA', Icone: FileText }] },
+          { titulo: 'Consultar', acoes: [{ href: '/ppi/fichas', rotulo: 'Fichas por turma', Icone: ClipboardList }, { href: '/ppi/resumo-cca', rotulo: 'Resumo para a CCA', Icone: FileText }, { href: '/ppi/declaracoes', rotulo: 'Declarações coletivas', Icone: Users }] },
           { titulo: 'Criar', acoes: [{ href: '/ppi/nova', rotulo: 'Nova solicitação', Icone: Plus, destaque: true }] },
         ]}
       />

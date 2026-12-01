@@ -61,6 +61,7 @@ export const FUNCOES: readonly Funcao[] = [
   { id: 'ppe', href: '/ppe', rotulo: 'PPE / PEI', descricao: 'Progressão Parcial de Estudos e Planos de Estudo Individual.', icone: 'ppe', grupo: 'Acompanhamento', requer: ['ppe:ver'] },
   { id: 'ppi-fichas', href: '/ppi/fichas', rotulo: 'Fichas de PPI', descricao: 'Emitir a ficha de PPI de um estudante ou de toda a turma.', icone: 'ppi', grupo: 'Acompanhamento', requer: ['ppi:fichas'], ocultarCom: 'ppi:ver' },
   { id: 'inclusao', href: '/inclusao', rotulo: 'Inclusão (PEI-AC)', descricao: 'Fluxo, prazos e modelos dos documentos do PEI-AC para o SEI.', icone: 'ppe', grupo: 'Acompanhamento', requer: ['inclusao:ver'] },
+  { id: 'ppi-declaracoes', href: '/ppi/declaracoes', rotulo: 'PPI: declarações coletivas', descricao: 'Atividades que a turma toda fez e que contam nas 40 horas de todos.', icone: 'ppi', grupo: 'Acompanhamento', requer: ['ppi:declarar'], ocultarCom: 'ppi:ver' },
   { id: 'ppi', href: '/ppi', rotulo: 'PPI (40h)', descricao: 'Solicitações e auditoria da Prática Profissional Integrada.', icone: 'ppi', grupo: 'Acompanhamento', requer: ['ppi:ver'] },
   { id: 'diarios', href: '/diarios', rotulo: 'Diários', descricao: 'Aulas ministradas e diários em dia, por disciplina.', icone: 'diarios', grupo: 'Acompanhamento', requer: ['diarios:ver-proprios', 'diarios:ver-todos', 'diarios:acompanhar'] },
   { id: 'processos', href: '/processos', rotulo: 'Processos SEI', descricao: 'Quadro de processos e atendimentos com prazos.', icone: 'processos', grupo: 'Acompanhamento', requer: ['kanban:ver'] },

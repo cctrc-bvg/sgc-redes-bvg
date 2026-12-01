@@ -8,29 +8,15 @@ import { prisma } from '@/lib/db';
 import { registrarAuditoria } from '@/lib/auditoria';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { temPermissao } from '@/lib/auth/rbac';
-import { dataDoBanco, dataParaBanco, hojeEmFortaleza } from '@/lib/ausencias/regras';
-import { criarAtividadeSchema, distribuirHoras, META_PPI, SolicitacaoSchema } from '@/lib/ppi/regras';
+import { dataParaBanco, hojeEmFortaleza } from '@/lib/ausencias/regras';
+import { criarAtividadeSchema, META_PPI, SolicitacaoSchema } from '@/lib/ppi/regras';
+import { aplicarDeclaracoesAprovadas, recalcularSolicitacao } from '@/lib/ppi/declaracoes';
 import { lerModoEnvio, NOME_MODO } from '@/lib/comunicacao/mensagem';
 import { chaveEnvioPpi, mensagemResumoPpiCca, mensagensDaPpi } from '@/lib/ppi/comunicar';
 
 // Auditoria só com ids e horas: nome, matrícula e comprovantes são dados pessoais do estudante.
 
-/** Recalcula as horas de todas as atividades e o total da solicitação (tetos acumulados por categoria). */
-async function recalcular(tx: Prisma.TransactionClient, solicitacaoId: string) {
-  const atividades = await tx.ppiAtividade.findMany({ where: { solicitacaoId }, include: { regra: true } });
-  const regras = new Map(atividades.map((a) => [a.regraId, a.regra]));
-  const horas = distribuirHoras(
-    atividades.map((a) => ({ id: a.id, regraId: a.regraId, quantidadeInformada: a.quantidadeInformada, dataRealizacao: dataDoBanco(a.dataRealizacao), aprovada: a.aprovada })),
-    regras,
-  );
-  for (const a of atividades) {
-    const h = horas.get(a.id) ?? 0;
-    if (h !== a.horasCalculadas) await tx.ppiAtividade.update({ where: { id: a.id }, data: { horasCalculadas: h } });
-  }
-  const total = Math.round([...horas.values()].reduce((s, h) => s + h, 0) * 10) / 10;
-  await tx.ppiSolicitacao.update({ where: { id: solicitacaoId }, data: { totalValidado: total } });
-  return total;
-}
+const recalcular = recalcularSolicitacao;
 
 export type EstadoSolicitacao = { erros?: Partial<Record<'nomeEstudante' | 'matricula' | 'turmaAtual', string[]>>; mensagem?: string; valores?: Record<string, string> };
 
@@ -41,7 +27,12 @@ export async function criarSolicitacao(_estado: EstadoSolicitacao | undefined, f
   if (!validacao.success) return { erros: z.flattenError(validacao.error).fieldErrors, valores };
   const existente = await prisma.ppiSolicitacao.findFirst({ where: { matricula: validacao.data.matricula, status: { not: 'INDEFERIDA' } }, select: { id: true } });
   if (existente) return { erros: { matricula: ['Já existe uma solicitação em aberto ou deferida para esta matrícula.'] }, valores };
-  const criada = await prisma.ppiSolicitacao.create({ data: validacao.data });
+  const criada = await prisma.$transaction(async (tx) => {
+    const nova = await tx.ppiSolicitacao.create({ data: validacao.data });
+    // Quem entra depois recebe as atividades coletivas já aprovadas da turma.
+    await aplicarDeclaracoesAprovadas(tx, nova.id, nova.turmaAtual);
+    return nova;
+  });
   await registrarAuditoria({ userId: usuario.id, acao: 'CRIOU_SOLICITACAO_PPI', entidade: 'PpiSolicitacao', entidadeId: criada.id });
   revalidatePath('/ppi');
   redirect(`/ppi/${criada.id}`);
@@ -109,6 +100,7 @@ export async function alterarAtividade(_estado: EstadoSimples | undefined, formD
   if (!a) return { mensagem: 'Atividade não encontrada.' };
   if (a.solicitacao.status === 'DEFERIDA') return { mensagem: 'Solicitação já deferida: reabra para alterar.' };
   if (!['remover', 'aprovar', 'glosar'].includes(operacao)) return { mensagem: 'Operação inválida.' };
+  if (a.declaracaoId && operacao === 'remover') return { mensagem: 'Atividade coletiva: para tirar este estudante, exclua-o na declaração coletiva (PPI › Declarações coletivas).' };
   const total = await prisma.$transaction(async (tx) => {
     if (operacao === 'remover') await tx.ppiAtividade.delete({ where: { id: a.id } });
     else await tx.ppiAtividade.update({ where: { id: a.id }, data: { aprovada: operacao === 'aprovar' } });

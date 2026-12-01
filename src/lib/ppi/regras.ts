@@ -117,3 +117,34 @@ export const NOME_STATUS_PPI: Record<StatusPpi, string> = {
   DEFERIDA: 'Deferida',
   INDEFERIDA: 'Indeferida',
 };
+
+/** Declaração coletiva: atividade que a turma toda fez (uma vez cadastrada, entra nas 40 h de todos). */
+export function criarDeclaracaoSchema(hojeISO: string) {
+  return z.object({
+    turmaNome: z.string().trim().min(1, { error: 'Escolha a turma.' }).max(40),
+    regraId: z.string().trim().min(1, { error: 'Escolha a categoria do Manual.' }),
+    descricao: z.string().trim().min(10, { error: 'Descreva a atividade (o que foi feito, onde e com quem).' }).max(300),
+    dataRealizacao: z
+      .string()
+      .trim()
+      .refine(dataValida, { error: 'Informe uma data válida.' })
+      .refine((v) => !dataValida(v) || v <= hojeISO, { error: 'A data não pode ser futura.' }),
+    quantidade: z
+      .string()
+      .trim()
+      .regex(/^\d{1,3}([.,]\d)?$/, { error: 'Informe a quantidade (ex.: 1 ou 2,5).' })
+      .transform((v) => Number(v.replace(',', '.')))
+      .pipe(z.number().positive({ error: 'A quantidade deve ser maior que zero.' })),
+    referencia: z.preprocess(vazio, z.string().trim().max(120).optional()),
+  });
+}
+
+export const NOME_STATUS_DECLARACAO = { PENDENTE: 'Aguardando a Coordenação', APROVADA: 'Aprovada', ANULADA: 'Anulada' } as const;
+
+/** Código que identifica, na solicitação, a atividade vinda de uma declaração coletiva. */
+export const codigoDaDeclaracao = (declaracaoId: string) => `COLETIVA-${declaracaoId.slice(-8).toUpperCase()}`;
+
+/** Matrículas (só dígitos) separadas por espaço, vírgula ou quebra de linha. */
+export function lerMatriculas(texto: string): string[] {
+  return [...new Set(texto.split(/[\s,;]+/).map((m) => m.trim()).filter((m) => /^\d{8,20}$/.test(m)))];
+}

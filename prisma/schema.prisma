@@ -21,55 +21,57 @@ enum Role {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  nome          String
-  email         String   @unique
-  siape         String?  @unique
-  whatsapp      String?
+  id              String    @id @default(cuid())
+  nome            String
+  email           String    @unique
+  siape           String?   @unique
+  whatsapp        String?
   // Falso: a pessoa não quer o WhatsApp pessoal no sistema (sem links para o número dela nem botões de WhatsApp).
-  usaWhatsapp   Boolean  @default(true)
-  passwordHash  String
-  role          Role     @default(PROFESSOR)
+  usaWhatsapp     Boolean   @default(true)
+  passwordHash    String
+  role            Role      @default(PROFESSOR)
   // Também leciona (docência acumulada ao cargo): soma as permissões de docente às do perfil. Sempre verdadeiro
   // para PROFESSOR; ligado automaticamente quando a pessoa recebe uma disciplina em Ofertas.
-  leciona       Boolean  @default(false)
-  ativo         Boolean  @default(true)
+  leciona         Boolean   @default(false)
+  ativo           Boolean   @default(true)
   // Senha provisória (seed ou cadastro pela coordenação) deve ser trocada no primeiro acesso.
-  deveTrocarSenha Boolean @default(true)
-  ultimoLoginEm DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  deveTrocarSenha Boolean   @default(true)
+  ultimoLoginEm   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   // Relações
-  sessoes                Sessao[]
-  disciplinasMinistradas DisciplinaOferta[]
-  ausenciasRegistradas   AusenciaDocente[]  @relation("ProfessorAusente")
-  substituicoesFeitas    AusenciaDocente[]  @relation("ProfessorSubstituto")
-  coberturasFeitas       CoberturaBloco[]
-  revisoesCalendario     CalendarioRevisao[]
-  diasNoCampus           DiaNoCampus[]
-  indisponibilidades     IndisponibilidadeDocente[]
-  preferenciasAlocacao   PreferenciaAlocacao[]
-  rascunhosGrade         RascunhoGrade[]
-  versoesGrade           VersaoGrade[]
-  janelasPreferencia     JanelaPreferenciaDocente[]
-  convitesSubstituicao   ConviteSubstituicao[]
-  peisOrientados         PlanoEstudoIndividual[]
-  ppisOrientadas         PpiAtividade[]
-  logsAuditoria          AuditLog[]
-  ocorrenciasCriadas     ProcessoKanban[]
+  sessoes                 Sessao[]
+  disciplinasMinistradas  DisciplinaOferta[]
+  ausenciasRegistradas    AusenciaDocente[]          @relation("ProfessorAusente")
+  substituicoesFeitas     AusenciaDocente[]          @relation("ProfessorSubstituto")
+  coberturasFeitas        CoberturaBloco[]
+  revisoesCalendario      CalendarioRevisao[]
+  diasNoCampus            DiaNoCampus[]
+  indisponibilidades      IndisponibilidadeDocente[]
+  preferenciasAlocacao    PreferenciaAlocacao[]
+  rascunhosGrade          RascunhoGrade[]
+  versoesGrade            VersaoGrade[]
+  janelasPreferencia      JanelaPreferenciaDocente[]
+  convitesSubstituicao    ConviteSubstituicao[]
+  peisOrientados          PlanoEstudoIndividual[]
+  ppisOrientadas          PpiAtividade[]
+  ppiDeclaracoes          PpiDeclaracaoColetiva[]    @relation("PpiDeclaracaoResponsavel")
+  ppiDeclaracoesAprovadas PpiDeclaracaoColetiva[]    @relation("PpiDeclaracaoAprovador")
+  logsAuditoria           AuditLog[]
+  ocorrenciasCriadas      ProcessoKanban[]
 }
 
 // Sessão de login. O cookie guarda um token aleatório; o banco guarda apenas o hash SHA-256
 // dele (id), de modo que um vazamento da tabela não permite sequestrar sessões.
 model Sessao {
-  id         String   @id // sha256(token) em hexadecimal
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiraEm   DateTime // renovada com o uso (expiração por inatividade)
-  criadaEm   DateTime @default(now())
-  ipAddress  String?
-  userAgent  String?
+  id        String   @id // sha256(token) em hexadecimal
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiraEm  DateTime // renovada com o uso (expiração por inatividade)
+  criadaEm  DateTime @default(now())
+  ipAddress String?
+  userAgent String?
 
   @@index([userId])
   @@index([expiraEm])
@@ -79,8 +81,8 @@ model AuditLog {
   id         String   @id @default(cuid())
   userId     String?
   user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  acao       String   // ex: "CRIOU_AUSENCIA", "NOTIFICOU_ALIMENTACAO_EMERGENCIA", "APROVOU_PPI"
-  entidade   String   // ex: "AusenciaDocente", "PpiSolicitacao"
+  acao       String // ex: "CRIOU_AUSENCIA", "NOTIFICOU_ALIMENTACAO_EMERGENCIA", "APROVOU_PPI"
+  entidade   String // ex: "AusenciaDocente", "PpiSolicitacao"
   entidadeId String
   detalhes   Json?
   ipAddress  String?
@@ -114,72 +116,72 @@ enum TipoRefeicao {
 }
 
 model Turma {
-  id                  String   @id @default(cuid())
-  nome                String   // ex: "Redes 1º Ano", "Redes 2º Ano", "Redes 3º Ano"
-  codigo              String   @unique // ex: "REDES-1", "REDES-2", "REDES-3"
+  id                  String  @id @default(cuid())
+  nome                String // ex: "Redes 1º Ano", "Redes 2º Ano", "Redes 3º Ano"
+  codigo              String  @unique // ex: "REDES-1", "REDES-2", "REDES-3"
   anoLetivo           Int
-  qtdAlunosAtivos     Int      @default(30)
+  qtdAlunosAtivos     Int     @default(30)
   // Estimativa padrão para a Assistência Estudantil
-  qtdMediaLancheManha Int      @default(30)
-  qtdMediaAlmoco      Int      @default(30)
-  qtdMediaLancheTarde Int      @default(30)
-  ativa               Boolean  @default(true)
-  anoCurso            Int?     // 1, 2 ou 3: liga a turma às disciplinas da matriz daquele ano (turma noturna não tem)
-  noturna             Boolean  @default(false) // aulas só nos blocos da noite; as disciplinas são avulsas (sem matriz de Redes)
+  qtdMediaLancheManha Int     @default(30)
+  qtdMediaAlmoco      Int     @default(30)
+  qtdMediaLancheTarde Int     @default(30)
+  ativa               Boolean @default(true)
+  anoCurso            Int? // 1, 2 ou 3: liga a turma às disciplinas da matriz daquele ano (turma noturna não tem)
+  noturna             Boolean @default(false) // aulas só nos blocos da noite; as disciplinas são avulsas (sem matriz de Redes)
 
-  gradeHoraria        GradeHorario[]
-  rascunhosGrade      RascunhoGrade[]
-  versoesGrade        VersaoGrade[]
-  ofertas             DisciplinaOferta[]
-  ausencias           AusenciaDocente[]
-  alertasRefeicao     AlertaAlimentacao[]
-  gradesEspeciais     GradeEspecial[]
-  presencasEspeciais  PresencaEspecial[]
+  gradeHoraria       GradeHorario[]
+  rascunhosGrade     RascunhoGrade[]
+  versoesGrade       VersaoGrade[]
+  ofertas            DisciplinaOferta[]
+  ausencias          AusenciaDocente[]
+  alertasRefeicao    AlertaAlimentacao[]
+  gradesEspeciais    GradeEspecial[]
+  presencasEspeciais PresencaEspecial[]
 }
 
 model Disciplina {
-  id             String   @id @default(cuid())
-  codigo         String?  @unique
-  nome           String
-  cargaHoraria   Int      // Carga horária total (usada para o teto de 30% do PEI!)
-  exigePratica   Boolean  @default(false) // Art. 121 do ROD (PPE)
-  ementaUrl      String?
-  programaTexto  String?
-  ativa          Boolean  @default(true) // Desativada: fora da matriz vigente, mantida no histórico
+  id            String            @id @default(cuid())
+  codigo        String?           @unique
+  nome          String
+  cargaHoraria  Int // Carga horária total (usada para o teto de 30% do PEI!)
+  exigePratica  Boolean           @default(false) // Art. 121 do ROD (PPE)
+  ementaUrl     String?
+  programaTexto String?
+  ativa         Boolean           @default(true) // Desativada: fora da matriz vigente, mantida no histórico
   // Posição na matriz. Opcionais só por compatibilidade com cadastros anteriores; o formulário exige.
-  nucleo         NucleoDisciplina?
-  anoCurso       Int?     // 1, 2 ou 3
-  semestreCurso  Int?     // 1 a 6, só para técnicas (semestrais); null = anual
+  nucleo        NucleoDisciplina?
+  anoCurso      Int? // 1, 2 ou 3
+  semestreCurso Int? // 1 a 6, só para técnicas (semestrais); null = anual
 
-  ofertas        DisciplinaOferta[]
-  ppes           RegistroPPE[]
+  ofertas DisciplinaOferta[]
+  ppes    RegistroPPE[]
 }
 
 model DisciplinaOferta {
-  id            String   @id @default(cuid())
-  anoLetivo     Int      // ex: 2026
-  semestreLetivo Int?    // 1 ou 2 para técnicas (semestrais); null = anual (vale o ano letivo inteiro)
-  turmaId       String
-  turma         Turma    @relation(fields: [turmaId], references: [id])
-  disciplinaId  String
-  disciplina    Disciplina @relation(fields: [disciplinaId], references: [id])
-  professorId   String
-  professor     User     @relation(fields: [professorId], references: [id])
+  id             String     @id @default(cuid())
+  anoLetivo      Int // ex: 2026
+  semestreLetivo Int? // 1 ou 2 para técnicas (semestrais); null = anual (vale o ano letivo inteiro)
+  turmaId        String
+  turma          Turma      @relation(fields: [turmaId], references: [id])
+  disciplinaId   String
+  disciplina     Disciplina @relation(fields: [disciplinaId], references: [id])
+  professorId    String
+  professor      User       @relation(fields: [professorId], references: [id])
 
   // Controle de Diários e Carga Horária (Art. 22, VI e VII)
-  aulasPrevistas  Int      @default(0)
-  aulasMinistradas Int     @default(0)
+  aulasPrevistas    Int       @default(0)
+  aulasMinistradas  Int       @default(0)
   // RF08-A: false = vale o presumido (grade × dias letivos); true = a Coordenação lançou o valor à mão.
-  ministradasManual Boolean @default(false)
+  ministradasManual Boolean   @default(false)
   // Data do lançamento manual: o valor vale como ponto de partida e o automático segue a partir dela. Vazio: valor fixo.
-  ministradasEm DateTime? @db.Date
-  diarioEmDia     Boolean  @default(true)
-  ultimaCobranca  DateTime?
-  observacaoDiario String?
+  ministradasEm     DateTime? @db.Date
+  diarioEmDia       Boolean   @default(true)
+  ultimaCobranca    DateTime?
+  observacaoDiario  String?
 
-  horarios      GradeHorario[]
+  horarios          GradeHorario[]
   horariosEspeciais GradeEspecial[]
-  ausencias     AusenciaDocente[]
+  ausencias         AusenciaDocente[]
 
   // Uma disciplina é ofertada uma vez por ano letivo em cada turma.
   @@unique([anoLetivo, turmaId, disciplinaId])
@@ -192,33 +194,33 @@ model DisciplinaOferta {
 model BlocoHorario {
   id         String @id @default(cuid())
   turno      Turno
-  ordem      Int    // 1, 2, 3, 4, 5
+  ordem      Int // 1, 2, 3, 4, 5
   horaInicio String // ex: "07:30"
   horaFim    String // ex: "08:20"
 
-  grades     GradeHorario[]
-  indisponibilidades IndisponibilidadeDocente[]
-  gradesEspeciais GradeEspecial[]
-  coberturas CoberturaBloco[] @relation("BlocoCoberto")
-  adiantamentosOrigem CoberturaBloco[] @relation("BlocoOrigemAdiantamento")
-  convites   ConviteSubstituicao[]
+  grades              GradeHorario[]
+  indisponibilidades  IndisponibilidadeDocente[]
+  gradesEspeciais     GradeEspecial[]
+  coberturas          CoberturaBloco[]           @relation("BlocoCoberto")
+  adiantamentosOrigem CoberturaBloco[]           @relation("BlocoOrigemAdiantamento")
+  convites            ConviteSubstituicao[]
 
   @@unique([turno, ordem])
 }
 
 model GradeHorario {
-  id         String           @id @default(cuid())
-  anoLetivo  Int              // ex: 2026
-  semestreLetivo Int          // 1 ou 2 (anuais aparecem nos dois; técnicas só no seu)
-  turmaId    String
-  turma      Turma            @relation(fields: [turmaId], references: [id])
-  diaSemana  Int              // 1=Segunda ... 5=Sexta (6=Sábado)
-  blocoId    String
-  bloco      BlocoHorario     @relation(fields: [blocoId], references: [id])
+  id             String            @id @default(cuid())
+  anoLetivo      Int // ex: 2026
+  semestreLetivo Int // 1 ou 2 (anuais aparecem nos dois; técnicas só no seu)
+  turmaId        String
+  turma          Turma             @relation(fields: [turmaId], references: [id])
+  diaSemana      Int // 1=Segunda ... 5=Sexta (6=Sábado)
+  blocoId        String
+  bloco          BlocoHorario      @relation(fields: [blocoId], references: [id])
   // Se ofertaId for NULL, representa uma JANELA LIVRE na grade da turma!
-  ofertaId   String?
-  oferta     DisciplinaOferta? @relation(fields: [ofertaId], references: [id], onDelete: SetNull)
-  sala       String?          // ex: "Sala 04", "Lab Redes I"
+  ofertaId       String?
+  oferta         DisciplinaOferta? @relation(fields: [ofertaId], references: [id], onDelete: SetNull)
+  sala           String? // ex: "Sala 04", "Lab Redes I"
 
   @@unique([anoLetivo, semestreLetivo, turmaId, diaSemana, blocoId])
 }
@@ -227,7 +229,7 @@ model GradeHorario {
 model PeriodoLetivo {
   id             String   @id @default(cuid())
   anoLetivo      Int
-  semestreLetivo Int      // 1 ou 2
+  semestreLetivo Int // 1 ou 2
   inicio         DateTime @db.Date
   fim            DateTime @db.Date
 
@@ -258,7 +260,7 @@ model EventoCalendario {
   descricao     String?
   suspendeAulas Boolean              @default(false)
   imprevisto    Boolean              @default(false)
-  motivo        String?              // suspensão: motivo de uma lista fechada (sem dados pessoais)
+  motivo        String? // suspensão: motivo de uma lista fechada (sem dados pessoais)
   createdAt     DateTime             @default(now())
   updatedAt     DateTime             @updatedAt
 
@@ -269,7 +271,7 @@ model EventoCalendario {
 model EtapaLetiva {
   id        String   @id @default(cuid())
   anoLetivo Int
-  numero    Int      // 1 a 4
+  numero    Int // 1 a 4
   inicio    DateTime @db.Date
   fim       DateTime @db.Date
 
@@ -280,7 +282,7 @@ model EtapaLetiva {
 model SabadoLetivo {
   id                 String   @id @default(cuid())
   data               DateTime @unique @db.Date
-  diaSemanaReferente Int      // 1=Segunda ... 5=Sexta: a grade desse dia vale no sábado
+  diaSemanaReferente Int // 1=Segunda ... 5=Sexta: a grade desse dia vale no sábado
   observacao         String?
   createdAt          DateTime @default(now())
 }
@@ -294,38 +296,38 @@ enum StatusAusencia {
 }
 
 model AusenciaDocente {
-  id                  String          @id @default(cuid())
-  dataAula            DateTime        @db.Date // Data da aula afetada
-  turmaId             String
-  turma               Turma           @relation(fields: [turmaId], references: [id])
-  ofertaId            String
-  oferta              DisciplinaOferta @relation(fields: [ofertaId], references: [id])
-  professorAusenteId  String
-  professorAusente    User            @relation("ProfessorAusente", fields: [professorAusenteId], references: [id])
+  id                    String           @id @default(cuid())
+  dataAula              DateTime         @db.Date // Data da aula afetada
+  turmaId               String
+  turma                 Turma            @relation(fields: [turmaId], references: [id])
+  ofertaId              String
+  oferta                DisciplinaOferta @relation(fields: [ofertaId], references: [id])
+  professorAusenteId    String
+  professorAusente      User             @relation("ProfessorAusente", fields: [professorAusenteId], references: [id])
   professorSubstitutoId String?
-  professorSubstituto User?           @relation("ProfessorSubstituto", fields: [professorSubstitutoId], references: [id])
-  blocosAfetados      String          // ex: "M1,M2" ou "T3,T4"
-  motivoOperacional   String          // Texto curto e não sensível (LGPD)
+  professorSubstituto   User?            @relation("ProfessorSubstituto", fields: [professorSubstitutoId], references: [id])
+  blocosAfetados        String // ex: "M1,M2" ou "T3,T4"
+  motivoOperacional     String // Texto curto e não sensível (LGPD)
   // RF02-A: o próprio docente informou a ausência (a Coordenação dá ciência e decide a cobertura).
-  informadaPeloDocente Boolean        @default(false)
+  informadaPeloDocente  Boolean          @default(false)
   // Reposição das aulas dispensadas (ROD, Art. 37): o docente informa que repôs (com formulário opcional) e a
   // Coordenação dá ciência; ou a Coordenação registra direto. Nada aqui é obrigatório.
-  reposicaoEm          DateTime?       @db.Date // data em que a aula foi reposta
-  reposicaoOrigem      OrigemReposicao?
-  reposicaoObservacao  String?
-  reposicaoInformadaEm DateTime?
-  reposicaoCienteEm    DateTime?       // ciência da Coordenação (imediata quando ela mesma registra)
-  reposicaoCientePorId String?
-  status              StatusAusencia  @default(PENDENTE_DECISAO)
+  reposicaoEm           DateTime?        @db.Date // data em que a aula foi reposta
+  reposicaoOrigem       OrigemReposicao?
+  reposicaoObservacao   String?
+  reposicaoInformadaEm  DateTime?
+  reposicaoCienteEm     DateTime? // ciência da Coordenação (imediata quando ela mesma registra)
+  reposicaoCientePorId  String?
+  status                StatusAusencia   @default(PENDENTE_DECISAO)
   // Registro obrigatório quando a dispensa gera aviso de emergência à AE (RF04, < 4h)
-  justificativa       String?
-  decididaEm          DateTime?
-  createdAt           DateTime        @default(now())
+  justificativa         String?
+  decididaEm            DateTime?
+  createdAt             DateTime         @default(now())
 
-  anexosReposicao     AnexoReposicao[]
-  alertasAlimentacao  AlertaAlimentacao[]
-  coberturas          CoberturaBloco[]
-  convites            ConviteSubstituicao[]
+  anexosReposicao    AnexoReposicao[]
+  alertasAlimentacao AlertaAlimentacao[]
+  coberturas         CoberturaBloco[]
+  convites           ConviteSubstituicao[]
 
   @@unique([dataAula, ofertaId])
   @@index([dataAula])
@@ -340,15 +342,15 @@ enum OrigemReposicao {
 // Fica no próprio banco (PDF, JPG ou PNG, até 5 MB), para entrar no mesmo backup. Pode conter assinaturas de estudantes:
 // só a Coordenação e o docente da ausência baixam.
 model AnexoReposicao {
-  id          String          @id @default(cuid())
-  ausenciaId  String
-  ausencia    AusenciaDocente @relation(fields: [ausenciaId], references: [id], onDelete: Cascade)
-  nome        String
-  tipoMime    String
-  tamanho     Int
-  conteudo    Bytes
+  id           String          @id @default(cuid())
+  ausenciaId   String
+  ausencia     AusenciaDocente @relation(fields: [ausenciaId], references: [id], onDelete: Cascade)
+  nome         String
+  tipoMime     String
+  tamanho      Int
+  conteudo     Bytes
   enviadoPorId String
-  criadoEm    DateTime        @default(now())
+  criadoEm     DateTime        @default(now())
 
   @@index([ausenciaId])
 }
@@ -356,23 +358,23 @@ model AnexoReposicao {
 enum TipoCobertura {
   SUBSTITUICAO // outro docente assume a aula no mesmo bloco
   ADIANTAMENTO // uma aula posterior da turma, no mesmo dia, passa para este bloco; a origem fica vaga
-  DISPENSA     // a turma fica sem aula neste bloco
+  DISPENSA // a turma fica sem aula neste bloco
 }
 
 // Decisão da Coordenação para cada bloco perdido de uma ausência (RF02).
 model CoberturaBloco {
-  id            String          @id @default(cuid())
-  ausenciaId    String
-  ausencia      AusenciaDocente @relation(fields: [ausenciaId], references: [id], onDelete: Cascade)
-  blocoId       String
-  bloco         BlocoHorario    @relation("BlocoCoberto", fields: [blocoId], references: [id])
-  tipo          TipoCobertura
-  substitutoId  String?
-  substituto    User?           @relation(fields: [substitutoId], references: [id])
+  id                 String          @id @default(cuid())
+  ausenciaId         String
+  ausencia           AusenciaDocente @relation(fields: [ausenciaId], references: [id], onDelete: Cascade)
+  blocoId            String
+  bloco              BlocoHorario    @relation("BlocoCoberto", fields: [blocoId], references: [id])
+  tipo               TipoCobertura
+  substitutoId       String?
+  substituto         User?           @relation(fields: [substitutoId], references: [id])
   // Disciplina (oferta) que o substituto ministrou no horário: ele conta a aula no diário dela. Vazio: não informada.
   ofertaSubstitutaId String?
-  blocoOrigemId String?
-  blocoOrigem   BlocoHorario?   @relation("BlocoOrigemAdiantamento", fields: [blocoOrigemId], references: [id])
+  blocoOrigemId      String?
+  blocoOrigem        BlocoHorario?   @relation("BlocoOrigemAdiantamento", fields: [blocoOrigemId], references: [id])
 
   @@unique([ausenciaId, blocoId])
 }
@@ -406,8 +408,8 @@ model ConviteSubstituicao {
 // ==========================================
 
 enum NivelUrgenciaSla {
-  VERDE_24H_MAIS    // >= 24h (Planejado)
-  AMARELO_4H_A_24H  // entre 4h e 24h (Imprevisto Moderado)
+  VERDE_24H_MAIS // >= 24h (Planejado)
+  AMARELO_4H_A_24H // entre 4h e 24h (Imprevisto Moderado)
   VERMELHO_MENOS_4H // < 4h (Emergência)
 }
 
@@ -417,27 +419,27 @@ enum AcaoAlimentacao {
 }
 
 model AlertaAlimentacao {
-  id              String            @id @default(cuid())
+  id              String           @id @default(cuid())
   ausenciaId      String?
-  ausencia        AusenciaDocente?  @relation(fields: [ausenciaId], references: [id], onDelete: SetNull)
+  ausencia        AusenciaDocente? @relation(fields: [ausenciaId], references: [id], onDelete: SetNull)
   turmaId         String
-  turma           Turma             @relation(fields: [turmaId], references: [id])
+  turma           Turma            @relation(fields: [turmaId], references: [id])
   dataRefeicao    DateTime
   tipoRefeicao    TipoRefeicao
-  acao            AcaoAlimentacao   @default(CANCELAR_REFEICAO)
+  acao            AcaoAlimentacao  @default(CANCELAR_REFEICAO)
   qtdImpactada    Int
-  antecedenciaMin Int               // Minutos de antecedência no momento do registro
+  antecedenciaMin Int // Minutos de antecedência no momento do registro
   nivelSla        NivelUrgenciaSla
   justificativa   String?
   enviadoEm       DateTime?
-  confirmadoAE    Boolean           @default(false) // Assistência Estudantil deu ciente
+  confirmadoAE    Boolean          @default(false) // Assistência Estudantil deu ciente
   confirmadoEm    DateTime?
   // Aviso que deixou de valer (ex.: ausência cancelada ou nova cobertura): a AE vê que a refeição volta ao normal
   canceladoEm     DateTime?
   // Lançado à mão pela Coordenação (ex.: encontro de PEI no contraturno, G05); o recálculo das ausências não mexe nele
-  manual          Boolean           @default(false)
+  manual          Boolean          @default(false)
   descricao       String?
-  createdAt       DateTime          @default(now())
+  createdAt       DateTime         @default(now())
 
   @@index([dataRefeicao])
 }
@@ -453,43 +455,43 @@ enum CanalWhatsapp {
 }
 
 model ConfiguracaoCanal {
-  id          String        @id @default(cuid())
-  canal       CanalWhatsapp @unique
+  id           String        @id @default(cuid())
+  canal        CanalWhatsapp @unique
   nomeExibicao String
-  destinoId   String?       // JID do grupo ou telefone na Evolution API (opcional)
-  email       String?       // e-mail institucional do grupo ou setor (envio semiautomático por e-mail)
-  saudacao    String?       // como chamar os destinatários ("equipe da CAE"); vazio vira campo a preencher
-  ativo       Boolean       @default(true)
+  destinoId    String? // JID do grupo ou telefone na Evolution API (opcional)
+  email        String? // e-mail institucional do grupo ou setor (envio semiautomático por e-mail)
+  saudacao     String? // como chamar os destinatários ("equipe da CAE"); vazio vira campo a preencher
+  ativo        Boolean       @default(true)
 }
 
 // Textos-padrão das mensagens (editáveis em Comunicação › Textos-padrão). Variáveis entre {{ }}.
 model ModeloMensagem {
-  id            String          @id @default(cuid())
-  tipo          String          // tipo de interação (src/lib/comunicacao/modelos.ts, TIPOS_INTERACAO)
-  rotulo        String
-  assunto       String
-  texto         String
-  destinos      CanalWhatsapp[] // destinatários sugeridos na mensagem avulsa
-  ordem         Int             @default(0)
-  ativo         Boolean         @default(true)
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  id        String          @id @default(cuid())
+  tipo      String // tipo de interação (src/lib/comunicacao/modelos.ts, TIPOS_INTERACAO)
+  rotulo    String
+  assunto   String
+  texto     String
+  destinos  CanalWhatsapp[] // destinatários sugeridos na mensagem avulsa
+  ordem     Int             @default(0)
+  ativo     Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
   @@index([tipo, ordem])
 }
 
 model LogComunicacao {
-  id          String        @id @default(cuid())
-  canal       CanalWhatsapp? // null: mensagem individual (docente) ou avulsa
-  destino     String?       // descrição do destinatário sem nome (ex.: "Docente substituto(a)")
-  chave       String?       // identifica a mensagem dentro da origem (ex.: "canal:CTP")
-  ausenciaId  String?       // origem, quando a mensagem é de uma ausência
-  assunto     String?
-  mensagem    String
-  modoEnvio   String        // "EMAIL_MANUAL", "WHATSAPP_WEB_MANUAL", "OUTRO_MANUAL" ou "WEBHOOK_AUTO"
-  sucesso     Boolean       @default(true)
-  userId      String?       // quem registrou o envio
-  enviadoEm   DateTime      @default(now())
+  id         String         @id @default(cuid())
+  canal      CanalWhatsapp? // null: mensagem individual (docente) ou avulsa
+  destino    String? // descrição do destinatário sem nome (ex.: "Docente substituto(a)")
+  chave      String? // identifica a mensagem dentro da origem (ex.: "canal:CTP")
+  ausenciaId String? // origem, quando a mensagem é de uma ausência
+  assunto    String?
+  mensagem   String
+  modoEnvio  String // "EMAIL_MANUAL", "WHATSAPP_WEB_MANUAL", "OUTRO_MANUAL" ou "WEBHOOK_AUTO"
+  sucesso    Boolean        @default(true)
+  userId     String? // quem registrou o envio
+  enviadoEm  DateTime       @default(now())
 
   @@index([ausenciaId])
 }
@@ -499,17 +501,50 @@ model LogComunicacao {
 // ==========================================
 
 model PpiRegraCategoria {
-  id               String @id @default(cuid())
-  grupo            Int    // 1 a 6
-  nomeGrupo        String
-  descricao        String
-  ponderacaoTexto  String // ex: "2 horas por semestre"
-  horasPorUnidade  Float
-  unidade          String // "semestre", "visita", "participacao", "mes", "estagio", etc.
-  qtdMaxima        Int    // Quantidade máxima permitida
-  pontuacaoMaxima  Float  // Teto máximo em horas para esta linha
+  id              String @id @default(cuid())
+  grupo           Int // 1 a 6
+  nomeGrupo       String
+  descricao       String
+  ponderacaoTexto String // ex: "2 horas por semestre"
+  horasPorUnidade Float
+  unidade         String // "semestre", "visita", "participacao", "mes", "estagio", etc.
+  qtdMaxima       Int // Quantidade máxima permitida
+  pontuacaoMaxima Float // Teto máximo em horas para esta linha
 
-  atividades       PpiAtividade[]
+  atividades  PpiAtividade[]
+  declaracoes PpiDeclaracaoColetiva[]
+}
+
+enum StatusDeclaracaoPpi {
+  PENDENTE
+  APROVADA
+  ANULADA
+}
+
+/// Atividade que a turma toda fez (ex.: visita técnica). Aprovada pela Coordenação, vira uma
+/// PpiAtividade em cada solicitação da turma (menos as excluídas). Sem anexos (LGPD).
+model PpiDeclaracaoColetiva {
+  id             String              @id @default(cuid())
+  turmaNome      String
+  regraId        String
+  regra          PpiRegraCategoria   @relation(fields: [regraId], references: [id])
+  descricao      String
+  dataRealizacao DateTime
+  quantidade     Float               @default(1)
+  referencia     String? // ex.: nº do processo ou da ata (opcional)
+  responsavelId  String
+  responsavel    User                @relation("PpiDeclaracaoResponsavel", fields: [responsavelId], references: [id])
+  status         StatusDeclaracaoPpi @default(PENDENTE)
+  aprovadoPorId  String?
+  aprovadoPor    User?               @relation("PpiDeclaracaoAprovador", fields: [aprovadoPorId], references: [id])
+  motivoAnulacao String?
+  excluidos      String[] // matrículas que não participaram
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  atividades PpiAtividade[]
+
+  @@index([turmaNome, status])
 }
 
 enum StatusPpi {
@@ -520,38 +555,40 @@ enum StatusPpi {
 }
 
 model PpiSolicitacao {
-  id              String    @id @default(cuid())
-  nomeEstudante   String
-  matricula       String
-  turmaAtual      String
-  metaHoras       Float     @default(40) // Confirmado: 40 horas!
-  totalValidado   Float     @default(0)
-  status          StatusPpi @default(EM_ANALISE)
-  observacoes     String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id            String    @id @default(cuid())
+  nomeEstudante String
+  matricula     String
+  turmaAtual    String
+  metaHoras     Float     @default(40) // Confirmado: 40 horas!
+  totalValidado Float     @default(0)
+  status        StatusPpi @default(EM_ANALISE)
+  observacoes   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  atividades      PpiAtividade[]
+  atividades PpiAtividade[]
 
   @@index([matricula])
 }
 
 model PpiAtividade {
-  id                  String            @id @default(cuid())
-  solicitacaoId       String
-  solicitacao         PpiSolicitacao    @relation(fields: [solicitacaoId], references: [id], onDelete: Cascade)
-  regraId             String
-  regra               PpiRegraCategoria @relation(fields: [regraId], references: [id])
+  id                   String                 @id @default(cuid())
+  solicitacaoId        String
+  solicitacao          PpiSolicitacao         @relation(fields: [solicitacaoId], references: [id], onDelete: Cascade)
+  regraId              String
+  regra                PpiRegraCategoria      @relation(fields: [regraId], references: [id])
   descricaoComprovante String
   // Hash ou código único do certificado para impedir contagem duplicada
-  codigoCertificado   String
-  dataRealizacao      DateTime
-  orientadorId        String?
-  orientador          User?             @relation(fields: [orientadorId], references: [id])
-  orientadorExterno   String?           // Caso técnico de laboratório ou outro servidor
-  quantidadeInformada Float             @default(1)
-  horasCalculadas     Float             // Calculado respeitando o teto da regra
-  aprovada            Boolean           @default(true)
+  codigoCertificado    String
+  dataRealizacao       DateTime
+  orientadorId         String?
+  orientador           User?                  @relation(fields: [orientadorId], references: [id])
+  orientadorExterno    String? // Caso técnico de laboratório ou outro servidor
+  quantidadeInformada  Float                  @default(1)
+  horasCalculadas      Float // Calculado respeitando o teto da regra
+  aprovada             Boolean                @default(true)
+  declaracaoId         String?
+  declaracao           PpiDeclaracaoColetiva? @relation(fields: [declaracaoId], references: [id], onDelete: Cascade)
 
   @@unique([solicitacaoId, codigoCertificado]) // Impede reutilizar mesmo certificado!
 }
@@ -562,23 +599,23 @@ model PpiAtividade {
 
 enum ModalidadePPE {
   A_DEFINIR
-  PEI          // Até 30% da CH (Art. 117 §1º)
-  DEPENDENCIA  // 100% da CH (Art. 117 §2º)
+  PEI // Até 30% da CH (Art. 117 §1º)
+  DEPENDENCIA // 100% da CH (Art. 117 §2º)
   DEPENDENCIA_EAD
 }
 
 enum StatusPPE {
   AGUARDANDO_PROFESSOR
   EM_ANDAMENTO
-  PRORROGADO        // Art. 124
-  APROVADO          // Art. 123 (inclusive antecipado)
+  PRORROGADO // Art. 124
+  APROVADO // Art. 123 (inclusive antecipado)
   REPROVADO
   LANCADO_ACADEMICO // Art. 125
 }
 
 model RegistroPPE {
   id             String        @id @default(cuid())
-  semestre       String        // ex: "2026.1"
+  semestre       String // ex: "2026.1"
   nomeEstudante  String
   matricula      String
   disciplinaId   String
@@ -591,40 +628,40 @@ model RegistroPPE {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  pei            PlanoEstudoIndividual?
+  pei PlanoEstudoIndividual?
 
   @@index([semestre, matricula])
 }
 
 model PlanoEstudoIndividual {
-  id               String      @id @default(cuid())
-  ppeId            String      @unique
-  ppe              RegistroPPE @relation(fields: [ppeId], references: [id], onDelete: Cascade)
-  docenteId        String
-  docente          User        @relation(fields: [docenteId], references: [id])
-  cargaHorariaPei  Int         // Validado no app: <= 30% de disciplina.cargaHoraria
-  horasPresenciais Int
-  horasPraticas    Int         @default(0) // Obrigatório se disciplina.exigePratica == true (Art. 121)
-  objetivos        String      // Campo 1 do modelo oficial
-  conteudos        String      // Campo 2 do modelo oficial
-  criteriosAval    String?
-  prorrogadoAte    DateTime?   // Art. 124
+  id                       String      @id @default(cuid())
+  ppeId                    String      @unique
+  ppe                      RegistroPPE @relation(fields: [ppeId], references: [id], onDelete: Cascade)
+  docenteId                String
+  docente                  User        @relation(fields: [docenteId], references: [id])
+  cargaHorariaPei          Int // Validado no app: <= 30% de disciplina.cargaHoraria
+  horasPresenciais         Int
+  horasPraticas            Int         @default(0) // Obrigatório se disciplina.exigePratica == true (Art. 121)
+  objetivos                String // Campo 1 do modelo oficial
+  conteudos                String // Campo 2 do modelo oficial
+  criteriosAval            String?
+  prorrogadoAte            DateTime? // Art. 124
   justificativaProrrogacao String?
-  assinadoDocente  Boolean     @default(false)
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
+  assinadoDocente          Boolean     @default(false)
+  createdAt                DateTime    @default(now())
+  updatedAt                DateTime    @updatedAt
 
-  encontros        PeiEncontro[]
+  encontros PeiEncontro[]
 }
 
 model PeiEncontro {
-  id         String                @id @default(cuid())
-  peiId      String
-  pei        PlanoEstudoIndividual @relation(fields: [peiId], references: [id], onDelete: Cascade)
-  data       DateTime
-  conteudo   String
+  id                   String                @id @default(cuid())
+  peiId                String
+  pei                  PlanoEstudoIndividual @relation(fields: [peiId], references: [id], onDelete: Cascade)
+  data                 DateTime
+  conteudo             String
   metodologiaAvaliacao String
-  realizado  Boolean               @default(false)
+  realizado            Boolean               @default(false)
 }
 
 // ==========================================
@@ -633,9 +670,9 @@ model PeiEncontro {
 
 enum TipoProcesso {
   APROVEITAMENTO_DISCIPLINA // Art. 22, V
-  GRADUADO_TRANSFERIDO      // Art. 22, XXIII
-  ESTAGIO                   // Art. 22, XIX
-  ORIENTACAO_MEDIACAO       // Art. 22, IV e VIII (pode ser sigiloso)
+  GRADUADO_TRANSFERIDO // Art. 22, XXIII
+  ESTAGIO // Art. 22, XIX
+  ORIENTACAO_MEDIACAO // Art. 22, IV e VIII (pode ser sigiloso)
   OUTRO_SEI
 }
 
@@ -647,19 +684,20 @@ enum ColunaKanban {
 }
 
 model ProcessoKanban {
-  id           String       @id @default(cuid())
-  titulo       String
-  tipo         TipoProcesso
-  coluna       ColunaKanban @default(NOVO)
-  numeroSei    String?
-  prazo        DateTime?
-  sigiloso     Boolean      @default(false) // Restringe visualização apenas ao Coordenador (LGPD)
-  descricao    String?
-  criadoPorId  String
-  criadoPor    User         @relation(fields: [criadoPorId], references: [id])
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id          String       @id @default(cuid())
+  titulo      String
+  tipo        TipoProcesso
+  coluna      ColunaKanban @default(NOVO)
+  numeroSei   String?
+  prazo       DateTime?
+  sigiloso    Boolean      @default(false) // Restringe visualização apenas ao Coordenador (LGPD)
+  descricao   String?
+  criadoPorId String
+  criadoPor   User         @relation(fields: [criadoPorId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 }
+
 // ==========================================
 // PERÍODOS ESPECIAIS (jogos internos, encontro dos servidores, eventos externos)
 // ==========================================
@@ -680,46 +718,46 @@ enum TipoPeriodoEspecial {
 // monta grades temporárias e replaneja a alimentação. Nos dias do período, a grade especial de uma turma vale no
 // lugar da grade normal (se ela tiver grade especial); fora do período, nada muda.
 model PeriodoEspecial {
-  id          String              @id @default(cuid())
-  nome        String
-  tipo        TipoPeriodoEspecial
-  inicio      DateTime            @db.Date
-  fim         DateTime            @db.Date
-  observacao  String?
-  createdAt   DateTime            @default(now())
+  id         String              @id @default(cuid())
+  nome       String
+  tipo       TipoPeriodoEspecial
+  inicio     DateTime            @db.Date
+  fim        DateTime            @db.Date
+  observacao String?
+  createdAt  DateTime            @default(now())
 
-  grades      GradeEspecial[]
-  presencas   PresencaEspecial[]
+  grades    GradeEspecial[]
+  presencas PresencaEspecial[]
 
   @@index([inicio, fim])
 }
 
 // Célula da grade temporária de uma turma no período (mesma ideia de GradeHorario, sem ano e semestre).
 model GradeEspecial {
-  id         String          @id @default(cuid())
-  periodoId  String
-  periodo    PeriodoEspecial @relation(fields: [periodoId], references: [id], onDelete: Cascade)
-  turmaId    String
-  turma      Turma           @relation(fields: [turmaId], references: [id])
-  diaSemana  Int             // 1=Segunda ... 5=Sexta
-  blocoId    String
-  bloco      BlocoHorario    @relation(fields: [blocoId], references: [id])
-  ofertaId   String?
-  oferta     DisciplinaOferta? @relation(fields: [ofertaId], references: [id], onDelete: SetNull)
-  sala       String?
+  id        String            @id @default(cuid())
+  periodoId String
+  periodo   PeriodoEspecial   @relation(fields: [periodoId], references: [id], onDelete: Cascade)
+  turmaId   String
+  turma     Turma             @relation(fields: [turmaId], references: [id])
+  diaSemana Int // 1=Segunda ... 5=Sexta
+  blocoId   String
+  bloco     BlocoHorario      @relation(fields: [blocoId], references: [id])
+  ofertaId  String?
+  oferta    DisciplinaOferta? @relation(fields: [ofertaId], references: [id], onDelete: SetNull)
+  sala      String?
 
   @@unique([periodoId, turmaId, diaSemana, blocoId])
 }
 
 // Quantos estudantes da turma ficam no campus em cada dia do período (só a quantidade, nunca nomes).
 model PresencaEspecial {
-  id         String          @id @default(cuid())
-  periodoId  String
-  periodo    PeriodoEspecial @relation(fields: [periodoId], references: [id], onDelete: Cascade)
-  turmaId    String
-  turma      Turma           @relation(fields: [turmaId], references: [id])
-  data       DateTime        @db.Date
-  qtdAlunos  Int
+  id        String          @id @default(cuid())
+  periodoId String
+  periodo   PeriodoEspecial @relation(fields: [periodoId], references: [id], onDelete: Cascade)
+  turmaId   String
+  turma     Turma           @relation(fields: [turmaId], references: [id])
+  data      DateTime        @db.Date
+  qtdAlunos Int
 
   @@unique([periodoId, turmaId, data])
 }
@@ -733,13 +771,13 @@ model PresencaEspecial {
 model CalendarioRevisao {
   id        String   @id @default(cuid())
   anoLetivo Int
-  numero    Int      // 1, 2, 3… dentro do ano
+  numero    Int // 1, 2, 3… dentro do ano
   autorId   String?
   autor     User?    @relation(fields: [autorId], references: [id], onDelete: SetNull)
-  motivo    String?  // opcional, escrito por quem salvou
-  resumo    String   // o que mudou, em dias por categoria
-  origem    String   // EDITOR | EVENTO | ETAPAS | IMPORTACAO | SABADO | RESTAURACAO | INICIAL
-  dados     Json     // Instantaneo
+  motivo    String? // opcional, escrito por quem salvou
+  resumo    String // o que mudou, em dias por categoria
+  origem    String // EDITOR | EVENTO | ETAPAS | IMPORTACAO | SABADO | RESTAURACAO | INICIAL
+  dados     Json // Instantaneo
   createdAt DateTime @default(now())
 
   @@unique([anoLetivo, numero])
@@ -749,27 +787,27 @@ model CalendarioRevisao {
 // Dias da semana em que o docente está lotado no campus no semestre (1=Segunda … 5=Sexta).
 // Sem nenhum registro, vale a regra aberta: o docente pode receber aulas nos cinco dias.
 model DiaNoCampus {
-  id          String @id @default(cuid())
-  professorId String
-  professor   User   @relation(fields: [professorId], references: [id], onDelete: Cascade)
-  anoLetivo   Int
+  id             String @id @default(cuid())
+  professorId    String
+  professor      User   @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  anoLetivo      Int
   semestreLetivo Int
-  diaSemana   Int
+  diaSemana      Int
 
   @@unique([professorId, anoLetivo, semestreLetivo, diaSemana], map: "DiaNoCampus_unico")
 }
 
 // Horário em que o docente não pode receber aula (ex.: aulas em outro curso ou instituição).
 model IndisponibilidadeDocente {
-  id          String       @id @default(cuid())
-  professorId String
-  professor   User         @relation(fields: [professorId], references: [id], onDelete: Cascade)
-  anoLetivo   Int
+  id             String       @id @default(cuid())
+  professorId    String
+  professor      User         @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  anoLetivo      Int
   semestreLetivo Int
-  diaSemana   Int
-  blocoId     String
-  bloco       BlocoHorario @relation(fields: [blocoId], references: [id], onDelete: Cascade)
-  motivo      String?
+  diaSemana      Int
+  blocoId        String
+  bloco          BlocoHorario @relation(fields: [blocoId], references: [id], onDelete: Cascade)
+  motivo         String?
 
   @@unique([professorId, anoLetivo, semestreLetivo, diaSemana, blocoId], map: "IndisponibilidadeDocente_unico")
 }
@@ -777,17 +815,17 @@ model IndisponibilidadeDocente {
 // Período em que a Coordenação abre ao docente a indicação de preferência de dias de alocação para um semestre.
 // Normalmente no fim do semestre, para o seguinte; pode ser aberto em caráter extraordinário, para todos ou só para alguns.
 model JanelaPreferencia {
-  id             String   @id @default(cuid())
-  anoLetivo      Int      // semestre PARA o qual valem as preferências
+  id             String                     @id @default(cuid())
+  anoLetivo      Int // semestre PARA o qual valem as preferências
   semestreLetivo Int
-  extraordinaria Boolean  @default(false)
-  inicio         DateTime @db.Date
-  fim            DateTime @db.Date
-  todos          Boolean  @default(true)
+  extraordinaria Boolean                    @default(false)
+  inicio         DateTime                   @db.Date
+  fim            DateTime                   @db.Date
+  todos          Boolean                    @default(true)
   observacao     String?
   encerradaEm    DateTime?
   criadaPorId    String?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime                   @default(now())
   docentes       JanelaPreferenciaDocente[]
 }
 
@@ -803,16 +841,16 @@ model JanelaPreferenciaDocente {
 // Preferência de dias no campus informada pelo docente. É só referência: a decisão é da chefia imediata e da Coordenação,
 // e os dias que valem para a grade ficam em DiaNoCampus.
 model PreferenciaAlocacao {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   professorId    String
-  professor      User     @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  professor      User      @relation(fields: [professorId], references: [id], onDelete: Cascade)
   anoLetivo      Int
   semestreLetivo Int
   dias           Int[]
   observacao     String?
-  atualizadaEm   DateTime @updatedAt
+  atualizadaEm   DateTime  @updatedAt
   // Decisão da Coordenação: PENDENTE, ACATADA (dias passam a valer em DiaNoCampus) ou NAO_ACATADA.
-  decisao        String   @default("PENDENTE")
+  decisao        String    @default("PENDENTE")
   decididaEm     DateTime?
   decididaPorId  String?
   justificativa  String?
@@ -830,7 +868,7 @@ model RascunhoGrade {
   semestreLetivo Int
   autorId        String?
   autor          User?    @relation(fields: [autorId], references: [id], onDelete: SetNull)
-  dados          Json     // chave "<dia>:<blocoId>" → ofertaId
+  dados          Json // chave "<dia>:<blocoId>" → ofertaId
   atualizadoEm   DateTime @updatedAt
 
   @@unique([turmaId, anoLetivo, semestreLetivo], map: "RascunhoGrade_unico")

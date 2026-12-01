@@ -58,7 +58,7 @@ export function FichaPpi({ s }: { s: SolicitacaoComAtividades }) {
               <td className="border border-slate-400 px-2 py-1">{NOME_GRUPO_ROMANO[a.regra.grupo]}</td>
               <td className="border border-slate-400 px-2 py-1">
                 {a.regra.descricao}
-                <span className="block text-slate-700">{a.descricaoComprovante}</span>
+                <span className="block text-slate-700">{a.descricaoComprovante}{a.declaracaoId ? " (atividade coletiva da turma)" : ""}</span>
               </td>
               <td className="border border-slate-400 px-2 py-1">{a.codigoCertificado}</td>
               <td className="border border-slate-400 px-2 py-1">{formatarData(dataDoBanco(a.dataRealizacao))}</td>

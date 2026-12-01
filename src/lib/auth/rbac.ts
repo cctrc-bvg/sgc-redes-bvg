@@ -22,6 +22,7 @@ export const PERMISSOES = [
   'ppe:gerenciar',
   'ppi:ver',
   'ppi:gerenciar',
+  'ppi:declarar', // cadastrar declaração coletiva de PPI (docentes e Coordenação; só a Coordenação aprova)
   'ppi:fichas', // emitir as fichas de PPI (por aluno ou em lote por turma): Coordenação e CCA
   'diarios:ver-proprios',
   'diarios:ver-todos',
@@ -44,7 +45,7 @@ export const PERMISSOES = [
 export type Permissao = (typeof PERMISSOES)[number];
 
 /** Permissões da docência: do Professor e de quem, em outro cargo, também leciona. */
-export const PERMISSOES_DOCENCIA: readonly Permissao[] = ['grade:ver', 'substituicao:responder', 'ausencias:informar', 'preferencia:informar', 'ppe:ver', 'ppe:definir', 'diarios:ver-proprios', 'disciplinas:ver', 'calendario:ver', 'inclusao:ver'];
+export const PERMISSOES_DOCENCIA: readonly Permissao[] = ['grade:ver', 'substituicao:responder', 'ausencias:informar', 'preferencia:informar', 'ppe:ver', 'ppe:definir', 'ppi:declarar', 'diarios:ver-proprios', 'disciplinas:ver', 'calendario:ver', 'inclusao:ver'];
 
 const PERMISSOES_POR_PERFIL: Record<Role, readonly Permissao[]> = {
   COORDENADOR: PERMISSOES,
