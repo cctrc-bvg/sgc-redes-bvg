@@ -13,7 +13,7 @@ test.describe('PPI: declarações coletivas', () => {
     await page.getByLabel('Matrícula').fill(matricula);
     await page.getByLabel('Turma', { exact: true }).selectOption({ index: 1 });
     await page.getByRole('button', { name: 'Criar solicitação' }).click();
-    await expect(page).toHaveURL(/\/ppi\/[^/]+$/);
+    await expect(page).toHaveURL(/\/ppi\/(?!nova)[^/]+$/);
     const urlSolicitacao = new URL(page.url()).pathname;
 
     const descricao = `Visita técnica coletiva E2E ${Date.now()}`;
