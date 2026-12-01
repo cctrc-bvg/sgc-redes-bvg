@@ -13,6 +13,8 @@ export type EstadoReposicao = {
   mensagem?: string;
   sucesso?: boolean;
   erros?: Partial<Record<'data' | 'observacao' | 'formulario', string[]>>;
+  /** Devolvidos com os erros para o formulário não apagar o que a pessoa já digitou. */
+  valores?: { data: string; observacao: string };
 };
 
 /** Quem pode mexer na reposição: a Coordenação (qualquer) ou o próprio docente ausente. */
@@ -39,8 +41,8 @@ async function lerFormulario(formData: FormData, existentes: number): Promise<{ 
   return { bytes, mime: tipo.mime, ext: tipo.ext, nome: nomeSeguroDoAnexo(arquivo.name, tipo.ext) };
 }
 
-async function guardarFormulario(ausenciaId: string, userId: string, f: { bytes: Buffer; mime: string; nome: string }) {
-  return prisma.anexoReposicao.create({
+async function guardarFormulario(ausenciaId: string, userId: string, f: { bytes: Buffer; mime: string; nome: string }, tx: Pick<typeof prisma, 'anexoReposicao'> = prisma) {
+  return tx.anexoReposicao.create({
     data: { ausenciaId, nome: f.nome, tipoMime: f.mime, tamanho: f.bytes.length, conteudo: new Uint8Array(f.bytes), enviadoPorId: userId },
   });
 }
@@ -56,25 +58,33 @@ export async function registrarReposicao(_estado: EstadoReposicao | undefined, f
   if (ausencia.reposicaoEm) return { mensagem: 'A reposição desta aula já foi registrada.' };
   if (!(STATUS_COM_REPOSICAO as readonly string[]).includes(ausencia.status)) return { mensagem: 'Esta ausência não tem aula a repor.' };
 
-  const parsed = ReposicaoSchema.safeParse({ data: String(formData.get('data') ?? ''), observacao: String(formData.get('observacao') ?? '') });
-  if (!parsed.success) return { erros: z.flattenError(parsed.error).fieldErrors };
+  const valores = { data: String(formData.get('data') ?? ''), observacao: String(formData.get('observacao') ?? '') };
+  const parsed = ReposicaoSchema.safeParse(valores);
+  if (!parsed.success) return { erros: z.flattenError(parsed.error).fieldErrors, valores };
   const erroData = validarDataReposicao(parsed.data.data, dataDoBanco(ausencia.dataAula), hojeEmFortaleza());
-  if (erroData) return { erros: { data: [erroData] } };
+  if (erroData) return { erros: { data: [erroData] }, valores };
   const formulario = await lerFormulario(formData, ausencia._count.anexosReposicao);
-  if (formulario && 'erro' in formulario) return { erros: { formulario: [formulario.erro] } };
+  if (formulario && 'erro' in formulario) return { erros: { formulario: [formulario.erro] }, valores };
 
   const agora = new Date();
-  await prisma.ausenciaDocente.update({
-    where: { id: ausencia.id },
-    data: {
-      reposicaoEm: dataParaBanco(parsed.data.data),
-      reposicaoOrigem: coordenacao ? 'COORDENACAO' : 'DOCENTE',
-      reposicaoObservacao: parsed.data.observacao ?? null,
-      reposicaoInformadaEm: agora,
-      ...(coordenacao ? { reposicaoCienteEm: agora, reposicaoCientePorId: usuario.id } : {}),
-    },
+  // Registro e anexo juntos: se o anexo falhar, a reposição não fica registrada pela metade.
+  // O filtro reposicaoEm: null impede o registro duplo (duplo clique ou duas abas).
+  const gravou = await prisma.$transaction(async (tx) => {
+    const r = await tx.ausenciaDocente.updateMany({
+      where: { id: ausencia.id, reposicaoEm: null },
+      data: {
+        reposicaoEm: dataParaBanco(parsed.data.data),
+        reposicaoOrigem: coordenacao ? 'COORDENACAO' : 'DOCENTE',
+        reposicaoObservacao: parsed.data.observacao ?? null,
+        reposicaoInformadaEm: agora,
+        ...(coordenacao ? { reposicaoCienteEm: agora, reposicaoCientePorId: usuario.id } : {}),
+      },
+    });
+    if (r.count === 0) return false;
+    if (formulario) await guardarFormulario(ausencia.id, usuario.id, formulario, tx);
+    return true;
   });
-  if (formulario) await guardarFormulario(ausencia.id, usuario.id, formulario);
+  if (!gravou) return { mensagem: 'A reposição desta aula já foi registrada.' };
   await registrarAuditoria({
     userId: usuario.id,
     acao: coordenacao ? 'REGISTROU_REPOSICAO' : 'INFORMOU_REPOSICAO',

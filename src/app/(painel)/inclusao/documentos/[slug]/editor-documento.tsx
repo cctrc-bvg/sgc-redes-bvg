@@ -144,6 +144,7 @@ export function EditorDocumento({ modelo }: { modelo: ModeloDocumento }) {
   const abrirCopia = async (f: File | undefined) => {
     if (!f) return;
     try {
+      if (f.size > 1024 * 1024) throw new Error('grande demais');
       const dados = JSON.parse(await f.text()) as { modelo?: string; v?: Record<string, unknown> };
       if (dados.modelo !== modelo.slug || !dados.v) throw new Error('outro modelo');
       const novo = { ...inicial };
