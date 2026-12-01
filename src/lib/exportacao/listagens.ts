@@ -44,7 +44,7 @@ export const LISTAGENS: Record<string, Listagem> = {
           formatarWhatsapp(u.whatsapp),
           simNao(u.usaWhatsapp),
           simNao(u.ativo),
-          u.ultimoLoginEm ? u.ultimoLoginEm.toISOString().slice(0, 10).split('-').reverse().join('/') : '',
+          u.ultimoLoginEm ? hojeEmFortaleza(u.ultimoLoginEm).split('-').reverse().join('/') : '',
         ]),
       };
     },
