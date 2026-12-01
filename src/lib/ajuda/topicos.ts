@@ -763,6 +763,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       'Ao deferir ou indeferir, abrir as mensagens prontas para o estudante e a CTP (e-mail ou WhatsApp), com as horas e o motivo.',
       'Enviar à CCA (secretaria escolar) o apanhado geral por turma, só com os totais, em "Resumo para a CCA": a mensagem não leva nomes nem matrículas.',
       'Emitir as fichas de PPI que contabilizam as horas de cada estudante: uma por estudante ou o arquivo com as fichas de toda a turma, em "Fichas por turma". A Coordenação e a CCA podem emitir; cada emissão em lote fica na auditoria.',
+      'Declarar uma atividade coletiva da turma (categoria do Manual e horas por estudante) em "Declarações coletivas": o docente cadastra, a Coordenação aprova e a atividade entra na ficha de cada estudante da turma, com a marca "coletiva". É possível excluir estudantes pela matrícula e anular com motivo; tudo fica na auditoria.',
     ],
     diagrama: {
       titulo: 'Auditoria de PPI',
@@ -792,6 +793,17 @@ export const TOPICOS: readonly TopicoAjuda[] = [
           'Na caixa do estudante, digite o e-mail dele (estudantes não têm cadastro) ou abra no WhatsApp e escolha o contato.',
           'A mensagem da CTP já vem com o e-mail do grupo cadastrado em Comunicação.',
           'Depois de enviar, clique em "Já enviei: registrar" para guardar no histórico.',
+        ],
+      },
+      {
+        titulo: 'Declarar uma atividade coletiva da turma',
+        quem: 'Docente ou Coordenação',
+        passos: [
+          'Em PPI, clique em "Declarações coletivas" e preencha o formulário "Nova declaração".',
+          'Escolha a turma, a categoria do Manual, a data, as horas por estudante e o texto da atividade; o responsável é você.',
+          'A declaração do docente fica pendente; a da Coordenação já nasce aprovada.',
+          'A Coordenação aprova: a atividade entra nas solicitações abertas da turma e as horas são recalculadas respeitando os tetos.',
+          'Para tirar alguém, informe a matrícula em "Excluir estudantes"; para desfazer tudo, anule com o motivo (mínimo de 10 caracteres).',
         ],
       },
     ],
