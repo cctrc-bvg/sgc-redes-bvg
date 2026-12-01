@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { ChevronDown, Plus } from 'lucide-react';
+import { BarraDeAcoes, classeAcao } from '@/components/barra-de-acoes';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { resumoDoRoteiro, type EstadoDoPasso } from '@/lib/ano-letivo/roteiro';
 import { resumoDosAnos, roteiroDoAno } from '@/lib/ano-letivo/servidor';
@@ -26,20 +27,43 @@ function Selo({ estado, children }: { estado: EstadoDoPasso; children: React.Rea
   );
 }
 
+/** "Acrescentar ano" na barra: abre uma caixinha com o campo do ano. Disclosure nativo: funciona sem JavaScript. */
+function MenuAcrescentarAno({ sugestao }: { sugestao: number }) {
+  return (
+    <details className="group relative">
+      <summary className={`${classeAcao} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+        <Plus aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
+        Acrescentar ano
+        <ChevronDown aria-hidden="true" focusable="false" className="size-4 shrink-0 transition-transform group-open:rotate-180" strokeWidth={1.9} />
+      </summary>
+      <form method="get" action="/ano-letivo" className="absolute left-0 z-20 mt-1 w-72 rounded-md border border-slate-200 bg-white p-3 shadow-lg">
+        <label htmlFor="ano-novo" className="block text-sm font-semibold text-slate-800">Qual ano?</label>
+        <p className="text-xs text-slate-600">Digite o ano (por exemplo, {sugestao}) para ver os passos dele.</p>
+        <div className="mt-2 flex items-center gap-2">
+          <input id="ano-novo" name="ano" type="number" inputMode="numeric" min={2000} max={2100} required placeholder={String(sugestao)} className="min-h-10 w-28 rounded-md border border-slate-400 px-3 text-sm" />
+          <button type="submit" className="inline-flex min-h-10 items-center rounded-md bg-if-verde-700 px-3 text-sm font-semibold text-white hover:bg-if-verde-800">Preparar</button>
+        </div>
+      </form>
+    </details>
+  );
+}
+
 export default async function PaginaAnoLetivo({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
   await exigirPermissao('calendario:gerenciar');
   const atual = anoLetivoAtual();
-  const ano = lerAnoLetivo((await searchParams).ano);
+  const pedido = (await searchParams).ano;
+  const ano = lerAnoLetivo(pedido);
 
   // Etapa 1 do assistente: escolher o ano (o corrente vem em destaque), vendo quanto cada um já está pronto.
   if (!ano) {
-    const resumos = await resumoDosAnos([atual, atual + 1, atual - 1]);
+    // Anos em ordem sequencial; o corrente fica em destaque.
+    const resumos = await resumoDosAnos([atual - 1, atual, atual + 1]);
     return (
       <div className="max-w-4xl">
         <p className="text-sm font-semibold text-slate-600">Etapa 1 de 2</p>
         <h1 className="text-2xl font-bold text-slate-900">Preparar o ano letivo</h1>
         <p className="mt-1 text-slate-700">Escolha o ano que você quer preparar. O progresso é calculado agora, a partir do que já está cadastrado.</p>
-        <BarraDeAcoes rotulo="Ações de preparar o ano" ajuda="calendario" grupos={[]} />
+        <BarraDeAcoes rotulo="Ações de preparar o ano" ajuda="calendario" grupos={[{ titulo: 'Anos', acoes: [], antes: <MenuAcrescentarAno sugestao={atual + 2} /> }]} />
         <ul className="mt-5 grid gap-4 sm:grid-cols-3">
           {resumos.map((r) => (
             <li key={r.ano} className={`flex flex-col rounded-lg border bg-white p-4 shadow-sm ${r.ano === atual ? 'border-if-verde-700 ring-2 ring-if-verde-700/30' : 'border-slate-200'}`}>
@@ -60,9 +84,11 @@ export default async function PaginaAnoLetivo({ searchParams }: { searchParams: 
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-sm text-slate-600">
-          Outro ano? Acrescente <code>?ano=AAAA</code> ao endereço desta página.
-        </p>
+        {pedido && (
+          <p role="alert" className="mt-4 text-sm font-semibold text-if-vermelho-700">
+            &quot;{pedido.slice(0, 10)}&quot; não é um ano válido. Digite um ano entre 2000 e 2100.
+          </p>
+        )}
       </div>
     );
   }
@@ -82,7 +108,7 @@ export default async function PaginaAnoLetivo({ searchParams }: { searchParams: 
         </Link>
       </p>
       <h1 className="text-2xl font-bold text-slate-900">Preparar o ano letivo {ano}</h1>
-      <BarraDeAcoes rotulo="Ações de preparar o ano" ajuda="calendario" grupos={[]} />
+      <BarraDeAcoes rotulo="Ações de preparar o ano" ajuda="calendario" grupos={[{ titulo: 'Anos', acoes: [], antes: <MenuAcrescentarAno sugestao={atual + 2} /> }]} />
       <p className="mt-3 text-lg font-semibold text-slate-900" role="status">
         {feitos} de {total} passos prontos
         <progress className="ml-3 h-3 w-48 align-middle" max={total} value={feitos} aria-label="Passos prontos" />

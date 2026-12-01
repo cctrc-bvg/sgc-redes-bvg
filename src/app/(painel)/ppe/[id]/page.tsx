@@ -101,8 +101,8 @@ export default async function PaginaPpeDetalhe({ params, searchParams }: { param
       )}
 
       {acesso.definir && (ppe.status === 'AGUARDANDO_PROFESSOR' || ppe.status === 'EM_ANDAMENTO') && (
-        <section aria-labelledby="modalidade" className="mt-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 id="modalidade" className="mb-3 text-lg font-semibold text-slate-900">Modalidade</h2>
+        <section aria-labelledby="titulo-modalidade" className="mt-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 id="titulo-modalidade" className="mb-3 text-lg font-semibold text-slate-900">Modalidade</h2>
           <FormularioModalidade ppeId={ppe.id} atual={ppe.modalidade} opcoes={MODALIDADES_DEFINIVEIS.map((m) => ({ valor: m, rotulo: NOME_MODALIDADE[m] }))} />
         </section>
       )}

@@ -186,12 +186,14 @@ export function FormularioEncontros({
         <ul className="mt-2 space-y-1">
           {encontros.map((e) => {
             const atrasado = e.data < hoje && !e.realizado;
+            const futuro = e.data > hoje && !e.realizado; // ainda não aconteceu: não pode ser marcado
             return (
               <li key={e.id} className={`flex items-start gap-3 rounded-md px-2 py-1 ${atrasado ? 'bg-amber-50' : ''}`}>
-                <input id={`encontro-${e.id}`} name="realizado" value={e.id} type="checkbox" defaultChecked={e.realizado} className="mt-1 size-5 accent-docencia-700" />
+                <input id={`encontro-${e.id}`} name="realizado" value={e.id} type="checkbox" defaultChecked={e.realizado} disabled={futuro} className="mt-1 size-5 accent-docencia-700" />
                 <label htmlFor={`encontro-${e.id}`} className="text-sm text-slate-800">
                   <span className="font-semibold tabular-nums">{e.rotuloData}</span> · {e.conteudo}
                   {atrasado && <span className="ml-1 font-semibold text-amber-900">(já passou: confirme)</span>}
+                  {futuro && <span className="ml-1 text-slate-600">(ainda não aconteceu)</span>}
                 </label>
               </li>
             );

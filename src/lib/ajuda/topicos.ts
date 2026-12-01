@@ -306,6 +306,9 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       'Cada disciplina precisa ficar com exatamente as aulas semanais da sua carga horária: o cartão sai da lista de disciplinas quando completa, não aceita aulas a mais e a grade só salva quando nenhuma disciplina está com aulas a menos ou a mais.',
       'Começar a grade pela "Distribuir automaticamente" (usa as disponibilidades e as aulas em outras turmas e procura o melhor aproveitamento da turma: aulas de segunda a sexta, sem janelas desnecessárias e sem a turma vir ao campus por uma aula só) ou trazendo a grade de outro semestre/ano; nada é salvo até você conferir e clicar em "Salvar grade".',
       'Copiar as disciplinas anuais do 1º para o 2º semestre.',
+      'Turmas noturnas: marque "Turma noturna" no cadastro da turma (sem ano do curso). Elas usam só os blocos da noite (A 18:30 a D 22:00) e recebem disciplinas avulsas (cadastradas em Disciplinas com "Disciplina avulsa"), só para lotar docentes. Os dias em que cada docente dá aula à noite são deduzidos da grade dessas turmas: não há campo manual.',
+      'Conferir todas as turmas: no editor da grade, o botão varre as grades salvas de todas as turmas do semestre e lista choques de horário, aulas fora da disponibilidade, recomendações de carga não seguidas e a qualidade de cada grade (janelas, dias sem aula, dias de uma aula só), com link para abrir a turma.',
+      'Consulta rápida no editor: botão direito (ou o botão ◷) num cartão abre o horário do docente numa caixa flutuante; "Espiar outra turma" mostra a grade salva das demais turmas; o painel completo dos docentes abre e fecha por botão.',
       'Importar e exportar a grade em planilha; imprimir/salvar em PDF a grade de uma turma ou de todas.',
     ],
     diagrama: {
@@ -325,6 +328,17 @@ export const TOPICOS: readonly TopicoAjuda[] = [
           'Em Grade, escolha ano e semestre e clique em "Ver grade" da turma; depois em "Editar grade".',
           'Em cada horário, escolha a disciplina (aparecem as anuais e as técnicas do semestre).',
           'Salve. Se o professor já tiver aula em outra turma naquele horário, o sistema recusa e marca a célula.',
+        ],
+      },
+      {
+        titulo: 'Montar a grade de uma turma noturna',
+        quem: 'Coordenação',
+        passos: [
+          'Em Turmas, cadastre a turma e marque "Turma noturna" (o ano do curso fica em branco).',
+          'Em Disciplinas, cadastre cada disciplina marcando "Disciplina avulsa" (carga horária total; Período: 1º ou 2º semestre, ou Anual).',
+          'Em Ofertas, abra a turma e escolha o professor de cada disciplina avulsa.',
+          'Em Grade, abra a turma e use "Editar grade": aparecem só os blocos da noite (A a D). Salve.',
+          'As noites do docente passam a valer nas recomendações das grades diurnas. Use "Conferir todas as turmas" para ver o resultado.',
         ],
       },
       {
@@ -659,7 +673,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       'O docente da disciplina define a modalidade: PEI ou Dependência (Arts. 117–118).',
       'Preencher o PEI no modelo do campus, com trava de 30% da carga horária (Art. 117 §1º) e prática obrigatória quando a disciplina exige (Art. 121).',
       'Cronograma de encontros, com cópia de outro PEI da mesma disciplina (G09).',
-      'Marcar os encontros realizados: a tela inicial do docente lembra os que já passaram e avisa quando é hora de lançar o resultado (fim do cronograma ou do prazo prorrogado).',
+      'Marcar os encontros realizados: só dá para marcar o encontro cuja data já chegou (encontro futuro fica bloqueado). A tela inicial do docente lembra os que já passaram e avisa quando é hora de lançar o resultado (fim do cronograma ou do prazo prorrogado). A prorrogação precisa ser depois do último encontro.',
       'A Coordenação vê na tela inicial as PPE com resultado à espera do lançamento no sistema acadêmico (Art. 125) e as que aguardam o docente.',
       'Acompanhar a situação: em andamento, prorrogado, aprovado, reprovado, lançado no acadêmico. Imprimir o PEI.',
       'Visível também à CTP e ao Conselho de Classe (Art. 127).',
@@ -1091,7 +1105,8 @@ export const TOPICOS: readonly TopicoAjuda[] = [
     capacidades: [
       'Oferta: a disciplina de uma turma num ano letivo com o professor que vai lecioná-la. É o que liga professor, turma, grade e diário.',
       'Grade: os horários de aula de cada turma por dia da semana e bloco (manhã e tarde).',
-      'Janela livre: bloco vago num turno em que a turma tem aula; serve para adiantar ou trocar uma aula.',
+      'Janela livre: bloco vago entre duas aulas da turma no mesmo dia (inclusive entre a manhã e a tarde); serve para adiantar ou trocar uma aula. Manhã e tarde cheias não têm janela: o almoço não é horário da grade.',
+      'Turma noturna e disciplina avulsa: a turma noturna usa só os blocos da noite; a disciplina avulsa fica fora da matriz de Redes e serve para lotar docentes nela. É daí que o sistema sabe em que dias o docente dá aula à noite.',
       'Ocupar o horário: decidir quem fica com a turma quando o professor falta (substituição, adiantamento de outra aula ou dispensa).',
       'Substituição, adiantamento e dispensa: outro professor assume o horário; uma aula posterior vem para o horário vago; ou a turma é liberada.',
       'Dia letivo: dia com aula na grade (segunda a sexta, mais os sábados ou domingos letivos), fora de feriados, recessos e suspensões.',

@@ -24,6 +24,9 @@ export const ETAPAS_PROCESSO: readonly EtapaProcesso[] = [
   { rotulo: 'Certificação', quem: 'Coordenação, NAPNE e Gestão de Ensino', detalhe: 'Certificação diferenciada ou terminalidade específica, com anuência do estudante ou responsável.', artigos: 'Arts. 48 a 63' },
 ];
 
+/** Slugs dos modelos na ordem em que o processo os produz (para "próximo documento" e para imprimir em ordem). */
+export const ORDEM_DOS_MODELOS: readonly string[] = ETAPAS_PROCESSO.flatMap((e) => (e.modelo ? [e.modelo] : []));
+
 export type UnidadePrazo = 'dias' | 'dias úteis' | 'dias letivos' | 'por etapa' | 'bimestral' | 'semestral';
 
 export interface PrazoProcesso {
@@ -32,14 +35,16 @@ export interface PrazoProcesso {
   valor?: number;
   unidade: UnidadePrazo;
   artigo: string;
+  /** Contagem a partir de uma data de referência: "depois" (ex.: após identificar o estudante) ou "antes" (ex.: antes da aula). */
+  sentido?: 'antes' | 'depois';
 }
 
 export const PRAZOS_PROCESSO: readonly PrazoProcesso[] = [
-  { descricao: 'Entregar à Coordenação os procedimentos de acessibilidade curricular (ofício SEI), após identificar o estudante', quem: 'Docente', valor: 30, unidade: 'dias', artigo: 'Art. 38' },
-  { descricao: 'Pedir ao NAPNE adaptação de material ou tradução, antes da aula', quem: 'Docente', valor: 15, unidade: 'dias úteis', artigo: 'Art. 47, § 1º' },
-  { descricao: 'Pedir ao NAPNE acompanhamento em visita técnica ou atividade de ensino, antes da data', quem: 'Docente', valor: 20, unidade: 'dias úteis', artigo: 'Art. 47, § 2º' },
-  { descricao: 'Pedir monitor ou profissional de apoio não usual para uma avaliação, antes da data', quem: 'Docente', valor: 5, unidade: 'dias úteis', artigo: 'Art. 43, § 1º' },
-  { descricao: 'Pedir apoio da Coordenação ou do NAPNE ao tempo extra de avaliação (mínimo de 30 minutos), antes da data', quem: 'Docente', valor: 5, unidade: 'dias letivos', artigo: 'Art. 43, VII' },
+  { descricao: 'Entregar à Coordenação os procedimentos de acessibilidade curricular (ofício SEI), após identificar o estudante', quem: 'Docente', valor: 30, unidade: 'dias', artigo: 'Art. 38', sentido: 'depois' },
+  { descricao: 'Pedir ao NAPNE adaptação de material ou tradução, antes da aula', quem: 'Docente', valor: 15, unidade: 'dias úteis', artigo: 'Art. 47, § 1º', sentido: 'antes' },
+  { descricao: 'Pedir ao NAPNE acompanhamento em visita técnica ou atividade de ensino, antes da data', quem: 'Docente', valor: 20, unidade: 'dias úteis', artigo: 'Art. 47, § 2º', sentido: 'antes' },
+  { descricao: 'Pedir monitor ou profissional de apoio não usual para uma avaliação, antes da data', quem: 'Docente', valor: 5, unidade: 'dias úteis', artigo: 'Art. 43, § 1º', sentido: 'antes' },
+  { descricao: 'Pedir apoio da Coordenação ou do NAPNE ao tempo extra de avaliação (mínimo de 30 minutos), antes da data', quem: 'Docente', valor: 5, unidade: 'dias letivos', artigo: 'Art. 43, VII', sentido: 'antes' },
   { descricao: 'Emitir o parecer descritivo de cada estudante', quem: 'Docente', unidade: 'por etapa', artigo: 'Art. 19' },
   { descricao: 'Reunir gestão de ensino, docentes, NAPNE, CAE, CTP e Coordenação para replanejar', quem: 'Coordenação', unidade: 'bimestral', artigo: 'Art. 28, parágrafo único, b' },
   { descricao: 'Construir (e revisar) o PEI-AC; arquivar o relatório de acompanhamento no SEI com acesso restrito', quem: 'Docente, CAEE e NAPNE/CTP', unidade: 'semestral', artigo: 'Arts. 10, c, e 23, § 2º' },
@@ -48,4 +53,28 @@ export const PRAZOS_PROCESSO: readonly PrazoProcesso[] = [
 export function textoPrazo(p: PrazoProcesso): string {
   if (p.valor === undefined) return p.unidade === 'por etapa' ? 'a cada etapa' : p.unidade;
   return `${p.valor} ${p.unidade}`;
+}
+
+const somarDiasISO = (iso: string, n: number) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const fimDeSemana = (iso: string) => [0, 6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay());
+
+/**
+ * Data-limite de um prazo a partir de uma data de referência. "dias" conta dias corridos; "dias úteis" e "dias letivos" contam só de
+ * segunda a sexta (feriados e recessos NÃO são descontados: a Coordenação confere no calendário). Sem prazo numérico, devolve null.
+ */
+export function dataLimite(referencia: string, p: PrazoProcesso): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(referencia) || p.valor === undefined || !p.sentido) return null;
+  const passo = p.sentido === 'depois' ? 1 : -1;
+  if (p.unidade === 'dias') return somarDiasISO(referencia, passo * p.valor);
+  if (p.unidade !== 'dias úteis' && p.unidade !== 'dias letivos') return null;
+  let d = referencia;
+  for (let n = 0; n < p.valor; ) {
+    d = somarDiasISO(d, passo);
+    if (!fimDeSemana(d)) n++;
+  }
+  return d;
 }

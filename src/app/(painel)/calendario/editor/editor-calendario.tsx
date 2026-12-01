@@ -215,8 +215,8 @@ export function EditorCalendario({ ano, instantaneo, baseNumero, somenteLeitura,
               >
                 {MESES[m - 1]}
                 <span className="flex gap-2 text-xs font-normal normal-case">
-                  <button type="button" onClick={() => { setMesDe(m); setMesAte(m); }} className="text-if-verde-700 underline underline-offset-2">só este mês</button>
-                  {!somenteLeitura && <button type="button" onClick={() => selecionarMes(m)} className="text-if-verde-700 underline underline-offset-2">selecionar o mês</button>}
+                  <button type="button" onClick={() => { setMesDe(m); setMesAte(m); }} className="inline-flex min-h-6 items-center rounded px-1.5 text-if-verde-700 underline underline-offset-2 hover:bg-slate-100">só este mês</button>
+                  {!somenteLeitura && <button type="button" onClick={() => selecionarMes(m)} className="inline-flex min-h-6 items-center rounded px-1.5 text-if-verde-700 underline underline-offset-2 hover:bg-slate-100">selecionar o mês</button>}
                 </span>
               </h2>
               <table aria-labelledby={`mes-${m}`} className="mt-1 w-full table-fixed border-separate border-spacing-0.5">

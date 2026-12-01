@@ -46,7 +46,7 @@ export default async function PaginaUsuarios({ searchParams }: { searchParams: P
       <BarraDeAcoes rotulo="Ações de usuários" ajuda="cadastros" grupos={[
           { titulo: 'Planilhas', acoes: [
             { href: '/exportar/usuarios', rotulo: 'Exportar .xlsx', Icone: Download, arquivo: true },
-            { href: '/exportar/usuarios&formato=csv', rotulo: 'Exportar .csv', Icone: Download, arquivo: true },
+            { href: '/exportar/usuarios?formato=csv', rotulo: 'Exportar .csv', Icone: Download, arquivo: true },
             { href: '/usuarios/importar', rotulo: 'Importar planilha', Icone: Upload },
           ] },
           { titulo: 'Cadastro', acoes: [{ href: '/usuarios/novo', rotulo: 'Cadastrar usuário', Icone: Plus, destaque: true }] }

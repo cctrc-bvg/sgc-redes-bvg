@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
 import { CalendarClock, FileText, History, Mail, PenLine, type LucideIcon } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
@@ -66,6 +67,8 @@ export default async function PaginaComunicacao() {
           </>
         )}
       </p>
+
+      <BarraDeAcoes rotulo="Ações de comunicação" ajuda="comunicacao" grupos={[]} />
 
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Cartao principal href="/comunicacao/nova" Icone={PenLine} titulo="Nova mensagem" texto="Escolha o texto-padrão, os destinatários e gere as mensagens prontas para enviar." />

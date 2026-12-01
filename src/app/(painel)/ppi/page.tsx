@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { ClipboardList, FileText, Plus } from 'lucide-react';
 import { Alerta, BotaoSecundario, Campo } from '@/components/campo';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
@@ -19,23 +21,16 @@ export default async function PaginaPpi({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">PPI — Prática Profissional Integrada</h1>
-          <p className="mt-1 text-slate-700">Meta de 40 horas (Manual 2022). Lançamento e auditoria só pela Coordenação (G11).</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-        <Link href="/ppi/fichas" className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100">
-          Fichas por turma
-        </Link>
-        <Link href="/ppi/resumo-cca" className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100">
-          Resumo para a CCA
-        </Link>
-        <Link href="/ppi/nova" className="inline-flex min-h-11 items-center rounded-md bg-if-verde-700 px-4 font-semibold text-white hover:bg-if-verde-800">
-          Nova solicitação
-        </Link>
-        </div>
-      </div>
+      <h1 className="text-2xl font-bold text-slate-900">PPI — Prática Profissional Integrada</h1>
+      <p className="mt-1 text-slate-700">Meta de 40 horas (Manual 2022). Lançamento e auditoria só pela Coordenação (G11).</p>
+      <BarraDeAcoes
+        rotulo="Ações de PPI"
+        ajuda="ppi"
+        grupos={[
+          { titulo: 'Consultar', acoes: [{ href: '/ppi/fichas', rotulo: 'Fichas por turma', Icone: ClipboardList }, { href: '/ppi/resumo-cca', rotulo: 'Resumo para a CCA', Icone: FileText }] },
+          { titulo: 'Criar', acoes: [{ href: '/ppi/nova', rotulo: 'Nova solicitação', Icone: Plus, destaque: true }] },
+        ]}
+      />
 
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3">
         <Campo id="q" rotulo="Buscar por nome ou matrícula" defaultValue={q} />

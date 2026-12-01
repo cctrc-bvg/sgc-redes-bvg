@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { ArrowRight, BookText, CircleHelp, ChevronLeft, ChevronRight, Clock, FileText, GitBranch, House, Route, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { dataLimite, type PrazoProcesso, type UnidadePrazo } from '@/lib/inclusao/fluxo';
+import { CalendarClock, ArrowRight, Files, BookText, CircleHelp, ChevronLeft, ChevronRight, Clock, FileText, GitBranch, House, Route, ShieldCheck, type LucideIcon } from 'lucide-react';
 
 export interface EtapaVista {
   rotulo: string;
@@ -26,6 +27,8 @@ export interface PrazoVisto {
   quem: string;
   prazo: string;
   artigo: string;
+  /** Preenchido só nos prazos que dá para contar a partir de uma data. */
+  conta?: { sentido: 'antes' | 'depois'; valor: number; unidade: string };
 }
 
 type Aba = 'inicio' | 'processo' | 'documentos' | 'prazos';
@@ -122,6 +125,51 @@ function Fluxograma({ etapas }: { etapas: EtapaVista[] }) {
   );
 }
 
+const NOME_DIA_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+
+/** Calculadora de data-limite: estimativa por dias corridos ou de segunda a sexta; feriados e recessos não entram na conta. */
+function CalculadoraDePrazos({ prazos }: { prazos: PrazoVisto[] }) {
+  const contaveis = prazos.filter((p) => p.conta);
+  const [i, setI] = useState(0);
+  const [ref, setRef] = useState('');
+  const p = contaveis[i];
+  if (!p?.conta) return null;
+  const limite = dataLimite(ref, { descricao: '', quem: '', artigo: '', valor: p.conta.valor, unidade: p.conta.unidade as UnidadePrazo, sentido: p.conta.sentido });
+  const br = (iso: string) => iso.split('-').reverse().join('/');
+  const rotuloData = p.conta.sentido === 'antes' ? 'Data da aula, avaliação ou atividade' : 'Data da identificação do estudante';
+  return (
+    <section aria-labelledby="calc-prazos" className="mt-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <h3 id="calc-prazos" className="flex items-center gap-1.5 font-bold text-slate-900"><CalendarClock aria-hidden="true" className="size-5" strokeWidth={1.9} />Calculadora de data-limite</h3>
+      <div className="mt-2 grid gap-3 md:grid-cols-2">
+        <div>
+          <label htmlFor="calc-prazo" className="block text-sm font-semibold text-slate-800">Qual prazo</label>
+          <select id="calc-prazo" value={i} onChange={(e) => setI(Number(e.target.value))} className="mt-1 min-h-11 w-full rounded-md border border-slate-400 bg-white px-2 text-sm">
+            {contaveis.map((c, n) => (
+              <option key={c.descricao} value={n}>{c.prazo} — {c.descricao.length > 70 ? `${c.descricao.slice(0, 70)}…` : c.descricao}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="calc-data" className="block text-sm font-semibold text-slate-800">{rotuloData}</label>
+          <input id="calc-data" type="date" value={ref} onChange={(e) => setRef(e.target.value)} className="mt-1 min-h-11 w-full rounded-md border border-slate-400 px-3 sm:max-w-56" />
+        </div>
+      </div>
+      <p role="status" aria-live="polite" className="mt-3 text-sm text-slate-900">
+        {limite ? (
+          <>
+            {p.conta.sentido === 'antes' ? 'Pedir até' : 'Entregar até'} <strong>{br(limite)}</strong> ({NOME_DIA_SEMANA[new Date(`${limite}T12:00:00Z`).getUTCDay()]}).
+          </>
+        ) : (
+          'Informe a data para ver o prazo.'
+        )}
+      </p>
+      <p className="mt-1 text-xs text-slate-600">
+        Estimativa: {p.conta.unidade === 'dias' ? 'dias corridos' : 'conta só de segunda a sexta'}; feriados e recessos não são descontados. Confira no <Link href="/calendario" className="underline">calendário</Link>.
+      </p>
+    </section>
+  );
+}
+
 export function PainelInclusao({ etapas, modelos, prazos }: { etapas: EtapaVista[]; modelos: ModeloVista[]; prazos: PrazoVisto[] }) {
   const [aba, setAba] = useState<Aba>('inicio');
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -177,13 +225,6 @@ export function PainelInclusao({ etapas, modelos, prazos }: { etapas: EtapaVista
       </div>
 
       <div role="tabpanel" id="painel-inicio" aria-labelledby="aba-inicio" hidden={aba !== 'inicio'} className="mt-4">
-        <p className="flex max-w-3xl items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-slate-900">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" strokeWidth={1.9} />
-          <span>
-            Os modelos são preenchidos <strong>no seu navegador</strong>: nada é enviado ao servidor. O rascunho fica guardado só neste aparelho, para não se perder se a página recarregar.
-            Não digite diagnóstico, CID, CPF nem endereço (Art. 12 e LGPD).
-          </span>
-        </p>
         <ul className="mt-4 grid gap-3 md:grid-cols-3">
           {atalhos.map((a) => (
             <li key={a.aba}>
@@ -195,6 +236,13 @@ export function PainelInclusao({ etapas, modelos, prazos }: { etapas: EtapaVista
             </li>
           ))}
         </ul>
+        <p className="mt-4 flex max-w-3xl items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-slate-900">
+          <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" strokeWidth={1.9} />
+          <span>
+            Os modelos são preenchidos <strong>no seu navegador</strong>: nada é enviado ao servidor. O rascunho fica guardado só neste aparelho, para não se perder se a página recarregar.
+            Não digite diagnóstico, CID, CPF nem endereço (Art. 12 e LGPD).
+          </span>
+        </p>
         <p className="mt-4 max-w-3xl text-sm text-slate-700">
           Apoio ao processo da Resolução 142/IFCE para estudantes com necessidades educacionais específicas. Para contar dias letivos, use o{' '}
           <Link href="/calendario" className="text-if-verde-700 underline underline-offset-2">calendário</Link>.
@@ -224,6 +272,11 @@ export function PainelInclusao({ etapas, modelos, prazos }: { etapas: EtapaVista
             </li>
           ))}
         </ul>
+        <p className="mt-3">
+          <Link href="/inclusao/documentos/lote" className={`${botaoBase} border-slate-400 bg-white text-slate-800 hover:bg-slate-100`}>
+            <Files aria-hidden="true" className="size-4" strokeWidth={1.9} />Imprimir vários documentos
+          </Link>
+        </p>
         <p className="mt-3 max-w-3xl text-sm text-slate-700">
           Os instrumentais dos Anexos IV, V e VI (saúde, serviço social e pedagógico) e os relatórios de certificação (Anexos IX a XI) reúnem dados sensíveis e ficam no SEI: este sistema ainda não os produz.
         </p>
@@ -256,6 +309,7 @@ export function PainelInclusao({ etapas, modelos, prazos }: { etapas: EtapaVista
             </table>
           </div>
         </section>
+        <CalculadoraDePrazos prazos={prazos} />
       </div>
     </div>
   );

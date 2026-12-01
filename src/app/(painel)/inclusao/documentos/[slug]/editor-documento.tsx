@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, FileEdit, Info, Printer, Trash2 } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Download, Files, Eye, FileEdit, Info, Printer, Trash2, Upload } from 'lucide-react';
 import { AvisoAoSair } from '@/components/aviso-ao-sair';
-import { DESCRICAO_SECAO, type CampoDocumento, type ModeloDocumento } from '@/lib/inclusao/documentos';
+import { DESCRICAO_SECAO, modeloPorSlug, type CampoDocumento, type ModeloDocumento } from '@/lib/inclusao/documentos';
+import { ORDEM_DOS_MODELOS } from '@/lib/inclusao/fluxo';
+import { PreviaDocumento } from '../../previa-documento';
 
-const dataBr = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : iso);
 const VALIDADE_DO_RASCUNHO_MS = 7 * 24 * 60 * 60 * 1000;
 const hora = (d: Date) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
@@ -32,6 +33,8 @@ export function EditorDocumento({ modelo }: { modelo: ModeloDocumento }) {
   const [dicaAberta, setDicaAberta] = useState<string | null>(null);
   const [focado, setFocado] = useState<string | null>(null);
   const topo = useRef<HTMLHeadingElement>(null);
+  const arquivo = useRef<HTMLInputElement>(null);
+  const [avisoCopia, setAvisoCopia] = useState<string | null>(null);
 
   // Recupera o rascunho deste modelo, se houver.
   useEffect(() => {
@@ -66,30 +69,56 @@ export function EditorDocumento({ modelo }: { modelo: ModeloDocumento }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Guarda o rascunho a cada pausa na digitação.
+  // Guarda o rascunho a cada pausa na digitação e, sem esperar, ao sair da página (link, recarregar, fechar a aba ou trocar de aba).
+  const ultimo = useRef({ v, passo, carregado });
+  ultimo.current = { v, passo, carregado };
+  const guardar = () => {
+    const { v: valores, passo: p, carregado: ok } = ultimo.current;
+    if (!ok) return;
+    try {
+      const vazio = campos.every((c) => (valores[c.id] ?? '') === (c.padrao ?? ''));
+      if (vazio) {
+        localStorage.removeItem(chave);
+        setGuardado({ estado: 'nada' });
+      } else {
+        const em = new Date();
+        localStorage.setItem(chave, JSON.stringify({ v: valores, passo: p, em: em.toISOString() }));
+        setGuardado({ estado: 'ok', em });
+      }
+    } catch {
+      setGuardado({ estado: 'erro' });
+    }
+  };
   useEffect(() => {
     if (!carregado) return;
-    const t = setTimeout(() => {
-      try {
-        const vazio = campos.every((c) => (v[c.id] ?? '') === (c.padrao ?? ''));
-        if (vazio) {
-          localStorage.removeItem(chave);
-          setGuardado({ estado: 'nada' });
-        } else {
-          const em = new Date();
-          localStorage.setItem(chave, JSON.stringify({ v, passo, em: em.toISOString() }));
-          setGuardado({ estado: 'ok', em });
-        }
-      } catch {
-        setGuardado({ estado: 'erro' });
-      }
-    }, 400);
+    const t = setTimeout(guardar, 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v, passo, carregado]);
+  useEffect(() => {
+    const aoSair = () => {
+      try {
+        const { v: valores, passo: p, carregado: ok } = ultimo.current;
+        if (!ok) return;
+        const vazio = campos.every((c) => (valores[c.id] ?? '') === (c.padrao ?? ''));
+        if (vazio) localStorage.removeItem(chave);
+        else localStorage.setItem(chave, JSON.stringify({ v: valores, passo: p, em: new Date().toISOString() }));
+      } catch {
+        /* sem armazenamento: o aviso de erro já está na tela */
+      }
+    };
+    const aoEsconder = () => document.visibilityState === 'hidden' && aoSair();
+    window.addEventListener('pagehide', aoSair);
+    document.addEventListener('visibilitychange', aoEsconder);
+    return () => {
+      window.removeEventListener('pagehide', aoSair);
+      document.removeEventListener('visibilitychange', aoEsconder);
+      aoSair(); // navegação interna (links do sistema) desmonta o componente sem disparar pagehide
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const mudar = (id: string, valor: string) => setV((antes) => ({ ...antes, [id]: valor }));
-  const valorDe = (c: CampoDocumento) => (c.tipo === 'data' ? dataBr(v[c.id] ?? '') : (v[c.id] ?? ''));
   const limpar = () => {
     setV(inicial);
     setPasso(0);
@@ -101,12 +130,40 @@ export function EditorDocumento({ modelo }: { modelo: ModeloDocumento }) {
     }
     setGuardado({ estado: 'nada' });
   };
+  // Cópia de segurança em arquivo, guardada pela própria pessoa (não passa pelo sistema).
+  const baixarCopia = () => {
+    const blob = new Blob([JSON.stringify({ modelo: modelo.slug, v, em: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rascunho-${modelo.slug}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setAvisoCopia('Cópia salva no seu computador. Ela contém o que você digitou: guarde-a com cuidado e apague quando não precisar mais.');
+  };
+  const abrirCopia = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const dados = JSON.parse(await f.text()) as { modelo?: string; v?: Record<string, unknown> };
+      if (dados.modelo !== modelo.slug || !dados.v) throw new Error('outro modelo');
+      const novo = { ...inicial };
+      for (const c of campos) if (typeof dados.v[c.id] === 'string') novo[c.id] = dados.v[c.id] as string;
+      setV(novo);
+      setAvisoCopia('Cópia aberta: os campos foram preenchidos com o conteúdo do arquivo.');
+    } catch {
+      setAvisoCopia('Este arquivo não é uma cópia deste modelo. Nada foi alterado.');
+    }
+    if (arquivo.current) arquivo.current.value = '';
+  };
   const irPara = (n: number) => {
     setPasso(Math.min(Math.max(n, 0), modelo.secoes.length - 1));
     setDicaAberta(null);
   };
   const preenchidos = (campos: CampoDocumento[]) => campos.filter((c) => (v[c.id] ?? '') !== (c.padrao ?? '')).length;
   const secao = modelo.secoes[passo]!;
+  const posicao = ORDEM_DOS_MODELOS.indexOf(modelo.slug);
+  const proximoModelo = posicao >= 0 ? modeloPorSlug(ORDEM_DOS_MODELOS[posicao + 1] ?? '') : undefined;
+  const ultimaSecao = passo === modelo.secoes.length - 1;
   const classeEntrada = 'mt-1 w-full rounded-md border border-slate-400 px-3 py-2';
 
   return (
@@ -241,6 +298,27 @@ export function EditorDocumento({ modelo }: { modelo: ModeloDocumento }) {
                 </button>
               </span>
             </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={baixarCopia} className={botaoSecundario}>
+                <Download aria-hidden="true" className="size-4" />Salvar cópia no computador
+              </button>
+              <button type="button" onClick={() => arquivo.current?.click()} className={botaoSecundario}>
+                <Upload aria-hidden="true" className="size-4" />Abrir cópia
+              </button>
+              <input ref={arquivo} type="file" accept="application/json,.json" aria-label="Arquivo de cópia do rascunho" className="sr-only" tabIndex={-1} onChange={(e) => abrirCopia(e.target.files?.[0])} />
+            </div>
+            {avisoCopia && <p role="status" className="mt-2 text-sm text-slate-800">{avisoCopia}</p>}
+            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <Link href="/inclusao/documentos/lote" className={botaoSecundario}>
+                <Files aria-hidden="true" className="size-4" />Imprimir vários documentos
+              </Link>
+              {proximoModelo && (
+                <Link href={`/inclusao/documentos/${proximoModelo.slug}`} className={ultimaSecao ? botaoPrimario : botaoSecundario}>
+                  Próximo documento do processo: {proximoModelo.anexo}<ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              )}
+              <span className="text-xs text-slate-600">O que você preencheu fica guardado neste navegador; dá para voltar depois.</span>
+            </div>
             <p role="status" aria-live="polite" className="mt-2 text-sm text-slate-700">
               {guardado.estado === 'ok' && guardado.em ? `Rascunho guardado neste navegador às ${hora(guardado.em)}.` : guardado.estado === 'erro' ? '' : 'Na janela de impressão, escolha Salvar como PDF.'}
             </p>
@@ -249,33 +327,7 @@ export function EditorDocumento({ modelo }: { modelo: ModeloDocumento }) {
 
         <aside aria-label="Prévia do documento" tabIndex={0} className={`${previa ? 'block' : 'hidden'} min-w-0 lg:block lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-if-verde-700 print:block print:max-h-none print:overflow-visible`}>
           <h2 className="mb-2 text-sm font-semibold text-slate-700 print:hidden">Prévia do documento</h2>
-          <article aria-label="Prévia do documento" className="rounded-lg border border-slate-300 bg-white p-6 text-sm text-slate-900 print:border-0 print:p-0">
-            <header className="text-center">
-              <p className="font-bold uppercase">Instituto Federal de Educação, Ciência e Tecnologia do Ceará</p>
-              <p>Campus {v.campus || '________________'} · {v.curso || '________________'}</p>
-              <p className="mt-3 text-base font-bold uppercase">{modelo.anexo} — {modelo.titulo}</p>
-            </header>
-            {modelo.secoes.map((s, n) =>
-              s.titulo === 'Identificação' ? null : (
-                <section key={s.titulo} className={`mt-4 break-inside-avoid-page rounded ${n === passo ? 'bg-if-verde-50/60 ring-2 ring-if-verde-700/30 print:bg-transparent print:ring-0' : ''}`}>
-                  <h3 className="border-b border-slate-400 font-bold">{s.titulo}</h3>
-                  <dl className="mt-1 space-y-2">
-                    {s.campos.map((c) => (
-                      <div key={c.id}>
-                        <dt className="font-semibold">{c.rotulo}:</dt>
-                        <dd className={`whitespace-pre-wrap ${c.tipo === 'area' ? 'min-h-16' : 'min-h-5'} border-b border-dotted border-slate-400`}>{valorDe(c)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
-              ),
-            )}
-            <div className="mt-10 grid grid-cols-2 gap-x-8 gap-y-10 break-inside-avoid">
-              {modelo.assinaturas.map((a) => (
-                <p key={a} className="border-t border-slate-900 pt-1 text-center">{a}</p>
-              ))}
-            </div>
-          </article>
+          <PreviaDocumento modelo={modelo} valores={v} destaque={passo} />
         </aside>
       </div>
     </div>

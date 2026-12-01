@@ -23,6 +23,9 @@ test('Inclusão (PEI-AC): painel com abas, fluxograma navegável e modelo preenc
   await page.getByRole('tab', { name: 'Prazos' }).click();
   await expect(page.locator('section[aria-labelledby="prazos"] tbody tr')).not.toHaveCount(0);
 
+  await page.getByLabel('Data da identificação do estudante').fill('2027-03-10');
+  await expect(page.getByRole('status').filter({ hasText: 'Entregar até' })).toContainText('09/04/2027');
+
   await page.getByRole('tab', { name: 'Documentos' }).click();
   await page.getByRole('link', { name: /Preencher Anexo VII —/ }).click();
   await expect(page).toHaveURL(/\/inclusao\/documentos\/pei-ac$/);
@@ -42,6 +45,35 @@ test('Inclusão (PEI-AC): painel com abas, fluxograma navegável e modelo preenc
   await expect(previa).toContainText('Anexo VII');
   await expect(previa.getByText('Docente', { exact: true }).last()).toBeVisible();
   expect(envios, 'nada deve ser enviado ao servidor ao preencher').toEqual([]);
+
+  // Cópia em arquivo: baixa e reabre, sem passar pelo servidor.
+  const [baixado] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Salvar cópia no computador' }).click()]);
+  const caminho = await baixado.path();
+  expect(baixado.suggestedFilename()).toBe('rascunho-pei-ac.json');
+  await page.getByRole('button', { name: 'Apagar rascunho' }).click();
+  await page.getByRole('button', { name: /Adaptações razoáveis/ }).click();
+  await expect(page.getByRole('textbox', { name: /^Objetivos específicos/ })).toHaveValue('');
+  await page.getByLabel('Arquivo de cópia do rascunho').setInputFiles(caminho!);
+  await expect(page.getByRole('textbox', { name: /^Objetivos específicos/ })).toHaveValue(/IPv4/);
+  expect(envios, 'nada deve ser enviado ao servidor').toEqual([]);
+
+  // Fluxo: segue para o próximo documento do processo e imprime em lote (um arquivo ou um por documento).
+  await expect(page.getByRole('link', { name: /^Próximo documento do processo: Anexo/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Imprimir vários documentos' }).click();
+  await expect(page).toHaveURL(/\/inclusao\/documentos\/lote$/);
+  await expect(page.getByText('campo(s) preenchido(s)').first()).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as unknown as { __n: number[] };
+    w.__n = [];
+    window.print = () => void w.__n.push(document.querySelectorAll('article').length);
+  });
+  await page.getByRole('button', { name: 'Marcar todos', exact: true }).click();
+  await page.getByRole('button', { name: /Imprimir selecionados em um arquivo/ }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __n: number[] }).__n)).toEqual([5]);
+  await page.getByRole('button', { name: /^Imprimir Anexo VII(?!I)/ }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __n: number[] }).__n)).toEqual([5, 1]);
+  await page.goBack();
+  await page.getByRole('button', { name: /Adaptações razoáveis/ }).click();
 
   // O rascunho fica só no navegador: sobrevive ao recarregamento e some ao apagar.
   await expect(page.getByText(/Rascunho guardado neste navegador/)).toBeVisible();
@@ -130,6 +162,14 @@ test('Preparar o ano: primeiro escolhe o ano (corrente em destaque, com o progre
   await expect(page.locator('progress')).toHaveCount(3);
   await expect(page.getByText('1º semestre').first()).toBeVisible();
   await expect(page.getByText('2º semestre').first()).toBeVisible();
+  // Anos em sequência e "Acrescentar ano" na barra.
+  const anos = (await page.getByRole('heading', { level: 2 }).allTextContents()).filter((t) => /^\d{4}$/.test(t)).map(Number);
+  expect(anos).toEqual([...anos].sort((a, b) => a - b));
+  await page.getByText('Acrescentar ano').click();
+  await page.getByLabel('Qual ano?').fill('2029');
+  await page.getByRole('button', { name: 'Preparar', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Preparar o ano letivo 2029' })).toBeVisible();
+  await page.goBack();
   await page.getByRole('link', { name: /^(Começar|Continuar|Revisar) \d{4}$/ }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: /^Preparar o ano letivo \d{4}$/ })).toBeVisible();
   await expect(page.getByText('Etapa 2 de 2')).toBeVisible();
@@ -147,4 +187,27 @@ test('Minha grade: o docente imprime a grade exibida (página de impressão em P
   await expect(page).toHaveURL(/\/grade\/minha\/imprimir\?ano=2026&sem=2$/);
   await expect(page.getByRole('heading', { level: 1, name: /^Grade horária de .* — 2026\.2$/ })).toBeVisible();
   await expect(page.locator('table')).toHaveCount(1);
+});
+
+test('PPI, PPE, Processos, Ausências, Comunicação e Diários: barra padrão com ajuda e glossário', async ({ page }) => {
+  await entrar(page, 'coordenacao');
+  for (const [rota, rotulo, topico] of [
+    ['/ppi', 'Ações de PPI', 'ppi'],
+    ['/ppe', 'Ações de PPE', 'ppe'],
+    ['/processos', 'Ações de processos', 'processos'],
+    ['/ausencias', 'Ações de ausências', 'ausencias'],
+    ['/comunicacao', 'Ações de comunicação', 'comunicacao'],
+    ['/diarios', 'Ações de diários', 'diarios'],
+  ] as const) {
+    await page.goto(rota);
+    const barra = page.getByRole('navigation', { name: rotulo });
+    await expect(barra, rota).toBeVisible();
+    await expect(barra.getByRole('link', { name: 'Como funciona esta tela' })).toHaveAttribute('href', `/ajuda/${topico}`);
+    await expect(barra.getByRole('link', { name: 'Glossário' })).toHaveAttribute('href', '/ajuda/glossario');
+    await expect(page.getByRole('link', { name: 'Como funciona esta tela' })).toHaveCount(1);
+  }
+  await page.goto('/ppi');
+  await expect(page.getByRole('navigation', { name: 'Ações de PPI' }).getByRole('link', { name: 'Nova solicitação' })).toBeVisible();
+  await page.goto('/ausencias');
+  await expect(page.getByRole('navigation', { name: 'Ações de ausências' }).getByRole('link', { name: 'Registrar ausência' })).toBeVisible();
 });

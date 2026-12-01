@@ -316,7 +316,7 @@ async function main() {
     },
   });
   for (const [i, conteudo] of ['Revisão dos conceitos', 'Prática guiada no laboratório', 'Avaliação prática'].entries()) {
-    await prisma.peiEncontro.create({ data: { peiId: pei.id, data: data(diaUtil(somarDias(hoje, 7 * (i + 1)))), conteudo, metodologiaAvaliacao: i === 2 ? 'Avaliação prática' : 'Aula expositiva e exercícios' } });
+    await prisma.peiEncontro.create({ data: { peiId: pei.id, data: data(diaUtil(somarDias(hoje, 7 * (i - 1)))), conteudo, metodologiaAvaliacao: i === 2 ? 'Avaliação prática' : 'Aula expositiva e exercícios' } });
   }
 
   // 9. PPI: uma solicitação perto da meta

@@ -19,6 +19,16 @@
 
 **ATUALIZAÇÃO (30/11, noite): E2E dessa leva rodada em banco novo na imagem Docker reconstruída: grade-docentes, inclusao-fichas, acessibilidade (6), cca, ppi-ppe, grade-editor e menus, todos verdes (22). Commitado em dois; push ainda pendente de confirmação. Falta só a conferência visual no navegador (item 5).**
 
+**ATUALIZAÇÃO 3 (01/12/2026, madrugada) — LER PRIMEIRO:** commits locais NÃO enviados (pedir antes do push; PR #15 está em `ee8e0c1`). Entregue desde a atualização 2: **turno da noite** (blocos A 18:30–19:19, B 19:20–20:10, C 20:20–21:09, D 21:10–22:00; `Turno.NOITE`; migração `20261201090000_turno_noite_turma_noturna`, que também **descarta a tabela `NoiteDocente`**), **turma noturna** (`Turma.noturna`, sem ano do curso, só blocos da noite), **disciplinas avulsas** (sem núcleo e sem ano do curso, para lotar docentes), **noites do docente deduzidas da grade das turmas noturnas** (campo manual removido da Disponibilidade), botão **"Conferir todas as turmas"** no editor (`src/lib/grade/conferencia.ts`, caixa flutuante, link para a turma), **datas** (encontro do PEI só marcado quando a data chegou; prorrogação depois do último encontro; período de preferência não termina antes de hoje), **PEI-AC** (próximo documento do processo, impressão em lote com botão por documento e "Imprimir selecionados em um arquivo", calculadora de data-limite, cópia do rascunho em arquivo, rascunho gravado também ao sair da página), **Preparar o ano** (anos em sequência; "Acrescentar ano" na barra), **barra padrão** (Como funciona esta tela + Glossário) em Calendário, Grade, Preparar o ano, Inclusão, PPI, PPE, Processos, Ausências, Comunicação e Diários, e a varredura geral de 71 telas (desktop e celular: sem rolagem horizontal, 1 título, ajuda 1x; corrigidos controles pequenos, id repetido e os links .csv de Turmas e Usuários, que estavam com `&` no lugar de `?`). E2E completa: 80 verdes na imagem anterior; o que falhou foi corrigido e revalidado (inclusão), e os links .csv foram corrigidos (exportação ainda a revalidar após o próximo build).
+
+**Perguntas abertas ao usuário (declarações coletivas na PPI)** — a ideia faz sentido (uma atividade que a turma toda fez, cadastrada uma vez, entra no cômputo das 40 h de todos), mas preciso destas definições antes de mexer no cálculo:
+1. **Quem cadastra e quem aprova?** Coordenação do curso e docentes cadastram; a aprovação é só da Coordenação?
+2. **Categoria e horas:** a declaração usa uma categoria do Manual (com limite por categoria) e quantas horas vale por estudante?
+3. **Quem recebe:** todos os estudantes com solicitação de PPI na turma na data? E quem entra depois? Precisa poder **excluir estudantes** que não participaram?
+4. **Comprovação:** basta a declaração (texto, data, responsável) ou deve anexar documento? (LGPD: eu evitaria guardar arquivo com dados de estudantes.)
+5. **Edição e remoção:** uma declaração alterada ou removida recalcula todos? Fica na auditoria?
+6. **Visibilidade:** o estudante/CCA vê a atividade coletiva nas fichas de PPI (sugestão: sim, com a marca "coletiva")?
+
 **ATUALIZAÇÃO 2 (30/11, noite) — pedidos do usuário atendidos, commitados localmente e NÃO enviados (pedir antes do push):** (a) painel dos docentes recolhido por padrão; (b) botão direito no cartão abre o horário do docente numa caixa flutuante (portal no `<body>`, arrastável, Esc fecha) e "Espiar outra turma"; (c) janelas agora atravessam manhã→tarde (G43); (d) linhas alternadas na grade; (e) "Preparar o ano" virou assistente, com grade do 1º e do 2º semestre separadas (G45); (f) PEI-AC: abas, fluxograma navegável, editor por seções com prévia ao lado e rascunho no navegador (G46); (g) "Minha grade" imprime em PDF (`/grade/minha/imprimir`); (h) Calendário, Grade, Preparar o ano e Inclusão com "Como funciona esta tela" e "Glossário" na barra. Validação: tsc, 613 testes e E2E (grade-docentes, inclusao-fichas com 6, grade-editor, menus, cca, ppi-ppe e acessibilidade) verdes na imagem reconstruída. Armadilhas: o `build.sh` falha se o Docker Hub não responder (repetir); `position: fixed` dentro de ancestral com `transform` vira relativo (use portal); em E2E, esperar `networkidle` antes de desmarcar checkbox em form com `defaultChecked` (hidratação). Falta olhar no navegador real: janelas com dados reais, caixa flutuante em tela pequena, impressão em PDF da "Minha grade" e do documento do PEI-AC.
 
 **Fazer ao retomar (nesta ordem; itens 1 a 4 já cumpridos):**
@@ -173,12 +183,12 @@ alimentação e grade. Segue como ideia: avisar quando um período especial pass
 **Para fazer (nesta ordem sugerida):**
 - [ ] **Testar o estado atual** (o usuário vai testar em 27/11/2026 ou depois): Docker de teste ou `./scripts/dev.sh dev`
       com `db:demo`. Anotar o retorno e passar para a próxima sessão. Roteiro: `docs/TESTE_MANUAL.md`.
-- [ ] **Agendar a retenção de dados na produção** (prazos **aceitos em 27/11/2026**, ver
+- [ ] **Agendar a retenção de dados na produção** (prazos **aceitos em 27/11/2026 e validados pelo usuário em 30/11/2026**, ver
       `docs/estudos/REVISAO_SEGURANCA_LGPD.md`): cron mensal de `scripts/aplicar-retencao.sh --confirmo` (linha pronta em
-      `docs/IMPLANTACAO.md`; teste antes sem `--confirmo`). Falta só a validação formal com a Direção e o encarregado de dados.
-- [ ] **Cadastrar em Comunicação** o e-mail da **nutricionista** e dos **líderes de turma** (pessoais: ficam fora do
-      código). Já cadastrados pelo seed: CAE, CTP, CCA e Gestão (DE + Gabinete); a CGP já está no texto das mensagens.
-- [ ] **Montar o calendário 2027** no editor (`/calendario/editor?ano=2027`, "Criar 2027 a partir de 2026") e conferir
+      `docs/IMPLANTACAO.md`; teste antes sem `--confirmo`). Prazos validados; falta só agendar o cron na VM de produção.
+- [x] **E-mails da nutricionista e dos líderes de turma:** só serão cadastrados na produção (decisão de 30/11/2026); a demonstração usa e-mails de exemplo (`nutricao@` e `lideres.redes@`, em `prisma/demo.ts`). Pessoais: ficam fora do
+      código. Já cadastrados pelo seed: CAE, CTP, CCA e Gestão (DE + Gabinete); a CGP já está no texto das mensagens.
+- [x] **Calendário 2027 montado no editor (30/11/2026, pelo usuário).** Antes: montar o calendário 2027 no editor (`/calendario/editor?ano=2027`, "Criar 2027 a partir de 2026") e conferir
       etapas, semestres e recessos com o calendário oficial do campus.
 - [ ] **Testar o anexo da reposição** com um PDF, um JPG e um PNG de verdade (`/reposicoes`).
 - [ ] **Marcar "Também leciona"** em Usuários para quem acumula cargo e docência (Direção, CTP, AE), se houver.

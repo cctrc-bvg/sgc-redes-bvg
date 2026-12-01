@@ -13,7 +13,7 @@ export default async function PaginaInclusao() {
     return { rotulo: e.rotulo, quem: e.quem, detalhe: e.detalhe, artigos: e.artigos, desvio: e.desvio, modelo: m ? { slug: m.slug, anexo: m.anexo, titulo: m.titulo } : undefined };
   });
   const modelos = MODELOS.map((m) => ({ slug: m.slug, anexo: m.anexo, titulo: m.titulo, artigos: m.artigos, resumo: m.resumo, quemPreenche: m.quemPreenche, quando: m.quando }));
-  const prazos = PRAZOS_PROCESSO.map((p) => ({ descricao: p.descricao, quem: p.quem, prazo: textoPrazo(p), artigo: p.artigo }));
+  const prazos = PRAZOS_PROCESSO.map((p) => ({ descricao: p.descricao, quem: p.quem, prazo: textoPrazo(p), artigo: p.artigo, conta: p.valor !== undefined && p.sentido ? { sentido: p.sentido, valor: p.valor, unidade: p.unidade } : undefined }));
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Inclusão: PEI-AC</h1>

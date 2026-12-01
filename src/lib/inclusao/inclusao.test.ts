@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ETAPAS_PROCESSO, PRAZOS_PROCESSO, textoPrazo } from './fluxo';
+import { ETAPAS_PROCESSO, PRAZOS_PROCESSO, dataLimite, textoPrazo } from './fluxo';
 import { MODELOS, modeloPorSlug } from './documentos';
 
 describe('modelos de documentos do PEI-AC', () => {
@@ -32,5 +32,22 @@ describe('processo e prazos', () => {
     expect(textoPrazo({ descricao: '', quem: '', unidade: 'por etapa', artigo: '' })).toBe('a cada etapa');
     expect(textoPrazo({ descricao: '', quem: '', unidade: 'bimestral', artigo: '' })).toBe('bimestral');
     expect(PRAZOS_PROCESSO.every((p) => p.artigo.startsWith('Art'))).toBe(true);
+  });
+});
+
+describe('data-limite dos prazos', () => {
+  const por = (art: string) => PRAZOS_PROCESSO.find((p) => p.artigo === art)!;
+  it('dias corridos depois da referência', () => {
+    expect(dataLimite('2027-02-01', por('Art. 38'))).toBe('2027-03-03');
+  });
+  it('dias úteis antes da data (só segunda a sexta)', () => {
+    // 5 dias úteis antes de quarta 2027-03-10 → quarta 2027-03-03
+    expect(dataLimite('2027-03-10', por('Art. 43, § 1º'))).toBe('2027-03-03');
+    // 15 dias úteis antes de segunda 2027-03-15 → segunda 2027-02-22
+    expect(dataLimite('2027-03-15', por('Art. 47, § 1º'))).toBe('2027-02-22');
+  });
+  it('sem prazo numérico ou data inválida, não calcula', () => {
+    expect(dataLimite('2027-03-10', PRAZOS_PROCESSO.find((p) => p.unidade === 'por etapa')!)).toBeNull();
+    expect(dataLimite('amanhã', por('Art. 38'))).toBeNull();
   });
 });
