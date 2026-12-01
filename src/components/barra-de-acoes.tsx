@@ -64,6 +64,21 @@ function Grupo({ titulo, acoes, antes }: GrupoDaBarra) {
 export function BarraDeAcoes({ rotulo, grupos, ajuda }: { rotulo: string; grupos: GrupoDaBarra[]; ajuda?: string }) {
   const visiveis = grupos.filter((g) => g.acoes.length > 0 || g.antes);
   const classeAjuda = `${classeAcaoBase} border border-if-verde-700 bg-if-verde-50 text-if-verde-800 hover:bg-if-verde-100`;
+  // Tela sem ações próprias (só ajuda): os mesmos dois botões, sem a caixa vazia ao lado.
+  if (visiveis.length === 0 && ajuda) {
+    return (
+      <nav aria-label={rotulo} className="mt-4 flex flex-wrap items-center justify-end gap-1 print:hidden">
+        <Link href={`/ajuda/${ajuda}`} className={classeAjuda}>
+          <CircleHelp aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
+          Como funciona esta tela
+        </Link>
+        <Link href="/ajuda/glossario" className={classeAjuda}>
+          <BookText aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
+          Glossário
+        </Link>
+      </nav>
+    );
+  }
   return (
     <nav aria-label={rotulo} className="mt-4 rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm print:hidden">
       <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">

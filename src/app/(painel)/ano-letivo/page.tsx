@@ -59,7 +59,7 @@ export default async function PaginaAnoLetivo({ searchParams }: { searchParams: 
     // Anos em ordem sequencial; o corrente fica em destaque.
     const resumos = await resumoDosAnos([atual - 1, atual, atual + 1]);
     return (
-      <div className="max-w-4xl">
+      <div>
         <p className="text-sm font-semibold text-slate-600">Etapa 1 de 2</p>
         <h1 className="text-2xl font-bold text-slate-900">Preparar o ano letivo</h1>
         <p className="mt-1 text-slate-700">Escolha o ano que você quer preparar. O progresso é calculado agora, a partir do que já está cadastrado.</p>
@@ -100,7 +100,7 @@ export default async function PaginaAnoLetivo({ searchParams }: { searchParams: 
   const restantes = passos.filter((p) => p !== proximo);
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <p className="text-sm font-semibold text-slate-600">
         Etapa 2 de 2 ·{' '}
         <Link href="/ano-letivo?escolher=1" className="text-if-verde-700 underline underline-offset-2">
