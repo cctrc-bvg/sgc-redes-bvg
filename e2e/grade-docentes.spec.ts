@@ -101,3 +101,12 @@ test('editor da grade: botão direito no cartão abre o horário do docente numa
   await espia.getByRole('button', { name: /^Fechar/ }).click();
   await expect(espia).toHaveCount(0);
 });
+
+test('página da Grade: a Coordenação vê o resumo da conferência das grades salvas', async ({ page }) => {
+  test.setTimeout(90_000);
+  await entrar(page, 'coordenacao');
+  await page.goto('/grade');
+  const resumo = page.getByRole('region', { name: /^Conferência das grades salvas/ });
+  await expect(resumo).toBeVisible();
+  await expect(resumo).toContainText(/ponto\(s\) para olhar|nada a corrigir/);
+});

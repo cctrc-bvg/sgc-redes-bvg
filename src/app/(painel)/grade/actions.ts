@@ -6,8 +6,8 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { registrarAuditoria } from '@/lib/auditoria';
 import { exigirPermissao } from '@/lib/auth/dal';
-import { conferirSemestre, type ResultadoConferencia } from '@/lib/grade/conferencia';
-import { blocosDaTurma, blocosOrdenados, disponibilidadesDoSemestre, ocupacaoDeOutrasTurmas, ofertasDoSemestre } from '@/lib/grade/consultas';
+import type { ResultadoConferencia } from '@/lib/grade/conferencia';
+import { blocosDaTurma, conferirGradesSalvas, disponibilidadesDoSemestre, blocosOrdenados, ocupacaoDeOutrasTurmas, ofertasDoSemestre } from '@/lib/grade/consultas';
 import { garantirRevisaoInicial, registrarRevisaoSeMudou } from '@/lib/calendario/revisoes';
 import { conferirCarga } from '@/lib/grade/arrastar';
 import { DIAS_SEMANA, PREFIXO_CELULA, aulasSemanaisPrevistas, SabadoLetivoSchema, chaveCelula, lerSemestreLetivo, planejarGrade, type PlanoGrade } from '@/lib/grade/regras';
@@ -284,18 +284,6 @@ export interface RespostaConferencia {
 export async function conferirGradesDoSemestre(anoLetivo: number, semestreLetivo: number): Promise<RespostaConferencia> {
   await exigirPermissao('grade:editar');
   if (!lerAnoLetivo(String(anoLetivo)) || ![1, 2].includes(semestreLetivo)) return { ok: false, erro: 'Período inválido.' };
-  const [turmas, blocos, celulas, disponibilidades] = await Promise.all([
-    prisma.turma.findMany({ where: { ativa: true }, orderBy: { nome: 'asc' }, select: { id: true, nome: true, noturna: true } }),
-    blocosOrdenados(),
-    prisma.gradeHorario.findMany({
-      where: { anoLetivo, semestreLetivo, ofertaId: { not: null }, turma: { ativa: true } },
-      select: { turmaId: true, diaSemana: true, blocoId: true, oferta: { select: { professorId: true, professor: { select: { nome: true } }, disciplina: { select: { nome: true } } } } },
-    }),
-    disponibilidadesDoSemestre(anoLetivo, semestreLetivo),
-  ]);
-  const aulas = celulas.flatMap((c) =>
-    c.oferta ? [{ turmaId: c.turmaId, dia: c.diaSemana, blocoId: c.blocoId, professorId: c.oferta.professorId, professorNome: c.oferta.professor.nome, disciplina: c.oferta.disciplina.nome }] : [],
-  );
-  const resultado = conferirSemestre({ turmas, blocos, aulas, disponibilidades });
+  const resultado = await conferirGradesSalvas(anoLetivo, semestreLetivo);
   return { ok: true, resultado, em: new Date().toISOString() };
 }

@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/lib/db';
 import { SEM_RESTRICAO, type DisponibilidadeDocente } from '@/lib/grade/disponibilidade';
 import { chaveCelula } from '@/lib/grade/regras';
+import { conferirSemestre, type ResultadoConferencia } from '@/lib/grade/conferencia';
 
 /** Blocos na ordem do dia: manhã A–D, tarde A–D. */
 export function blocosOrdenados() {
@@ -93,4 +94,22 @@ export async function ocupacaoDeOutrasTurmas(turmaId: string, anoLetivo: number,
     select: { diaSemana: true, blocoId: true, turma: { select: { nome: true } }, oferta: { select: { professorId: true } } },
   });
   return new Map(outras.map((c) => [`${c.oferta!.professorId}|${chaveCelula(c.diaSemana, c.blocoId)}`, c.turma.nome]));
+}
+
+
+/** Confere as grades SALVAS de todas as turmas ativas do semestre (choques, disponibilidade, recomendações, qualidade). */
+export async function conferirGradesSalvas(anoLetivo: number, semestreLetivo: number): Promise<ResultadoConferencia> {
+  const [turmas, blocos, celulas, disponibilidades] = await Promise.all([
+    prisma.turma.findMany({ where: { ativa: true }, orderBy: { nome: 'asc' }, select: { id: true, nome: true, noturna: true } }),
+    blocosOrdenados(),
+    prisma.gradeHorario.findMany({
+      where: { anoLetivo, semestreLetivo, ofertaId: { not: null }, turma: { ativa: true } },
+      select: { turmaId: true, diaSemana: true, blocoId: true, oferta: { select: { professorId: true, professor: { select: { nome: true } }, disciplina: { select: { nome: true } } } } },
+    }),
+    disponibilidadesDoSemestre(anoLetivo, semestreLetivo),
+  ]);
+  const aulas = celulas.flatMap((c) =>
+    c.oferta ? [{ turmaId: c.turmaId, dia: c.diaSemana, blocoId: c.blocoId, professorId: c.oferta.professorId, professorNome: c.oferta.professor.nome, disciplina: c.oferta.disciplina.nome }] : [],
+  );
+  return conferirSemestre({ turmas, blocos, aulas, disponibilidades });
 }
