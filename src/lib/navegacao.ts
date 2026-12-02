@@ -48,10 +48,12 @@ export interface Funcao {
  * Cada função leva o mesmo ícone nos dois lugares, para o usuário associar o desenho à tarefa.
  */
 export const FUNCOES: readonly Funcao[] = [
+  { id: 'ano-letivo', href: '/ano-letivo', rotulo: 'Preparar o ano', descricao: 'Passo a passo para deixar o ano letivo pronto: calendário, etapas, ofertas e grade.', icone: 'ok', grupo: 'Operação', requer: ['calendario:gerenciar'] },
   { id: 'calendario', href: '/calendario', rotulo: 'Calendário', descricao: 'Dias letivos, feriados, sábados letivos e eventos.', icone: 'calendario', grupo: 'Operação', requer: ['calendario:ver'] },
   { id: 'minha-grade', href: '/grade/minha', rotulo: 'Minha grade', descricao: 'Suas aulas da semana, mudanças e convites de substituição.', icone: 'minha-grade', grupo: 'Operação', requer: ['substituicao:responder'] },
   { id: 'informar-ausencia', href: '/ausencias/informar', rotulo: 'Informar ausência', descricao: 'Avise a Coordenação de uma ausência sua (um dia ou um período).', icone: 'ausencias', grupo: 'Operação', requer: ['ausencias:informar'], ocultarCom: 'ausencias:registrar' },
   { id: 'grade', href: '/grade', rotulo: 'Grade', descricao: 'Horários das turmas, janelas livres e sábados letivos.', icone: 'grade', grupo: 'Operação', requer: ['grade:ver'] },
+  { id: 'disponibilidade', href: '/grade/disponibilidade', rotulo: 'Disponibilidade', descricao: 'Dias no campus e horários indisponíveis dos professores, e as preferências que eles informam.', icone: 'relogio', grupo: 'Operação', requer: ['grade:editar'] },
   { id: 'ausencias', href: '/ausencias', rotulo: 'Ausências', descricao: 'Registrar faltas de docentes e decidir a ocupação dos horários.', icone: 'ausencias', grupo: 'Operação', requer: ['ausencias:registrar'] },
   { id: 'alimentacao', href: '/alimentacao', rotulo: 'Alimentação', descricao: 'Previsão de refeições e avisos à Assistência Estudantil.', icone: 'alimentacao', grupo: 'Operação', requer: ['alimentacao:ver'] },
   { id: 'comunicacao', href: '/comunicacao', rotulo: 'Comunicação', descricao: 'Mensagens prontas por e-mail ou WhatsApp e textos-padrão.', icone: 'comunicacao', grupo: 'Operação', requer: ['comunicacao:enviar'] },

@@ -1,8 +1,41 @@
 # Próximos Passos — Retomada do Desenvolvimento
 
-> Atualizado em **27/11/2026**, com os PR #1 a #12 mesclados e nenhum aberto. **Todo o backlog de código está feito; o que resta depende do usuário ou da TI (seção 3).** Leia este arquivo inteiro antes de continuar: estado do projeto, o que depende do usuário, o backlog, as decisões e as armadilhas já encontradas.
+> Atualizado em **29/11/2026** (a **seção 0** traz o estado e os próximos passos mais recentes; as seções 1 a 8 refletem o estado de 27/11, com os PR #1 a #12 mesclados). **Todo o backlog de código está feito; o que resta depende do usuário ou da TI (seção 3).** Leia este arquivo inteiro antes de continuar: estado do projeto, o que depende do usuário, o backlog, as decisões e as armadilhas já encontradas.
 > **Roadmap até o semestre 2027.1 (início em 11/01/2027): [ROADMAP_2027_1.md](ROADMAP_2027_1.md).**
 > Teste manual em Docker local, com roteiro: [TESTE_MANUAL.md](TESTE_MANUAL.md).
+
+---
+
+## 0. Retomada da sessão de 29/11/2026 (grade, disponibilidade, comunicação e calendário) — LER ANTES DO RESTO
+
+**Onde parou.** Branch `calendario-feriados-etapas`, tudo commitado e enviado. **PR #14 aberto em 30/11/2026** (https://github.com/cctrc-bvg/sgc-redes-bvg/pull/14; inclui o commit do #13). Durante a revisão, só commits novos (sem reescrever histórico) e pedir confirmação antes de cada push. **GitHub Actions sem cota até 02/12/2026:** nada do que foi enviado passou por CI; a validação foi local (tsc, 590 testes, build do Docker, conferência com Playwright no Docker de teste).
+
+**Entregue nesta sessão** (detalhes em `docs/FSD.md` v0.3: RF01-A a RF01-D e G34 a G42; fluxo em `docs/FLUXOS.md` seção 3):
+- **Grade — editor** (`/grade/turma/[id]/editar`): arrastar e soltar; carga exata por disciplina (nem mais, nem menos; cartão sai da lista ao completar); rascunho automático (`RascunhoGrade`); versões a cada "Salvar grade" (`VersaoGrade`); desfazer/refazer (Ctrl+Z/Y global); destaques de conflito, fora da preferência, janelas, dias sem aula e dias de uma aula só; grade central com coluna lateral; combobox só nos horários vagos.
+- **Distribuição automática** (`src/lib/grade/distribuicao.ts`, `custoDaGrade`): aulas de segunda a sexta, sem janelas, sem dia de uma aula só; trazer grade de outro período.
+- **Disponibilidade** (`/grade/disponibilidade`, entrada própria no menu Operação): dias no campus (3 a 5), indisponibilidades, cópia de semestres anteriores, **acatar ou não acatar a preferência** do docente.
+- **Preferência de dias**: docente informa em `/grade/preferencias` só com período aberto pela Coordenação (`/grade/preferencias/periodos`; todos ou alguns; ordinário ou extraordinário). É só referência.
+- **Ofertas**: lista lateral de docentes arrastáveis com a carga semanal (`src/lib/ofertas/carga.ts`).
+- **Comunicação** virou painel (`/comunicacao`, `/nova`, `/historico`, `/contatos`); **Calendário**: barra de ações compacta e **impressão por recorte** (mês, intervalo, semestre, etapa); **Grade horária** com a mesma barra (`src/components/barra-de-acoes.tsx`); **Minha grade** com grade em destaque e menu de ações abaixo de Minha semana.
+- Dia do professor em 15/10 (data nacional). Estudo de usabilidade e progresso: `docs/estudos/USABILIDADE_E_PROGRESSO.md` (NR01–NR12; NR02–NR05 e NR10 feitos).
+- Migrações novas: `20261129190000_disponibilidade_docente`, `20261129200000_preferencia_alocacao`, `20261129210000_rascunho_e_versao_da_grade`, `20261129220000_decisao_da_preferencia` (todas aditivas; o Docker de teste já as aplica no `migrate deploy`).
+
+**Feito depois (sessão de 29/11 a 30/11):** E2E locais `.handoff/e2e/e2e_ausencias.py` e `e2e_calendario.py` atualizados para `/comunicacao/nova`, `/historico` e `/contatos` (não executados: pedem o servidor da 3123); capturas do manual refeitas e novas (`grade-editor`, `grade-disponibilidade`, `comunicacao-painel`); manual regenerado; impressão do calendário por recorte sem quebra de página forçada (março: 3 para 2 páginas); busca, "Preparar o ano", prévia de cópia das ofertas e impressão conferidos no navegador.
+**E2E completa (Playwright, 63 roteiros, banco novo no Docker de teste): tudo verde** depois de corrigir: (1) acessibilidade real: `resumo-dias-letivos.tsx` com região rolável sem teclado (agora `tabIndex=0`, `role="region"`); (2) bug real: `cancelarAusenciaInformada` não revalidava `/grade/minha` (segunda exclusão seguida mostrava lista velha); (3) roteiros desatualizados (Comunicação em `/comunicacao/nova` e `/historico`, rótulos de exportação "Planilha .xlsx"/".csv", contadores do editor, uma ausência informada por aula). tsc e 590 testes passam.
+
+**Próximos passos (em ordem):**
+1. **Code review** (`/code-review high`) do PR #14: fica para depois, a pedido do usuário. Depois de 02/12, conferir o CI do PR.
+2. Os `.py` de `.handoff/e2e/` passam (ausências 126 OK, calendário 65 OK). Para rodá-los sem `npm run build` local (falha sem rede para o Google Fonts): `docker cp sgc_redes_app:/app .next/standalone`, trocar `node_modules/.prisma/client` pelo do host (a imagem é Alpine/musl) e usar `e2e_ambiente.sh`. O `prisma migrate reset` exige consentimento explícito (trava do Prisma); banco do Docker de teste: credenciais no `.env`, porta 5433.
+3. Feito em 30/11: `e2e/grade-editor.spec.ts` (carga exata, desfazer, rascunho, sem versão repetida) e `e2e/preferencia-dias.spec.ts` (abrir período, informar, acatar; usa 2027.1, então rode em banco novo). Falta cobrir o arrastar com mouse (primeira soltura simulada falha) e a distribuição automática pela tela.
+4. Restam: NR06–NR09 e NR11 (depois do piloto), NR12 (teste de uso com Coordenação, um docente e a AE, depende do usuário).
+
+**Decisões assumidas, ainda a confirmar com o usuário:** só a Coordenação edita a disponibilidade (docente edita apenas a preferência); um "motivo" único por professor vale para todos os horários indisponíveis marcados; carga semanal = CH ÷ 20 (técnica) ou ÷ 40 (anual); salvar a grade exige a carga exata (grades antigas ou importadas que não batem só salvam depois de ajustadas; a cópia das anuais e a importação por planilha não conferem a carga).
+
+**Limitações conhecidas:** arrastar com mouse só em computador (no toque vale a caixa de escolha dos horários vagos); sem teste automatizado de tela do arrastar (só a lógica unitária e a conferência com Playwright, em que a 1ª soltura simulada falha); `npm run lint` não roda (migração do ESLint pendente, estava assim antes).
+
+**Armadilhas desta máquina:** build do Docker de teste (~10 min, CPU baixa prioridade): use `~/.cache/sgc-tmp/build.sh` (reconstrói e espera `/api/saude`); **nunca use `pkill -f` com texto que apareça no próprio comando** (matou o comando 3 vezes); `tsc` não pega erro de "use server" (constante exportada de arquivo de ação): só o `next build` pega; um processo pesado por vez.
+
+**Regra de trabalho do usuário:** ao passar de metade da janela de contexto, preparar a sessão para `/clear` (atualizar esta seção e a memória de retomada, listar o que está sem commit e o próximo passo) e avisar o usuário.
 
 ---
 

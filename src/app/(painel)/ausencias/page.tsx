@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LinkExportar } from '@/components/barra-impressao';
 import { Alerta } from '@/components/campo';
+import { BuscaLista } from '@/components/busca-lista';
+import { combinaComBusca, lerBusca } from '@/lib/lista';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { dataDoBanco, dataParaBanco, formatarData, hojeEmFortaleza, somarDias } from '@/lib/ausencias/regras';
@@ -14,9 +16,11 @@ const AVISOS: Record<string, string> = {
   cancelada: 'Registro de ausência cancelado. Os avisos de refeição ligados a ele foram cancelados.',
 };
 
-export default async function PaginaAusencias({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
+export default async function PaginaAusencias({ searchParams }: { searchParams: Promise<{ aviso?: string; q?: string }> }) {
   await exigirPermissao('ausencias:registrar');
-  const { aviso } = await searchParams;
+  const sp = await searchParams;
+  const aviso = sp.aviso;
+  const q = lerBusca(sp.q);
   const hoje = hojeEmFortaleza();
   const ausencias = await prisma.ausenciaDocente.findMany({
     where: { dataAula: { gte: dataParaBanco(somarDias(hoje, -30)) } },
@@ -32,9 +36,10 @@ export default async function PaginaAusencias({ searchParams }: { searchParams: 
       oferta: { select: { disciplina: { select: { nome: true } } } },
     },
   });
-  const proximas = ausencias.filter((a) => dataDoBanco(a.dataAula) >= hoje);
-  const anteriores = ausencias.filter((a) => dataDoBanco(a.dataAula) < hoje).reverse();
-  const pendentes = proximas.filter((a) => a.status === 'PENDENTE_DECISAO').length;
+  const achadas = ausencias.filter((a) => combinaComBusca(q, a.professorAusente.nome, a.turma.nome, a.oferta.disciplina.nome));
+  const proximas = achadas.filter((a) => dataDoBanco(a.dataAula) >= hoje);
+  const anteriores = achadas.filter((a) => dataDoBanco(a.dataAula) < hoje).reverse();
+  const pendentes = ausencias.filter((a) => dataDoBanco(a.dataAula) >= hoje).filter((a) => a.status === 'PENDENTE_DECISAO').length;
 
   const tabela = (lista: typeof ausencias, titulo: string) => (
     <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -98,6 +103,9 @@ export default async function PaginaAusencias({ searchParams }: { searchParams: 
           <Alerta tipo="sucesso">{AVISOS[aviso]}</Alerta>
         </div>
       )}
+
+      <BuscaLista base="/ausencias" q={q} rotulo="Buscar por docente, turma ou disciplina" />
+      {q && <p className="mt-2 text-sm text-slate-700" role="status">{achadas.length === 0 ? 'Nenhuma ausência encontrada.' : `${achadas.length} encontrada(s).`}</p>}
 
       <section aria-labelledby="proximas" className="mt-6">
         <h2 id="proximas" className="text-lg font-semibold text-slate-900">

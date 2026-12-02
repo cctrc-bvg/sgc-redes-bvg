@@ -1,5 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/db';
+import { SEM_RESTRICAO, type DisponibilidadeDocente } from '@/lib/grade/disponibilidade';
+import { chaveCelula } from '@/lib/grade/regras';
 
 /** Blocos na ordem do dia: manhã A–D, tarde A–D. */
 export function blocosOrdenados() {
@@ -14,6 +16,7 @@ export function ofertasDoSemestre(turmaId: string, anoLetivo: number, semestreLe
     select: {
       id: true,
       semestreLetivo: true,
+      disciplinaId: true,
       professorId: true,
       professor: { select: { nome: true } },
       disciplina: { select: { nome: true, codigo: true, cargaHoraria: true } },
@@ -53,4 +56,32 @@ export function sabadosDoSemestre(anoLetivo: number, semestreLetivo: number) {
   const inicio = new Date(Date.UTC(anoLetivo, semestreLetivo === 1 ? 0 : 6, 1));
   const fim = new Date(Date.UTC(semestreLetivo === 1 ? anoLetivo : anoLetivo + 1, semestreLetivo === 1 ? 6 : 0, 1));
   return prisma.sabadoLetivo.findMany({ where: { data: { gte: inicio, lt: fim } }, orderBy: { data: 'asc' } });
+}
+
+/** Dias no campus e indisponibilidades por docente no semestre (só quem tem algum registro; os demais valem sem restrição). */
+export async function disponibilidadesDoSemestre(anoLetivo: number, semestreLetivo: number, professorIds?: readonly string[]) {
+  const onde = { anoLetivo, semestreLetivo, ...(professorIds ? { professorId: { in: [...professorIds] } } : {}) };
+  const [dias, indisponiveis] = await Promise.all([
+    prisma.diaNoCampus.findMany({ where: onde, select: { professorId: true, diaSemana: true } }),
+    prisma.indisponibilidadeDocente.findMany({ where: onde, select: { professorId: true, diaSemana: true, blocoId: true, motivo: true } }),
+  ]);
+  const mapa = new Map<string, { diasNoCampus: Set<number>; indisponiveis: Map<string, string> }>();
+  const de = (id: string) => {
+    let d = mapa.get(id);
+    if (!d) mapa.set(id, (d = { diasNoCampus: new Set(), indisponiveis: new Map() }));
+    return d;
+  };
+  for (const d of dias) de(d.professorId).diasNoCampus.add(d.diaSemana);
+  for (const i of indisponiveis) de(i.professorId).indisponiveis.set(chaveCelula(i.diaSemana, i.blocoId), i.motivo ?? '');
+  return mapa as ReadonlyMap<string, DisponibilidadeDocente>;
+}
+
+
+/** Professor|célula → nome da turma, para as aulas das OUTRAS turmas no mesmo período. */
+export async function ocupacaoDeOutrasTurmas(turmaId: string, anoLetivo: number, semestreLetivo: number) {
+  const outras = await prisma.gradeHorario.findMany({
+    where: { anoLetivo, semestreLetivo, turmaId: { not: turmaId }, ofertaId: { not: null } },
+    select: { diaSemana: true, blocoId: true, turma: { select: { nome: true } }, oferta: { select: { professorId: true } } },
+  });
+  return new Map(outras.map((c) => [`${c.oferta!.professorId}|${chaveCelula(c.diaSemana, c.blocoId)}`, c.turma.nome]));
 }

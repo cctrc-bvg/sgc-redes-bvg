@@ -1,3 +1,4 @@
+import { AjudaDaTela } from '@/components/ajuda-da-tela';
 import Link from 'next/link';
 import { exigirUsuario } from '@/lib/auth/dal';
 import { acumulaDocencia, NOME_PERFIL } from '@/lib/auth/rbac';
@@ -10,7 +11,7 @@ const classeLink = 'inline-flex min-h-11 items-center gap-1.5 text-if-verde-700 
 // Docência acumulada ao cargo: menu em azul, com o nome "Docência" escrito (src/components/papel.tsx).
 const classeLinkDocencia = 'inline-flex min-h-11 items-center gap-1.5 text-docencia-700 underline underline-offset-2 hover:text-docencia-800';
 const classeSummary = `${classeLink} cursor-pointer list-none [&::-webkit-details-marker]:hidden`;
-const classePainelMenu = 'absolute z-20 mt-1 min-w-56 rounded-md border border-slate-200 bg-white p-2 shadow-lg';
+const classePainelMenu = 'absolute z-20 mt-1 min-w-56 max-sm:fixed max-sm:left-4 max-sm:right-4 max-sm:min-w-0 rounded-md border border-slate-200 bg-white p-2 shadow-lg';
 
 /** Item de menu com o mesmo ícone usado no painel. */
 function ItemMenu({ href, rotulo, icone, docencia = false }: { href: string; rotulo: string; icone: NomeIcone; docencia?: boolean }) {
@@ -116,6 +117,7 @@ export default async function LayoutPainel({ children }: { children: React.React
         </div>
       </header>
       <main id="conteudo" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 print:max-w-none print:p-0">
+        <AjudaDaTela />
         {children}
       </main>
     </div>

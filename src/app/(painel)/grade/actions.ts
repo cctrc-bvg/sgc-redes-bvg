@@ -6,9 +6,10 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { registrarAuditoria } from '@/lib/auditoria';
 import { exigirPermissao } from '@/lib/auth/dal';
-import { blocosOrdenados, ofertasDoSemestre } from '@/lib/grade/consultas';
+import { blocosOrdenados, disponibilidadesDoSemestre, ocupacaoDeOutrasTurmas, ofertasDoSemestre } from '@/lib/grade/consultas';
 import { garantirRevisaoInicial, registrarRevisaoSeMudou } from '@/lib/calendario/revisoes';
-import { DIAS_SEMANA, PREFIXO_CELULA, SabadoLetivoSchema, chaveCelula, lerSemestreLetivo, planejarGrade, type PlanoGrade } from '@/lib/grade/regras';
+import { conferirCarga } from '@/lib/grade/arrastar';
+import { DIAS_SEMANA, PREFIXO_CELULA, aulasSemanaisPrevistas, SabadoLetivoSchema, chaveCelula, lerSemestreLetivo, planejarGrade, type PlanoGrade } from '@/lib/grade/regras';
 import { lerAnoLetivo } from '@/lib/ofertas/regras';
 
 // turmaId, ano e semestre chegam por campos ocultos, nunca por `acao.bind(...)` (ver usuarios/actions.ts).
@@ -25,15 +26,6 @@ async function contexto(formData: FormData) {
   const semestreLetivo = lerSemestreLetivo(formData.get('semestreLetivo'));
   const turma = await prisma.turma.findUnique({ where: { id: String(formData.get('turmaId') ?? '') }, select: { id: true } });
   return anoLetivo && semestreLetivo && turma ? { anoLetivo, semestreLetivo, turmaId: turma.id } : null;
-}
-
-/** Professor|célula → nome da turma, para as aulas das OUTRAS turmas no mesmo período. */
-async function ocupacaoDeOutrasTurmas(turmaId: string, anoLetivo: number, semestreLetivo: number) {
-  const outras = await prisma.gradeHorario.findMany({
-    where: { anoLetivo, semestreLetivo, turmaId: { not: turmaId }, ofertaId: { not: null } },
-    select: { diaSemana: true, blocoId: true, turma: { select: { nome: true } }, oferta: { select: { professorId: true } } },
-  });
-  return new Map(outras.map((c) => [`${c.oferta!.professorId}|${chaveCelula(c.diaSemana, c.blocoId)}`, c.turma.nome]));
 }
 
 /** Grava o plano numa transação (upsert pela chave única da célula). */
@@ -68,6 +60,7 @@ export async function salvarGrade(_estado: EstadoGrade | undefined, formData: Fo
     }),
     ocupacaoDeOutrasTurmas(ctx.turmaId, ctx.anoLetivo, ctx.semestreLetivo),
   ]);
+  const disponibilidade = await disponibilidadesDoSemestre(ctx.anoLetivo, ctx.semestreLetivo, [...new Set(ofertas.map((o) => o.professorId))]);
 
   // Só células de blocos reais; campo ausente mantém a célula como está.
   const desejado = new Map<string, string>();
@@ -83,11 +76,29 @@ export async function salvarGrade(_estado: EstadoGrade | undefined, formData: Fo
     desejado,
     ofertas: new Map(ofertas.map((o) => [o.id, { professorId: o.professorId }])),
     ocupacao,
+    disponibilidade,
   });
   if (Object.keys(plano.erros).length > 0) {
     return { erros: plano.erros, valores, mensagem: 'Nada foi salvo. Corrija os horários indicados na grade.' };
   }
-  if (plano.gravar.length + plano.remover.length === 0) return { sucesso: true, mensagem: 'Nenhuma alteração para salvar.', valores };
+
+  // Cada disciplina precisa ficar com exatamente as aulas semanais previstas pela carga horária.
+  const resultante: Record<string, string> = Object.fromEntries(atuais.filter((c) => c.ofertaId).map((c) => [chaveCelula(c.diaSemana, c.blocoId), c.ofertaId!]));
+  for (const [chave, ofertaId] of desejado) {
+    if (ofertaId) resultante[chave] = ofertaId;
+    else delete resultante[chave];
+  }
+  const pendencias = conferirCarga(
+    resultante,
+    ofertas.map((o) => ({ id: o.id, disciplina: o.disciplina.nome, previstas: aulasSemanaisPrevistas(o.disciplina.cargaHoraria, o.semestreLetivo) })),
+  );
+  if (pendencias.length > 0) {
+    return { valores, mensagem: `Nada foi salvo: a carga horária semanal de cada disciplina precisa ser cumprida exatamente. ${pendencias.join(' ')}` };
+  }
+  if (plano.gravar.length + plano.remover.length === 0) {
+    await prisma.rascunhoGrade.deleteMany({ where: { turmaId: ctx.turmaId, anoLetivo: ctx.anoLetivo, semestreLetivo: ctx.semestreLetivo } });
+    return { sucesso: true, mensagem: 'Nenhuma alteração para salvar.', valores };
+  }
 
   try {
     await aplicarPlano(plano, ctx);
@@ -104,7 +115,29 @@ export async function salvarGrade(_estado: EstadoGrade | undefined, formData: Fo
     entidadeId: ctx.turmaId,
     detalhes: { anoLetivo: ctx.anoLetivo, semestreLetivo: ctx.semestreLetivo, gravadas: plano.gravar.length, removidas: plano.remover.length },
   });
+  // Versão (salvamento manual) e fim do rascunho: o que estava sendo editado agora é a grade oficial.
+  const ultima = await prisma.versaoGrade.findFirst({
+    where: { turmaId: ctx.turmaId, anoLetivo: ctx.anoLetivo, semestreLetivo: ctx.semestreLetivo },
+    orderBy: { numero: 'desc' },
+    select: { numero: true },
+  });
+  await prisma.$transaction([
+    prisma.versaoGrade.create({
+      data: {
+        turmaId: ctx.turmaId,
+        anoLetivo: ctx.anoLetivo,
+        semestreLetivo: ctx.semestreLetivo,
+        numero: (ultima?.numero ?? 0) + 1,
+        autorId: editor.id,
+        dados: resultante,
+        aulas: Object.keys(resultante).length,
+        resumo: `${plano.gravar.length} horário(s) preenchido(s) ou trocado(s), ${plano.remover.length} liberado(s)`,
+      },
+    }),
+    prisma.rascunhoGrade.deleteMany({ where: { turmaId: ctx.turmaId, anoLetivo: ctx.anoLetivo, semestreLetivo: ctx.semestreLetivo } }),
+  ]);
   revalidatePath('/grade');
+  revalidatePath(`/grade/turma/${ctx.turmaId}/editar`);
   return {
     sucesso: true,
     mensagem: `Grade salva: ${plano.gravar.length} horário(s) preenchido(s) ou trocado(s), ${plano.remover.length} liberado(s).`,
@@ -132,6 +165,7 @@ export async function copiarAnuaisDoPrimeiroSemestre(_estado: EstadoGrade | unde
     }),
     ocupacaoDeOutrasTurmas(ctx.turmaId, ctx.anoLetivo, 2),
   ]);
+  const disponibilidade = await disponibilidadesDoSemestre(ctx.anoLetivo, 2, [...new Set(origem.map((c) => c.oferta!.professorId))]);
   const ocupadas = new Set(destino.filter((c) => c.ofertaId).map((c) => chaveCelula(c.diaSemana, c.blocoId)));
   const aCopiar = origem.filter((c) => !ocupadas.has(chaveCelula(c.diaSemana, c.blocoId)));
   if (aCopiar.length === 0) return { sucesso: true, mensagem: 'Nada a copiar: as aulas anuais do 1º semestre já estão na grade ou as células estão ocupadas.' };
@@ -141,6 +175,7 @@ export async function copiarAnuaisDoPrimeiroSemestre(_estado: EstadoGrade | unde
     desejado: new Map(aCopiar.map((c) => [chaveCelula(c.diaSemana, c.blocoId), c.ofertaId!])),
     ofertas: new Map(aCopiar.map((c) => [c.ofertaId!, { professorId: c.oferta!.professorId }])),
     ocupacao,
+    disponibilidade,
   });
   const puladas = Object.keys(plano.erros).length;
   await aplicarPlano({ ...plano, erros: {} }, ctx);
@@ -152,6 +187,7 @@ export async function copiarAnuaisDoPrimeiroSemestre(_estado: EstadoGrade | unde
     detalhes: { anoLetivo: ctx.anoLetivo, copiadas: plano.gravar.length, puladas },
   });
   revalidatePath('/grade');
+  revalidatePath(`/grade/turma/${ctx.turmaId}/editar`);
   return {
     sucesso: true,
     mensagem: `${plano.gravar.length} aula(s) anual(is) copiada(s) do 1º semestre.${puladas ? ` ${puladas} pulada(s) por choque de horário do professor.` : ''}`,
@@ -198,4 +234,38 @@ export async function excluirSabado(formData: FormData): Promise<void> {
   if (count > 0 && antes) await registrarRevisaoSeMudou({ ano: antes.data.getUTCFullYear(), autorId: editor.id, origem: 'SABADO' });
   if (count > 0) await registrarAuditoria({ userId: editor.id, acao: 'EXCLUIU_SABADO_LETIVO', entidade: 'SabadoLetivo', entidadeId: id });
   revalidatePath('/grade');
+}
+
+export interface ResultadoRascunho {
+  ok: boolean;
+  em?: string; // ISO
+  erro?: string;
+}
+
+/** Salvamento automático do avanço na edição: guarda o rascunho (pode estar incompleto; não altera a grade oficial). */
+export async function salvarRascunhoGrade(turmaId: string, anoLetivo: number, semestreLetivo: number, valores: Record<string, string>): Promise<ResultadoRascunho> {
+  const { usuario } = await exigirPermissao('grade:editar');
+  if (!lerAnoLetivo(String(anoLetivo)) || ![1, 2].includes(semestreLetivo)) return { ok: false, erro: 'Período inválido.' };
+  const turma = await prisma.turma.findUnique({ where: { id: turmaId }, select: { id: true } });
+  if (!turma) return { ok: false, erro: 'Turma inválida.' };
+  const [blocos, ofertas] = await Promise.all([blocosOrdenados(), ofertasDoSemestre(turma.id, anoLetivo, semestreLetivo)]);
+  const chaves = new Set(DIAS_SEMANA.flatMap((d) => blocos.map((b) => chaveCelula(d, b.id))));
+  const idsOfertas = new Set(ofertas.map((o) => o.id));
+  const limpo: Record<string, string> = {};
+  for (const [chave, ofertaId] of Object.entries(valores ?? {})) if (ofertaId && chaves.has(chave) && idsOfertas.has(ofertaId)) limpo[chave] = ofertaId;
+
+  const onde = { turmaId: turma.id, anoLetivo, semestreLetivo };
+  const r = await prisma.rascunhoGrade.upsert({
+    where: { turmaId_anoLetivo_semestreLetivo: onde },
+    create: { ...onde, autorId: usuario.id, dados: limpo },
+    update: { autorId: usuario.id, dados: limpo },
+    select: { atualizadoEm: true },
+  });
+  return { ok: true, em: r.atualizadoEm.toISOString() };
+}
+
+export async function descartarRascunhoGrade(turmaId: string, anoLetivo: number, semestreLetivo: number): Promise<{ ok: boolean }> {
+  await exigirPermissao('grade:editar');
+  await prisma.rascunhoGrade.deleteMany({ where: { turmaId, anoLetivo, semestreLetivo } });
+  return { ok: true };
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LinkExportar, LinkImpressao } from '@/components/barra-impressao';
+import { CalendarCheck, CalendarRange, Download, Printer, Upload, UserCheck } from 'lucide-react';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
 import { SeletorPeriodo } from '@/components/quadro-grade';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
@@ -54,18 +55,30 @@ export default async function PaginaGrade({ searchParams }: { searchParams: Prom
         ))}
       </ul>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <LinkImpressao href={`/grade/imprimir${periodo}`}>Imprimir / PDF de todas as turmas</LinkImpressao>
-        <LinkExportar href={`/exportar/grade${periodo}`}>Exportar planilha</LinkExportar>
-        {temPermissao(usuario, 'grade:editar') && (
-          <Link href={`/grade/importar${periodo}`} className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100">
-            Importar planilha
-          </Link>
-        )}
-        <Link href={`/grade/sabados${periodo}`} className="inline-flex min-h-11 items-center text-if-verde-700 underline underline-offset-2">
-          Sábados letivos
-        </Link>
-      </div>
+      <BarraDeAcoes
+        rotulo="Ações da grade horária"
+        grupos={[
+          {
+            titulo: 'Gerenciar',
+            acoes: temPermissao(usuario, 'grade:editar')
+              ? [
+                  { href: `/grade/disponibilidade${periodo}`, rotulo: 'Disponibilidade dos professores', Icone: UserCheck, destaque: true },
+                  { href: '/grade/preferencias/periodos', rotulo: 'Períodos de preferência', Icone: CalendarRange },
+                  { href: `/grade/importar${periodo}`, rotulo: 'Importar planilha', Icone: Upload },
+                ]
+              : [],
+          },
+          { titulo: 'Calendário', acoes: [{ href: `/grade/sabados${periodo}`, rotulo: 'Sábados letivos', Icone: CalendarCheck }] },
+          {
+            titulo: 'Imprimir e exportar',
+            acoes: [
+              { href: `/grade/imprimir${periodo}`, rotulo: 'Imprimir / PDF de todas as turmas', Icone: Printer },
+              { href: `/exportar/grade${periodo}`, rotulo: 'Planilha .xlsx', Icone: Download, arquivo: true },
+              { href: `/exportar/grade${periodo}&formato=csv`, rotulo: '.csv', Icone: Download, arquivo: true },
+            ],
+          },
+        ]}
+      />
     </>
   );
 }

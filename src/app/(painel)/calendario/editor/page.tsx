@@ -42,7 +42,7 @@ export default async function PaginaEditorCalendario({ searchParams }: { searchP
   const href = (n: number | null) => (n === null ? '#' : `/calendario/editor?ano=${ano}${n === ultimo ? '' : `&revisao=${n}`}`);
 
   return (
-    <>
+    <div className="relative lg:left-1/2 lg:w-[min(96vw,110rem)] lg:-translate-x-1/2">
       <nav aria-label="Trilha" className="text-sm">
         <Link href="/calendario" className="text-if-verde-700 underline underline-offset-2">Calendário acadêmico</Link>
         <span aria-hidden="true" className="text-slate-500"> / </span>
@@ -52,7 +52,7 @@ export default async function PaginaEditorCalendario({ searchParams }: { searchP
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Editor do calendário {ano}</h1>
           <p className="mt-1 max-w-3xl text-slate-700">
-            Clique num dia, use <kbd className="rounded border border-slate-400 px-1">Shift</kbd>+clique para marcar um intervalo e <kbd className="rounded border border-slate-400 px-1">Ctrl</kbd>+clique para marcar ou desmarcar dias soltos. Depois escolha a categoria.
+            Clique num dia, use <kbd className="rounded border border-slate-400 px-1">Shift</kbd>+clique para marcar um intervalo e <kbd className="rounded border border-slate-400 px-1">Ctrl</kbd>+clique para marcar ou desmarcar dias soltos. Depois escolha a categoria no painel ao lado.
             Sábados e domingos já vêm sem aula; marque como letivo só quando for o caso.
           </p>
         </div>
@@ -65,6 +65,12 @@ export default async function PaginaEditorCalendario({ searchParams }: { searchP
       {sp.aviso && AVISOS[sp.aviso] && (
         <div className="mt-4">
           <Alerta tipo={sp.aviso === 'restaurado' || sp.aviso === 'criado' ? 'sucesso' : 'erro'}>{AVISOS[sp.aviso]}</Alerta>
+        </div>
+      )}
+
+      {antiga && (
+        <div className="mt-4">
+          <Alerta tipo="erro">Você está vendo a revisão {antiga.numero}, somente leitura. Para restaurar ou voltar ao calendário atual, use o Histórico, abaixo do calendário.</Alerta>
         </div>
       )}
 
@@ -83,6 +89,8 @@ export default async function PaginaEditorCalendario({ searchParams }: { searchP
           </form>
         </section>
       )}
+
+      <EditorCalendario key={`${ano}-${mostrada}-${ultimo}`} ano={ano} instantaneo={instantaneo} baseNumero={ultimo} somenteLeitura={!podeEditar || antiga !== null} motivosSuspensao={[...MOTIVOS_SUSPENSAO]} />
 
       <section aria-labelledby="historico" className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
         <h2 id="historico" className="text-lg font-bold text-slate-900">Histórico</h2>
@@ -139,7 +147,6 @@ export default async function PaginaEditorCalendario({ searchParams }: { searchP
         )}
       </section>
 
-      <EditorCalendario key={`${ano}-${mostrada}-${ultimo}`} ano={ano} instantaneo={instantaneo} baseNumero={ultimo} somenteLeitura={!podeEditar || antiga !== null} motivosSuspensao={[...MOTIVOS_SUSPENSAO]} />
-    </>
+    </div>
   );
 }

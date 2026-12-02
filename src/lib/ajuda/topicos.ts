@@ -21,7 +21,7 @@ export interface ImagemAjuda {
     rota: string;
     perfil: PerfilCaptura;
     /** Seletor de um link a clicar depois de abrir a rota (ex.: o primeiro item de uma lista). */
-    clicar?: string;
+    clicar?: string | string[];
     /** Seletor de um elemento para centralizar na captura. */
     focar?: string;
     /** Captura a página inteira (rolagem). */
@@ -173,9 +173,14 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       'Períodos especiais (jogos internos, encontro dos servidores, Universo IFCE, semana do curso ou de outros cursos, encontros de extensão e de pesquisa, eventos externos): criar o período, montar a grade temporária de cada turma, informar quantos estudantes ficam no campus em cada dia e gerar o resumo de refeições para a Assistência Estudantil e a nutricionista. Nos dias do período, a grade especial vale no lugar da normal.',
       'Contar os dias letivos por mês, etapa, semestre e ano, comparando com a meta (50 por etapa, 200 no ano).',
       'Avaliações finais nunca contam como dias letivos (ROD, Art. 32; refeições nesses dias só por acréscimo lançado na Alimentação): ficam fora da contagem e da grade, inclusive aos sábados. Acontecem só no fim do ano, depois da última semana letiva, também para as disciplinas semestrais; o sistema avisa se o período for cadastrado antes disso e, enquanto elas não estiverem cadastradas, sugere começar no dia seguinte ao último dia letivo. Os prazos entre as avaliações são combinados com os docentes.',
-      'Ver o ano inteiro ou um mês, imprimir/salvar em PDF e exportar/importar em planilha.',
+      'Ver o ano inteiro ou um mês, exportar/importar em planilha e imprimir/salvar em PDF o ano inteiro ou só um recorte: 1º ou 2º semestre, uma etapa (N1 a N4), um mês ou um intervalo de meses (botão "Imprimir / PDF" da barra de ações).',
       'Ao registrar uma alteração imprevista, abrir as mensagens prontas para avisar docentes, CAE, nutricionista, Gestão, CTP e turmas.',
       'Editor visual: clicar nos dias (Shift+clique para intervalos, Ctrl+clique para dias soltos), escolher a categoria e acompanhar os contadores; cada gravação vira uma revisão que dá para consultar e restaurar.',
+      'Etapas automáticas: depois de marcar os dias, "Calcular etapas pelos dias letivos" (painel ao lado) define a N1 do primeiro dia letivo até o 50º, a N2 a partir do dia letivo seguinte, e assim até os 200 dias; os semestres acompanham (N1+N2 e N3+N4). O resultado só vale ao salvar (mesmo sem alterar dias). Em Etapas e semestres, "Calcular pelos dias letivos" preenche o formulário com a mesma sugestão, e a tela mostra os dias letivos de cada período e o resumo por dia da semana; dá para ajustar as datas à mão antes de salvar. Na tela do Calendário, escolha o mês (Jan a Dez) para ver a tabela de datas especiais ao lado do calendário.',
+      'Resumo por dia da semana: abaixo do calendário, a tabela "Resumo dos dias letivos" mostra, por semestre e mês, quantas segundas, terças, quartas, quintas e sextas são letivas, e em quais dias da semana cai a grade dos sábados e domingos letivos; o subtotal e o total do semestre acompanham as marcações.',
+      'Preparar o ano: em Operação › Preparar o ano, a lista de passos (calendário, etapas, dias letivos, turmas, usuários, ofertas, grade e e-mails dos setores) mostra o que já está pronto, o que falta e leva direto à tela de cada um.',
+      'Ver só um mês: no editor, clique duas vezes no nome do mês (ou use "só este mês"); na tela do Calendário, escolha o mês na faixa Jan a Dez ou clique duas vezes no nome dele.',
+      'Feriados do campus: no painel ao lado do calendário, "Feriados e pontos facultativos" lista os nacionais, os do Ceará (São José, Data Magna), os de Boa Viagem (Dia do município, Padroeira), o Dia do professor e o Dia do servidor, mais os dias emprensados (ponto facultativo na segunda, se o feriado cai na terça, ou na sexta, se cai na quinta). Marque o que vale no ano e use "Inserir as marcadas"; o Dia do servidor vem desmarcado porque costuma ficar letivo, com o ponto facultativo movido para outro dia.',
       'Ano novo: num ano em branco, o editor oferece "Criar o ano a partir do anterior" (etapas, recessos e encontros nas mesmas semanas, mais os feriados nacionais). Ao gravar mudanças que afetam ausências, períodos especiais ou dias já passados, a tela mostra o impacto e pede confirmação.',
     ],
     diagrama: {
@@ -290,7 +295,13 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       'Informar a sua ausência à Coordenação (um dia ou um período de até 15 dias) e acompanhar a situação em "Minhas ausências" (docentes).',
       'Identificar janelas livres: horários vagos num turno em que a turma tem aula.',
       'Conferir se as aulas na grade batem com a carga horária da matriz.',
-      'Editar a grade com verificação de choque de horário do professor entre turmas (Coordenação).',
+      'Editar a grade arrastando cada disciplina até o horário (ou escolhendo na caixa do horário), com alerta na hora de choque entre turmas, professor fora do campus ou indisponível (Coordenação).',
+      'Preferência de dias de alocação: quando a Coordenação abre um período (em geral no fim do semestre; em caráter extraordinário, no meio dele, para todos ou só para alguns), o docente indica os dias em que prefere estar no campus. É só referência: a decisão é da chefia imediata e da Coordenação.',
+      'Cadastrar a disponibilidade de cada professor: dias no campus (regra geral: pelo menos 3, podendo ser os 5) e horários indisponíveis por aulas em outros cursos (Grade › Disponibilidade dos professores).',
+      'Na disponibilidade, aproveitar os dados de semestres anteriores (de um professor ou de todos os que ainda não têm registro) e ver a preferência informada por cada professor para acatar (os dias passam a valer) ou não acatar, com justificativa.',
+      'Durante a edição: salvamento automático do avanço (rascunho, que não altera a grade oficial e pode ser retomado depois), Desfazer e Refazer (Ctrl+Z, Ctrl+Y), destaque de conflito do professor (vermelho), de aula fora da preferência dele (âmbar, só referência) e de janelas entre aulas da turma, e histórico de versões a cada "Salvar grade", com opção de carregar uma versão antiga no editor.',
+      'Cada disciplina precisa ficar com exatamente as aulas semanais da sua carga horária: o cartão sai da lista de disciplinas quando completa, não aceita aulas a mais e a grade só salva quando nenhuma disciplina está com aulas a menos ou a mais.',
+      'Começar a grade pela "Distribuir automaticamente" (usa as disponibilidades e as aulas em outras turmas e procura o melhor aproveitamento da turma: aulas de segunda a sexta, sem janelas desnecessárias e sem a turma vir ao campus por uma aula só) ou trazendo a grade de outro semestre/ano; nada é salvo até você conferir e clicar em "Salvar grade".',
       'Copiar as disciplinas anuais do 1º para o 2º semestre.',
       'Importar e exportar a grade em planilha; imprimir/salvar em PDF a grade de uma turma ou de todas.',
     ],
@@ -356,6 +367,18 @@ export const TOPICOS: readonly TopicoAjuda[] = [
         alt: 'Grade individual de um professor com as aulas em várias turmas e um convite de substituição.',
         legenda: 'Minha grade (professor): aulas em todas as turmas e convites de substituição.',
         captura: { rota: '/grade/minha', perfil: 'professor' },
+      },
+      {
+        arquivo: 'grade-editor.jpg',
+        alt: 'Editor da grade de uma turma, com a lista de disciplinas e cargas à esquerda e o quadro semanal ao centro, com destaques de conflito e janelas.',
+        legenda: 'Editor da grade: arraste as disciplinas para os horários; a carga semanal de cada uma é exata.',
+        captura: { rota: '/grade', perfil: 'coordenacao', clicar: ['a[href^="/grade/turma/"]', 'a[href*="/editar"]'], paginaInteira: true },
+      },
+      {
+        arquivo: 'grade-disponibilidade.jpg',
+        alt: 'Página de disponibilidade dos professores, com dias no campus, horários indisponíveis e a preferência informada por cada docente.',
+        legenda: 'Disponibilidade dos professores: dias no campus, indisponibilidades e decisão sobre a preferência.',
+        captura: { rota: '/grade/disponibilidade', perfil: 'coordenacao', paginaInteira: true },
       },
       {
         arquivo: 'grade-importar.jpg',
@@ -540,7 +563,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       'Caixa de mensagem com Para, Assunto e Texto editáveis, botões de copiar, abrir no e-mail ou no WhatsApp e campos a preencher.',
       'Mensagem avulsa para vários destinatários: grupos e setores, grupos de docentes (todos, por turma, por ano) e pessoas.',
       'Textos-padrão por tipo de interação, com campos de substituição como {{data}} e {{codigo da turma}} — criar, editar e remover.',
-      'Cadastro do e-mail e da saudação de cada grupo ou setor (CAE, CTP, Gestão, nutricionista, professores, líderes).',
+      'Painel da Comunicação com atalhos (nova mensagem, resumo semanal, histórico, textos-padrão, contatos). Cadastro do e-mail e da saudação de cada grupo ou setor (CAE, CTP, Gestão, nutricionista, professores, líderes).',
       'Histórico dos envios registrados, exportável em planilha.',
       'Resumo semanal dos docentes (Mensagens periódicas): aulas da semana seguinte, mudanças e prazos do ROD, uma mensagem por docente e por semana.',
     ],
@@ -550,7 +573,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
         { rotulo: 'Mensagem pronta', ator: 'Sistema', detalhe: 'texto, assunto e destinatário', onde: { tela: 'Comunicar (em cada módulo)' } },
         { rotulo: 'Revisar', ator: 'Você', detalhe: 'editar, preencher campos, escolher texto-padrão', onde: { tela: 'Comunicação › Textos-padrão', rota: '/comunicacao/modelos' } },
         { rotulo: 'Enviar', ator: 'Você', detalhe: 'e-mail institucional ou WhatsApp', onde: { tela: 'botões Abrir e-mail / WhatsApp' } },
-        { rotulo: 'Registrar', ator: 'Você', detalhe: '"Já enviei: registrar" guarda no histórico', onde: { tela: 'Comunicação › Histórico', rota: '/comunicacao' } },
+        { rotulo: 'Registrar', ator: 'Você', detalhe: '"Já enviei: registrar" guarda no histórico', onde: { tela: 'Comunicação › Histórico', rota: '/comunicacao/historico' } },
       ],
     },
     fluxos: [
@@ -567,7 +590,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
         titulo: 'Enviar uma mensagem avulsa',
         quem: 'Coordenação',
         passos: [
-          'Em Comunicação, escolha um texto-padrão: os destinatários sugeridos já vêm marcados (você pode mudar).',
+          'Em Comunicação, clique em "Nova mensagem" e escolha um texto-padrão: os destinatários sugeridos já vêm marcados (você pode mudar).',
           'Marque os destinatários: grupos e setores, grupos de docentes ou pessoas.',
           'Preencha os campos do texto (turma, disciplina, data e hora têm listas e seletores).',
           'Clique em "Gerar mensagens": sai uma caixa por destinatário. Copie ou abra no e-mail/WhatsApp, envie e registre.',
@@ -585,15 +608,21 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       {
         titulo: 'Cadastrar o e-mail de um setor',
         quem: 'Coordenação',
-        passos: ['Em Comunicação, na seção de grupos e setores, informe o e-mail institucional e a saudação ("prezados(as) colegas da Assistência Estudantil").', 'As próximas mensagens já saem com o destinatário e a saudação.'],
+        passos: ['Em Comunicação › Contatos e e-mails, abra o setor e informe o e-mail institucional e a saudação ("prezados(as) colegas da Assistência Estudantil").', 'As próximas mensagens já saem com o destinatário e a saudação.'],
       },
     ],
     imagens: [
       {
+        arquivo: 'comunicacao-painel.jpg',
+        alt: 'Painel da Comunicação com atalhos para nova mensagem, histórico, contatos, textos-padrão e mensagens periódicas.',
+        legenda: 'Painel da Comunicação: atalhos para cada tarefa.',
+        captura: { rota: '/comunicacao', perfil: 'coordenacao', paginaInteira: true },
+      },
+      {
         arquivo: 'comunicacao-avulsa.jpg',
         alt: 'Formulário de mensagem avulsa com texto-padrão, destinatários, campos do texto e o botão Gerar mensagens.',
         legenda: 'Mensagem avulsa: texto-padrão, vários destinatários e campos com listas e datas.',
-        captura: { rota: '/comunicacao', perfil: 'coordenacao', paginaInteira: true },
+        captura: { rota: '/comunicacao/nova', perfil: 'coordenacao', paginaInteira: true },
       },
       {
         arquivo: 'comunicacao-modelos.jpg',
@@ -900,10 +929,12 @@ export const TOPICOS: readonly TopicoAjuda[] = [
     permissao: 'usuarios:gerenciar',
     rota: '/usuarios',
     capacidades: [
+      'Buscar nas listas: Usuários, Disciplinas, PPE, Ausências e PPI têm campo de busca (nome, e-mail, matrícula, disciplina; sem diferenciar acento) e, nas listas longas, páginas de 50.',
+      'Começar um ano a partir do anterior: em Ofertas, num ano sem nenhuma oferta, "Copiar do ano anterior" leva as disciplinas com o mesmo professor e turma (e, se marcado, a grade de horários). Ficam de fora e são listadas as que têm professor sem acesso ativo, disciplina ou turma desativada.',
       'Usuários: cadastrar um a um (com máscara de telefone) ou em lote por planilha; gerar senha provisória; desativar (encerra as sessões na hora).',
       'Turmas: código, ano do curso, estudantes ativos e médias de refeição.',
       'Disciplinas: matriz curricular com núcleo, ano, semestre, carga horária, exigência de prática e programa; importação por planilha.',
-      'Ofertas: distribuir as disciplinas de cada turma aos professores por ano letivo, pela tela ou por planilha (o modelo já traz a matriz).',
+      'Ofertas: distribuir as disciplinas de cada turma aos professores por ano letivo, arrastando o docente da lista lateral (com a carga semanal já alocada) ou por planilha (o modelo já traz a matriz).',
     ],
     diagrama: {
       titulo: 'Ordem dos cadastros no início do ano',
@@ -931,7 +962,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
         quem: 'Coordenação',
         passos: [
           'Em Ofertas, escolha o ano e clique em "Distribuir disciplinas" da turma.',
-          'Escolha o professor de cada disciplina e salve. Ou use "Importar planilha": o modelo já traz as disciplinas da matriz de cada turma.',
+          'Arraste um professor da lista lateral até a disciplina (ou escolha na caixa) e salve. A lista mostra a carga semanal de cada docente: o que já tem em outras turmas e cursos e o que soma nesta turma. Ou use "Importar planilha": o modelo já traz as disciplinas da matriz de cada turma.',
         ],
       },
     ],
@@ -1009,6 +1040,38 @@ export const TOPICOS: readonly TopicoAjuda[] = [
       { pergunta: 'A importação apaga o que não está na planilha?', resposta: 'Não, exceto na grade com o modo "Substituir", que vale só para as turmas presentes na planilha.' },
     ],
     relacionados: ['cadastros', 'calendario', 'grade', 'relatorios'],
+  },
+  {
+    id: 'glossario',
+    titulo: 'Glossário: o que significa cada termo',
+    resumo: 'Os termos usados no sistema, em linguagem simples.',
+    permissao: null,
+    capacidades: [
+      'Oferta: a disciplina de uma turma num ano letivo com o professor que vai lecioná-la. É o que liga professor, turma, grade e diário.',
+      'Grade: os horários de aula de cada turma por dia da semana e bloco (manhã e tarde).',
+      'Janela livre: bloco vago num turno em que a turma tem aula; serve para adiantar ou trocar uma aula.',
+      'Ocupar o horário: decidir quem fica com a turma quando o professor falta (substituição, adiantamento de outra aula ou dispensa).',
+      'Substituição, adiantamento e dispensa: outro professor assume o horário; uma aula posterior vem para o horário vago; ou a turma é liberada.',
+      'Dia letivo: dia com aula na grade (segunda a sexta, mais os sábados ou domingos letivos), fora de feriados, recessos e suspensões.',
+      'Etapa (N1 a N4): cada uma das quatro partes do ano, com 50 dias letivos; as duas primeiras formam o 1º semestre e as duas últimas, o 2º.',
+      'Sábado letivo: sábado com aula, que segue a grade de um dia da semana (por exemplo, a da terça-feira).',
+      'Dia emprensado: dia útil entre um feriado e o fim de semana (segunda antes de um feriado de terça, sexta depois de um feriado de quinta), que costuma virar ponto facultativo.',
+      'Ponto facultativo: dia em que o serviço é opcional; no calendário, conta como dia sem aula quando assim marcado.',
+      'PPE: Progressão Parcial de Estudos, para quem ficou com componentes pendentes. PEI é o Plano de Estudo Individual (até 30% da carga horária); Dependência cumpre 100%.',
+      'PPI: Prática Profissional Integrada; o estudante precisa somar 40 horas em atividades das categorias do manual.',
+      'Diário: registro das aulas dadas por disciplina. O sistema presume as aulas dadas pela grade e pelo calendário; a Coordenação só corrige o que for diferente.',
+      'CAE, CTP, CCA, CGP: Assistência Estudantil, Coordenação Técnico-Pedagógica, Controle Acadêmico e Gestão de Pessoas.',
+    ],
+    fluxos: [
+      {
+        titulo: 'Tirar uma dúvida de termo',
+        quem: 'Todos os perfis',
+        passos: ['Em qualquer tela, use "Glossário" no alto da página (ao lado de "Como funciona esta tela").', 'Procure o termo nesta lista; para ver o passo a passo da tela, abra o tópico dela na Ajuda.'],
+      },
+    ],
+    imagens: [],
+    duvidas: [],
+    relacionados: ['primeiros-passos'],
   },
   {
     id: 'privacidade',

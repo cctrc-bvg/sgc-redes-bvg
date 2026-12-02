@@ -35,3 +35,19 @@ export function professoresAptos() {
     select: { id: true, nome: true },
   });
 }
+
+/** Ofertas do ano em OUTRAS turmas, por docente: base da carga semanal exibida na distribuição. */
+export async function ofertasDeOutrasTurmas(turmaId: string, anoLetivo: number) {
+  const ofertas = await prisma.disciplinaOferta.findMany({
+    where: { anoLetivo, turmaId: { not: turmaId } },
+    select: { professorId: true, semestreLetivo: true, turma: { select: { nome: true } }, disciplina: { select: { nome: true, cargaHoraria: true } } },
+  });
+  const porDocente = new Map<string, { semestre: 1 | 2 | null; cargaHoraria: number; descricao: string }[]>();
+  for (const o of ofertas) {
+    const semestre = o.semestreLetivo === 1 || o.semestreLetivo === 2 ? o.semestreLetivo : null;
+    const lista = porDocente.get(o.professorId) ?? [];
+    lista.push({ semestre, cargaHoraria: o.disciplina.cargaHoraria, descricao: `${o.turma.nome} — ${o.disciplina.nome}` });
+    porDocente.set(o.professorId, lista);
+  }
+  return porDocente;
+}

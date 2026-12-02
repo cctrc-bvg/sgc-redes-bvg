@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Alerta, BotaoSecundario, Campo } from '@/components/campo';
+import { BuscaLista, Paginacao } from '@/components/busca-lista';
+import { combinaComBusca, lerBusca, paginar } from '@/lib/lista';
+
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { acumulaDocencia, ehDocente, temPermissao, temPermissaoDoCargo } from '@/lib/auth/rbac';
@@ -10,7 +13,7 @@ import { disciplinasDoDocente } from '@/lib/ppe/servidor';
 
 export const metadata: Metadata = { title: 'PPE / PEI — SGC-Redes' };
 
-export default async function PaginaPpe({ searchParams }: { searchParams: Promise<{ semestre?: string; aviso?: string; escopo?: string }> }) {
+export default async function PaginaPpe({ searchParams }: { searchParams: Promise<{ semestre?: string; aviso?: string; escopo?: string; q?: string; pagina?: string }> }) {
   const { usuario } = await exigirPermissao('ppe:ver');
   const gerenciar = temPermissao(usuario, 'ppe:gerenciar');
   const params = await searchParams;
@@ -26,6 +29,9 @@ export default async function PaginaPpe({ searchParams }: { searchParams: Promis
     orderBy: [{ nomeEstudante: 'asc' }, { disciplina: { nome: 'asc' } }],
     include: { disciplina: { select: { nome: true } } },
   });
+  const q = lerBusca(params.q);
+  const achados = registros.filter((r) => combinaComBusca(q, r.nomeEstudante, r.matricula, r.disciplina.nome));
+  const pag = paginar(achados.length, params.pagina);
   const retidos = new Set(registros.filter((r) => r.alertaRetencao).map((r) => r.matricula));
 
   return (
@@ -58,6 +64,7 @@ export default async function PaginaPpe({ searchParams }: { searchParams: Promis
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3">
         {docente && alterna && <input type="hidden" name="escopo" value="minhas" />}
         <Campo id="semestre" rotulo="Semestre" defaultValue={semestre} className="w-32" />
+        <Campo id="q" rotulo="Buscar estudante, matrícula ou disciplina" defaultValue={q} className="w-72 max-w-full" />
         <BotaoSecundario type="submit">Ver</BotaoSecundario>
       </form>
 
@@ -75,7 +82,11 @@ export default async function PaginaPpe({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      {registros.length === 0 ? (
+      {registros.length > 0 && achados.length === 0 ? (
+        <div className="mt-6">
+          <Alerta tipo="info">Nenhuma PPE encontrada para "{q}" em {semestre}.</Alerta>
+        </div>
+      ) : registros.length === 0 ? (
         <div className="mt-6">
           <Alerta tipo="info">Nenhuma PPE em {semestre}.</Alerta>
         </div>
@@ -92,7 +103,7 @@ export default async function PaginaPpe({ searchParams }: { searchParams: Promis
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {registros.map((r) => (
+              {achados.slice(pag.inicio, pag.fim).map((r) => (
                 <tr key={r.id} className={r.alertaRetencao ? 'bg-if-vermelho-50' : ''}>
                   <th scope="row" className="px-4 py-3 font-normal">
                     <span className="font-semibold">{r.nomeEstudante}</span>
@@ -112,6 +123,7 @@ export default async function PaginaPpe({ searchParams }: { searchParams: Promis
           </table>
         </div>
       )}
+      <Paginacao base="/ppe" pagina={pag} total={achados.length} params={{ semestre, escopo: docente && alterna ? 'minhas' : undefined, q: q || undefined }} />
     </>
   );
 }

@@ -67,19 +67,38 @@ export function situacaoDasAulas(e: { tipo: TipoEventoCalendario; suspendeAulas:
   return e.suspendeAulas ? 'Sem aula' : 'Mantidas';
 }
 
-/** Classes de cor (fundo + borda) por tipo; sempre acompanhadas de texto (não só cor). */
+/**
+ * Classes de cor (fundo + borda) por tipo. Cada tipo tem um tom diferente dos demais e uma sigla (SIGLA_TIPO_EVENTO)
+ * escrita no dia: a cor nunca é a única pista (impressão em preto e branco, daltonismo). O teste confere que não há
+ * duas cores nem duas siglas iguais.
+ */
 export const COR_TIPO_EVENTO: Record<TipoEventoCalendario, string> = {
-  FERIAS_DOCENTES: 'bg-sky-100 border-sky-400',
-  MATRICULA: 'bg-violet-100 border-violet-400',
-  ENCONTRO_PEDAGOGICO: 'bg-amber-100 border-amber-400',
-  AVALIACOES_FINAIS: 'bg-orange-100 border-orange-400',
-  FERIADO: 'bg-red-100 border-red-400',
-  PONTO_FACULTATIVO: 'bg-rose-100 border-rose-400',
-  ACOLHIDA: 'bg-teal-100 border-teal-400',
-  PITS_RITS: 'bg-indigo-100 border-indigo-400',
-  REUNIAO: 'bg-slate-200 border-slate-400',
-  SUSPENSAO_AULAS: 'bg-red-200 border-red-600',
-  OUTRO: 'bg-stone-100 border-stone-400',
+  FERIAS_DOCENTES: 'bg-sky-200 border-sky-600',
+  MATRICULA: 'bg-purple-200 border-purple-600',
+  ENCONTRO_PEDAGOGICO: 'bg-yellow-200 border-yellow-600',
+  AVALIACOES_FINAIS: 'bg-orange-300 border-orange-700',
+  FERIADO: 'bg-red-300 border-red-700',
+  PONTO_FACULTATIVO: 'bg-pink-200 border-pink-600',
+  ACOLHIDA: 'bg-teal-200 border-teal-600',
+  PITS_RITS: 'bg-indigo-200 border-indigo-600',
+  REUNIAO: 'bg-stone-300 border-stone-600',
+  SUSPENSAO_AULAS: 'bg-slate-800 border-slate-950 text-white',
+  OUTRO: 'bg-lime-200 border-lime-600',
+};
+
+/** Sigla curta escrita no dia, ao lado da cor. */
+export const SIGLA_TIPO_EVENTO: Record<TipoEventoCalendario, string> = {
+  FERIAS_DOCENTES: 'Rec.',
+  MATRICULA: 'Mat.',
+  ENCONTRO_PEDAGOGICO: 'Enc.',
+  AVALIACOES_FINAIS: 'Aval.',
+  FERIADO: 'Fer.',
+  PONTO_FACULTATIVO: 'P.fac.',
+  ACOLHIDA: 'Acol.',
+  PITS_RITS: 'PIT',
+  REUNIAO: 'Reun.',
+  SUSPENSAO_AULAS: 'Susp.',
+  OUTRO: 'Outro',
 };
 
 /** Motivos de suspensão não prevista (força maior); sem dados pessoais. */
@@ -94,7 +113,7 @@ export const MOTIVOS_SUSPENSAO = [
 ] as const;
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
-const dataValida = (v: string) => DATA.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`)) && new Date(`${v}T12:00:00Z`).toISOString().startsWith(v);
+export const dataValida = (v: string) => DATA.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`)) && new Date(`${v}T12:00:00Z`).toISOString().startsWith(v);
 
 export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 

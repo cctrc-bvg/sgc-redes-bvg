@@ -11,6 +11,7 @@ export const PERMISSOES = [
   'grade:editar',
   'ausencias:registrar',
   'ausencias:informar', // RF02-A: o docente informa a própria ausência
+  'preferencia:informar', // o docente indica a preferência de dias de alocação, quando a Coordenação abre o período
   'substituicao:responder',
   'alimentacao:ver',
   'alimentacao:confirmar', // Assistência Estudantil dá ciência do aviso
@@ -41,7 +42,7 @@ export const PERMISSOES = [
 export type Permissao = (typeof PERMISSOES)[number];
 
 /** Permissões da docência: do Professor e de quem, em outro cargo, também leciona. */
-export const PERMISSOES_DOCENCIA: readonly Permissao[] = ['grade:ver', 'substituicao:responder', 'ausencias:informar', 'ppe:ver', 'ppe:definir', 'diarios:ver-proprios', 'disciplinas:ver', 'calendario:ver'];
+export const PERMISSOES_DOCENCIA: readonly Permissao[] = ['grade:ver', 'substituicao:responder', 'ausencias:informar', 'preferencia:informar', 'ppe:ver', 'ppe:definir', 'diarios:ver-proprios', 'disciplinas:ver', 'calendario:ver'];
 
 const PERMISSOES_POR_PERFIL: Record<Role, readonly Permissao[]> = {
   COORDENADOR: PERMISSOES,

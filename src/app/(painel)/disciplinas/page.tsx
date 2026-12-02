@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LinkExportar } from '@/components/barra-impressao';
 import { Alerta } from '@/components/campo';
+import { BuscaLista, Paginacao } from '@/components/busca-lista';
+import { combinaComBusca, lerBusca } from '@/lib/lista';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { temPermissao } from '@/lib/auth/rbac';
@@ -10,10 +12,12 @@ import { NOME_NUCLEO, descreverPeriodo } from '@/lib/disciplinas/regras';
 
 export const metadata: Metadata = { title: 'Disciplinas — SGC-Redes' };
 
-export default async function PaginaDisciplinas({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
+export default async function PaginaDisciplinas({ searchParams }: { searchParams: Promise<{ aviso?: string; q?: string }> }) {
   const { usuario } = await exigirPermissao('disciplinas:ver');
   const podeGerenciar = temPermissao(usuario, 'disciplinas:gerenciar');
-  const { aviso } = await searchParams;
+  const sp = await searchParams;
+  const aviso = sp.aviso;
+  const q = lerBusca(sp.q);
   const disciplinas = await prisma.disciplina.findMany({
     // Ordem da matriz: ano, anuais antes das semestrais, semestre, núcleo, nome. Desativadas no fim.
     orderBy: [
@@ -36,6 +40,7 @@ export default async function PaginaDisciplinas({ searchParams }: { searchParams
     },
   });
   const ativas = disciplinas.filter((d) => d.ativa).length;
+  const achadas = disciplinas.filter((d) => combinaComBusca(q, d.nome, d.codigo, d.nucleo ? NOME_NUCLEO[d.nucleo] : ''));
 
   return (
     <>
@@ -70,6 +75,9 @@ export default async function PaginaDisciplinas({ searchParams }: { searchParams
         </div>
       )}
 
+      {disciplinas.length > 0 && <BuscaLista base="/disciplinas" q={q} rotulo="Buscar por nome, código ou núcleo" />}
+      {q && disciplinas.length > 0 && <p className="mt-2 text-sm text-slate-700" role="status">{achadas.length === 0 ? 'Nenhuma disciplina encontrada.' : `${achadas.length} encontrada(s).`}</p>}
+
       {disciplinas.length === 0 ? (
         <div className="mt-6">
           <Alerta tipo="info">
@@ -95,7 +103,7 @@ export default async function PaginaDisciplinas({ searchParams }: { searchParams
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {disciplinas.map((d) => (
+              {achadas.map((d) => (
                 <tr key={d.id} className={d.ativa ? '' : 'bg-slate-50 text-slate-600'}>
                   <th scope="row" className="px-4 py-3 font-normal">
                     <Link href={`/disciplinas/${d.id}`} className="font-semibold text-if-verde-700 underline underline-offset-2 hover:text-if-verde-800">

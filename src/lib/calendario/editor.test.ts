@@ -9,6 +9,11 @@ import {
   diferencaEntre,
   edicoesEntre,
   estadoDoInstantaneo,
+  calendarioSugerido,
+  inferirEtapas,
+  resumoDosDiasLetivos,
+  diasEmprensados,
+  feriadosLocais,
   feriadosNacionais,
   inserirFeriadosNacionais,
   modeloDoAno,
@@ -143,6 +148,26 @@ describe('modelo de calendário novo', () => {
     expect(f.find((x) => x.nome === 'Corpus Christi')).toMatchObject({ data: '2027-05-27', tipo: 'PONTO_FACULTATIVO' });
     expect(f.some((x) => x.nome === 'Dia do Trabalho')).toBe(false); // 01/05/2027 é sábado
     expect(f.some((x) => x.nome === 'Natal')).toBe(false); // 25/12/2027 é sábado
+  });
+
+  it('datas locais de 2027 (Ceará e Boa Viagem), só em dia útil', () => {
+    const l = feriadosLocais(2027);
+    expect(l.find((x) => x.nome.startsWith('Dia de São José'))).toMatchObject({ data: '2027-03-19', tipo: 'FERIADO', origem: 'ESTADUAL' });
+    expect(l.find((x) => x.nome === 'Data Magna do Ceará')?.data).toBe('2027-03-25');
+    expect(l.find((x) => x.nome === 'Dia do servidor público')).toMatchObject({ data: '2027-10-28', tipo: 'PONTO_FACULTATIVO', costumaSerLetivo: true });
+    expect(l.find((x) => x.nome.startsWith('Padroeira'))?.data).toBe('2027-12-23');
+    expect(l.some((x) => x.nome.startsWith('Dia do município'))).toBe(false); // 21/11/2027 é domingo
+    expect(l.find((x) => x.nome === 'Dia do professor')?.data).toBe('2027-10-15'); // data nacional (sexta)
+  });
+
+  it('dias emprensados: terça gera segunda, quinta gera sexta, e não duplica dia já marcado', () => {
+    const todos = calendarioSugerido(2027);
+    const emendas = todos.filter((x) => x.origem === 'EMENDA');
+    expect(emendas.find((x) => x.emendaDe === '2027-09-07')?.data).toBe('2027-09-06'); // Independência, terça
+    expect(emendas.find((x) => x.emendaDe === '2027-12-23')?.data).toBe('2027-12-24'); // Padroeira, quinta
+    expect(emendas.some((x) => x.emendaDe === '2027-03-25')).toBe(false); // sexta já é a Sexta-feira Santa
+    expect(emendas.every((x) => x.tipo === 'PONTO_FACULTATIVO')).toBe(true);
+    expect(diasEmprensados([{ data: '2027-10-28', nome: 'X', tipo: 'PONTO_FACULTATIVO' }])).toEqual([]);
   });
 
   it('inserir feriados não sobrescreve o que já estava marcado', () => {
@@ -281,5 +306,63 @@ describe('impacto das edições nos dias letivos', () => {
   });
   it('sem mudança de fato, nada muda', () => {
     expect(impactoNosDias(base, [{ data: '2026-11-07', marca: null, extra: null }], 2026)).toEqual({ perdidos: [], ganhos: [] });
+  });
+});
+
+describe('resumo dos dias letivos por dia da semana', () => {
+  it('conta segundas a sextas por mês e os sábados pela grade que seguem; subtotal e total batem', () => {
+    const i: Instantaneo = {
+      eventos: [{ tipo: 'FERIADO', inicio: '2027-02-09', fim: '2027-02-09', descricao: '', suspendeAulas: true, imprevisto: false, motivo: '' }],
+      extras: [{ data: '2027-02-13', diaReferente: 2, observacao: '' }],
+      etapas: [null, null, null, null],
+      semestres: [{ inicio: '2027-02-01', fim: '2027-03-05' }, null],
+    };
+    const [g] = resumoDosDiasLetivos(i, 2027);
+    expect(g!.rotulo).toBe('2027.1');
+    expect(g!.linhas.map((l) => l.mes)).toEqual([2, 3]);
+    const fev = g!.linhas[0]!;
+    expect(fev.uteis).toEqual([4, 3, 4, 4, 4]); // fev/2027: 4 segundas, 4 terças (uma é feriado), 4 de cada outro dia
+    expect(fev.fimDeSemana).toEqual([0, 1, 0, 0, 0]); // o sábado 13/02 segue a grade de terça
+    const mar = g!.linhas[1]!;
+    expect(mar.uteis).toEqual([1, 1, 1, 1, 1]); // 01 a 05/03
+    expect(g!.subtotal).toEqual([5, 5, 5, 5, 5]);
+    expect(g!.total).toBe(25);
+  });
+});
+
+describe('etapas deduzidas dos dias letivos', () => {
+  const ev = (tipo: 'FERIAS_DOCENTES' | 'FERIADO', inicio: string, fim: string) => ({ tipo, inicio, fim, descricao: '', suspendeAulas: true, imprevisto: false, motivo: '' });
+  const i: Instantaneo = {
+    eventos: [ev('FERIAS_DOCENTES', '2027-01-01', '2027-01-10'), ev('FERIAS_DOCENTES', '2027-07-05', '2027-07-16'), ev('FERIADO', '2027-02-09', '2027-02-09')],
+    extras: [],
+    etapas: [null, null, null, null],
+    semestres: [null, null],
+  };
+  it('N1 começa no primeiro dia letivo e cada etapa tem 50 dias letivos, em sequência', () => {
+    const r = inferirEtapas(i, 2027);
+    expect(r.etapas[0]!.inicio).toBe('2027-01-11'); // primeira segunda-feira letiva
+    const comEtapas = { ...i, etapas: r.etapas, semestres: r.semestres };
+    const c = contarInstantaneo(comEtapas, 2027);
+    expect(c.porEtapa).toEqual([50, 50, 50, 50]);
+    expect(c.letivos).toBe(200);
+    expect(r.faltam).toBe(0);
+    // cada etapa começa no primeiro dia letivo depois do fim da anterior (nunca num feriado ou recesso)
+    for (let k = 1; k < 4; k++) expect(r.etapas[k]!.inicio > r.etapas[k - 1]!.fim).toBe(true);
+    expect(r.etapas.every((e) => e && (e.inicio < '2027-07-05' || e.inicio > '2027-07-16'))).toBe(true); // nenhuma etapa começa no recesso
+    expect(r.semestres[0]).toEqual({ inicio: r.etapas[0]!.inicio, fim: r.etapas[1]!.fim });
+    expect(r.semestres[1]).toEqual({ inicio: r.etapas[2]!.inicio, fim: r.etapas[3]!.fim });
+  });
+  it('quando não fecham 200 dias, avisa quantos faltam', () => {
+    const r = inferirEtapas({ ...i, eventos: [ev('FERIAS_DOCENTES', '2027-06-01', '2027-12-31')] }, 2027);
+    expect(r.faltam).toBeGreaterThan(0);
+    expect(r.etapas[1]).not.toBeNull();
+    expect(r.etapas[3]).toBeNull(); // só chega à N2
+  });
+});
+
+describe('salvar só as etapas', () => {
+  it('sem dias alterados só passa quando há etapas a gravar', () => {
+    expect(validarEdicoes([], 2027, []).ok).toBe(false);
+    expect(validarEdicoes([], 2027, [], true)).toEqual({ ok: true, edicoes: [] });
   });
 });

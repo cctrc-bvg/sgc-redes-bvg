@@ -4,18 +4,25 @@ import { LinkExportar } from '@/components/barra-impressao';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { NOME_PERFIL } from '@/lib/auth/rbac';
+import { BuscaLista, Paginacao } from '@/components/busca-lista';
+import { combinaComBusca, lerBusca, paginar } from '@/lib/lista';
 
 export const metadata: Metadata = { title: 'Usuários — SGC-Redes' };
 
 const dataHora = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Fortaleza' });
 
-export default async function PaginaUsuarios() {
+export default async function PaginaUsuarios({ searchParams }: { searchParams: Promise<{ q?: string; pagina?: string }> }) {
   await exigirPermissao('usuarios:gerenciar');
+  const sp = await searchParams;
+  const q = lerBusca(sp.q);
   const usuarios = await prisma.user.findMany({
     orderBy: [{ ativo: 'desc' }, { nome: 'asc' }],
     select: { id: true, nome: true, email: true, role: true, leciona: true, ativo: true, deveTrocarSenha: true, ultimoLoginEm: true },
   });
   const ativos = usuarios.filter((u) => u.ativo).length;
+  const achados = usuarios.filter((u) => combinaComBusca(q, u.nome, u.email, NOME_PERFIL[u.role]));
+  const pag = paginar(achados.length, sp.pagina);
+  const visiveis = achados.slice(pag.inicio, pag.fim);
 
   return (
     <>
@@ -40,7 +47,10 @@ export default async function PaginaUsuarios() {
         </div>
       </div>
 
-      <div className="mt-6 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+      <BuscaLista base="/usuarios" q={q} rotulo="Buscar por nome, e-mail ou perfil" />
+      {q && <p className="mt-2 text-sm text-slate-700" role="status">{achados.length === 0 ? 'Nenhum usuário encontrado.' : `${achados.length} encontrado(s).`}</p>}
+
+      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[40rem] text-left text-sm">
           <caption className="sr-only">Usuários do sistema, com perfil, situação e último acesso</caption>
           <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
@@ -52,7 +62,7 @@ export default async function PaginaUsuarios() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {usuarios.map((u) => (
+            {visiveis.map((u) => (
               <tr key={u.id} className={u.ativo ? '' : 'bg-slate-50 text-slate-600'}>
                 <th scope="row" className="px-4 py-3 font-normal">
                   <Link href={`/usuarios/${u.id}`} className="font-semibold text-if-verde-700 underline underline-offset-2 hover:text-if-verde-800">
@@ -85,6 +95,7 @@ export default async function PaginaUsuarios() {
           </tbody>
         </table>
       </div>
+      <Paginacao base="/usuarios" pagina={pag} total={achados.length} params={{ q: q || undefined }} />
     </>
   );
 }

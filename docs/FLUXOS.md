@@ -132,6 +132,31 @@ flowchart LR
 | 6 | Calendário | Coordenação | Calendário › Etapas / Novo evento; Grade › Sábados | `src/app/(painel)/calendario/actions.ts`, `src/lib/calendario/regras.ts` | Etapas N1–N4, datas dos semestres, feriados e sábados letivos |
 | — | Conferência e avisos | Sistema | Início | `contagensDoPainel`: `etapasFaltando`, `semestreSemDatas`, `disciplinasSemProfessor`, `turmasSemGrade` | Cartões "Cadastrar", "Distribuir" e "Montar grade" até tudo estar completo |
 
+**Montar a grade de uma turma** (pedidos de 29/11/2026; FSD RF01-A a RF01-D, G34 a G38):
+
+```mermaid
+flowchart LR
+  classDef gestao fill:#e8f5ea,stroke:#237a32,color:#1b5e27
+  classDef sistema fill:#f8fafc,stroke:#64748b,color:#1e293b
+  classDef docencia fill:#e8f0fb,stroke:#1d5fb8,color:#174a8f
+  P["Docente indica a preferência de dias<br/>(só com período aberto)"]:::docencia --> DEC["Coordenação acata<br/>ou não acata"]:::gestao
+  DEC --> DISP["Dias no campus e<br/>indisponibilidades"]:::gestao
+  OF["Ofertas: arrastar docente<br/>(carga semanal visível)"]:::gestao --> ED["Editor da grade"]:::gestao
+  DISP --> ED
+  ED --> AUTO["Distribuir automaticamente<br/>seg–sex, sem janelas"]:::sistema
+  ED --> RASC["Rascunho automático,<br/>desfazer e refazer"]:::sistema
+  ED --> SALVA["Salvar grade<br/>carga exata, sem choque"]:::gestao --> VER["Versão guardada"]:::sistema
+```
+
+| # | Etapa | Responsável | Tela | Parte do sistema |
+| :-- | :-- | :-- | :-- | :-- |
+| a | Abrir período de preferência (todos ou alguns; ordinário ou extraordinário) | Coordenação | Grade › Períodos de preferência | `src/app/(painel)/grade/preferencias/periodos`, `src/lib/grade/preferencias.ts` |
+| b | Informar a preferência de dias (só referência) | Docente | Minha grade › Preferência de dias | `src/app/(painel)/grade/preferencias`, permissão `preferencia:informar` |
+| c | Decidir (acatar ou não) e cadastrar dias no campus e indisponibilidades; aproveitar semestres anteriores | Coordenação | Operação › Disponibilidade | `src/app/(painel)/grade/disponibilidade`, `src/lib/grade/disponibilidade.ts` |
+| d | Distribuir disciplinas arrastando docentes, com a carga semanal | Coordenação | Cadastros › Ofertas | `src/app/(painel)/ofertas/[turmaId]`, `src/lib/ofertas/carga.ts` |
+| e | Editar a grade: arrastar, destaques, desfazer, rascunho, ponto de partida automático | Coordenação | Grade › Editar | `src/app/(painel)/grade/turma/[turmaId]/editar`, `src/lib/grade/arrastar.ts`, `distribuicao.ts`, `historico.ts` |
+| f | Salvar: o servidor confere choque, disponibilidade e carga exata; cria a versão e apaga o rascunho | Sistema | Grade › Editar | `salvarGrade` em `src/app/(painel)/grade/actions.ts`; modelos `RascunhoGrade` e `VersaoGrade` |
+
 **Copiar o calendário para o ano seguinte** (Calendário) evita refazer os eventos fixos.
 
 **Avaliações finais** (ROD, Art. 32; decisão G23):

@@ -159,18 +159,18 @@ export function FormularioEtapas({ ano, inicial }: { ano: number; inicial: Recor
   const [estado, acao, enviando] = useActionState<EstadoEtapas | undefined, FormData>(salvarEtapas, undefined);
   const v = estado?.valores ?? inicial;
   const linha = (prefixo: string, rotulo: string) => (
-    <fieldset key={prefixo} className="grid gap-3 sm:grid-cols-[8rem_1fr_1fr] sm:items-end">
+    <fieldset key={prefixo} className="grid min-w-0 gap-3 sm:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
       <legend className="sr-only">{rotulo}</legend>
       <p className="font-semibold text-slate-900" aria-hidden="true">
         {rotulo}
       </p>
-      <div>
+      <div className="min-w-0">
         <label htmlFor={`${prefixo}:inicio`} className="block text-sm text-slate-800">
           Início <span className="sr-only">de {rotulo}</span>
         </label>
         <input id={`${prefixo}:inicio`} name={`${prefixo}:inicio`} type="date" defaultValue={v[`${prefixo}:inicio`] ?? ''} className={entrada} />
       </div>
-      <div>
+      <div className="min-w-0">
         <label htmlFor={`${prefixo}:fim`} className="block text-sm text-slate-800">
           Término <span className="sr-only">de {rotulo}</span>
         </label>

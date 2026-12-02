@@ -60,10 +60,10 @@ async function main() {
         const { rota, perfil, clicar, focar, paginaInteira } = img.captura;
         const page = await (await contexto(perfil, rota === '/login')).newPage();
         await page.goto(`${BASE}${rota}`, { waitUntil: 'networkidle' });
-        if (clicar) {
+        for (const seletor of clicar ? [clicar].flat() : []) {
           // Link do Next navega no cliente: espera o endereço mudar, não só a rede.
           const antes = page.url();
-          await page.locator(clicar).first().click();
+          await page.locator(seletor).first().click();
           await page.waitForURL((u) => u.toString() !== antes, { timeout: 30_000 });
           await page.waitForLoadState('networkidle');
         }
@@ -80,7 +80,7 @@ async function main() {
         } else {
           await page.screenshot({ path: arquivo, type: 'jpeg', quality: 72 });
         }
-        console.log(`✔ ${img.arquivo}  (${perfil} ${rota}${clicar ? ` → ${clicar}` : ''})`);
+        console.log(`✔ ${img.arquivo}  (${perfil} ${rota}${clicar ? ` → ${[clicar].flat().join(' → ')}` : ''})`);
         feitas++;
         await page.close();
       }

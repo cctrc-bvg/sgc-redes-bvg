@@ -1,7 +1,7 @@
 # FSD — Functional Specification Document (Especificação Funcional)
 ## SGC-Redes — IFCE Campus Boa Viagem
 
-- **Versão:** 0.2 (Consolidada pré-fechamento de `/grill-me`)
+- **Versão:** 0.3 (atualizada em 29/11/2026 com os pedidos de uso: edição da grade, disponibilidade e preferência de dias, ofertas, comunicação e calendário; ver RF01-A a RF01-D e G34 a G42)
 - **Unidade:** IFCE — Campus Boa Viagem
 - **Curso:** Técnico Integrado ao Ensino Médio em Redes de Computadores (3 turmas)
 - **Repositório:** `github.com/cctrc-bvg`
@@ -31,7 +31,7 @@ O **SGC-Redes** atua como um painel operacional complementar aos sistemas instit
 | Perfil | Permissões Principais | Restrições (LGPD / Minimização) |
 | :--- | :--- | :--- |
 | **`COORDENADOR`** | Acesso total aos módulos das Fases 1 e 2, configurações, logs de auditoria e registros sigilosos. | — |
-| **`PROFESSOR`** | Visualiza grade horária, responde convites de substituição, define PPE (`PEI`/`Dependência`), preenche planos de PEI e acompanha seus diários. | Não visualiza ocorrências sigilosas nem dados de outros processos administrativos alheios. |
+| **`PROFESSOR`** | Visualiza grade horária, responde convites de substituição, define PPE (`PEI`/`Dependência`), preenche planos de PEI e acompanha seus diários. Informa a **preferência de dias no campus** (`preferencia:informar`) somente quando a Coordenação abre um período para ele (RF01-B). | Não visualiza ocorrências sigilosas nem dados de outros processos administrativos alheios. |
 | **`CTP`** | Visualiza módulos de PPE/PEI (Art. 127 ROD), processos no Kanban e relatórios consolidados de ausências. | Sem acesso a anotações privadas marcadas como `sigiloso = true`. |
 | **`DIRECAO`** | Visualiza relatórios executivos (faltas, substituições, PPE, PPI) e pautas de gestão. | Sem acesso a anotações privadas sigilosas. |
 | **`ASSISTENCIA_ESTUDANTIL`** | Visualiza **exclusivamente** o painel de previsão e alteração de refeições por turma/horário e dá ciência nos alertas. | **Bloqueado** para notas, PPI, PPE, processos SEI e motivos pessoais/médicos. |
@@ -53,6 +53,36 @@ Professor sempre leciona.
   3. **Regime Integral (Manhã + Tarde)**
 - Blocos vagos dentro da grade são **Janelas Livres**: calculadas como o bloco vago num turno em que a turma tem aula naquele dia, para viabilizar remanejamentos.
 - Professores consultam a grade de todas as turmas e a própria grade individual; somente a Coordenação edita.
+- A tela **Grade horária** reúne as ações (disponibilidade dos professores, períodos de preferência, importar planilha, sábados letivos, imprimir e exportar) numa **barra de ações compacta**, no mesmo padrão do Calendário (ícone e texto visíveis, agrupada por finalidade, sem depender de JavaScript). A **Minha grade** do docente mostra a grade em destaque, com ausências, convites, mudanças, a semana e a preferência de dias numa coluna lateral.
+
+### RF01-A — Edição da grade da turma *(pedidos de 29/11/2026; implementado)*
+- **A grade é o elemento central** da tela de edição. Uma coluna lateral guarda, no topo, os **pontos de partida** (distribuir automaticamente, trazer a grade de outro semestre ou ano e, no 2º semestre, copiar as disciplinas anuais do 1º) em caixas compactas, e abaixo a **lista de disciplinas estacionadas**.
+- **Arrastar e soltar:** cada disciplina é arrastada até o horário; também dá para mover uma aula entre horários, trocar duas e devolver à lista. A caixa de escolha só aparece nos horários **vagos** (alternativa por teclado e toque); nos preenchidos fica o cartão com o botão ✕ para remover.
+- **Carga exata (G36):** cada disciplina precisa ter **exatamente** as aulas semanais da sua carga horária (CH ÷ 20 semanas, ou ÷ 40 se anual). O cartão **sai da lista** ao completar; não se aceita aula a mais; o salvamento é recusado, na tela e no servidor, com a lista do que falta ou sobra.
+- **Alerta imediato de choque (G36):** os horários ficam em verde (livre) ou vermelho (✖ com o motivo: professor em outra turma, fora dos dias no campus ou indisponível). O alerta de erro **some** assim que a grade é alterada.
+- **Destaques durante a edição:** conflito do professor (vermelho), aula **fora da preferência de dias** do professor (âmbar, só referência), **janelas** entre aulas da turma, **dias sem aula** e dias com **uma aula só**, com contadores.
+- **Salvamento automático (rascunho):** a cada alteração, o avanço é guardado como rascunho (pode estar incompleto; não altera a grade oficial), com aviso do horário do último salvamento. Ao reabrir, oferece **retomar** ou **descartar** o rascunho. "Salvar grade" publica e apaga o rascunho.
+- **Desfazer e refazer** (Ctrl+Z; Ctrl+Y ou Ctrl+Shift+Z) com até 100 passos, também por botões.
+- **Versionamento:** cada "Salvar grade" (salvamento manual) cria uma **versão** (quem, quando, quantas aulas, resumo); dá para consultar e **carregar uma versão no editor**, que só vale depois de salva (e pode ser desfeita).
+- **Trazer a grade de outro período:** converte por disciplina e só preenche horários vagos, sem passar da carga nem entrar em horário bloqueado.
+
+### RF01-B — Disponibilidade e preferência de dias do docente *(pedidos de 29/11/2026; implementado)*
+- **Dias no campus (G34):** a Coordenação registra, por professor e semestre, em quais dias ele está lotado no campus. Regra geral: **pelo menos 3 dias**, podendo ser os 5 (menos de 3 gera aviso, não trava). Sem registro, não há restrição. A grade só aloca aula nesses dias.
+- **Horários indisponíveis:** marcação por dia e bloco (ex.: aulas em outros cursos), com motivo opcional. A grade recusa aulas nesses horários; ao salvar a disponibilidade, o sistema avisa quais aulas já alocadas ficaram fora.
+- **Preferência de dias (G35):** o docente indica os dias em que prefere estar no campus **somente quando a Coordenação abre um período** (em geral no fim do semestre, para o seguinte; também em caráter extraordinário, no meio do semestre, para adequação a novos calendários), **para todos ou só para alguns docentes**, com datas de início e fim. É **apenas referência**: não garante a alocação, que é decisão da chefia imediata e da Coordenação. Períodos sobrepostos do mesmo semestre não são permitidos quando um vale para todos.
+- **Decisão da Coordenação:** na tela de disponibilidade, a Coordenação vê a preferência de cada professor ao lado dos dias no campus, e **acata** (os dias passam a valer como dias no campus) ou **não acata** (com justificativa opcional). Nova informação do docente com dias diferentes volta a decisão para pendente.
+- **Aproveitar semestres anteriores:** trazer a disponibilidade de outro semestre, de um professor (substitui o semestre aberto) ou de todos os que ainda não têm registro.
+- A tela de disponibilidade tem **entrada própria no menu Operação** e continua acessível pela Grade horária.
+
+### RF01-C — Distribuição automática da grade *(pedidos de 29/11/2026; implementado)*
+- Ponto de partida a ser revisado pela Coordenação; **não salva** sozinha e só ocupa horários vagos.
+- Respeita choque com outras turmas, dias no campus, indisponibilidades e no máximo 2 aulas da mesma disciplina por dia.
+- **Toda turma tem aula de segunda a sexta (G37):** dia da semana vago é restrito a períodos especiais. A função de custo trata dia sem aula como falha gravíssima.
+- **Aproveitamento máximo da turma (G37):** sem janelas desnecessárias entre aulas, sem a turma vir ao campus por **uma aula só**, aulas equilibradas entre os dias, turnos começando no 1º horário e aulas seguidas da mesma disciplina quando caem no mesmo dia. O resultado informa janelas e dias com uma aula só que restarem.
+
+### RF01-D — Distribuição de disciplinas aos docentes (Ofertas) *(pedido de 29/11/2026; implementado)*
+- Na distribuição por turma, uma **barra lateral lista os docentes**, que podem ser arrastados até a disciplina (a caixa de escolha continua como alternativa).
+- Cada docente mostra a **carga semanal** (aulas por semana, por semestre) já alocada **nesta turma** (somada ao vivo) e **em outras turmas e cursos** (G38), com a relação das disciplinas ao passar o mouse.
 
 ### RF02 — Registro de Ausência Docente e Sugestão de Remanejamento
 - Ao registrar a ausência de um docente (data, turma e blocos afetados), o sistema busca automaticamente:
@@ -106,6 +136,7 @@ Professor sempre leciona.
   3. `ASSISTENCIA_ESTUDANTIL`: notificações de alteração alimentar com data/hora e quantitativo.
   4. `CTP`: alinhamentos pedagógicos e PPE.
   5. `LIDERES_TURMA`: repasse rápido de mudança de horário aos estudantes.
+- A tela de Comunicação é um **painel** (G39): atalhos com ícone para *Nova mensagem*, *Resumo semanal*, *Histórico de envios*, *Textos-padrão* e *Contatos e e-mails*, com os últimos envios; cadastros de contato ficam em tela própria, com cada setor recolhido.
 - Suporte a modo **Semiautomático** (texto gerado com 1 clique para WhatsApp Web + log) e **Automático** (via Webhook/Evolution API em container institucional).
 
 ---
@@ -252,3 +283,12 @@ Professor sempre leciona.
 | **G31** | Como a CCA (Coordenação de Controle Acadêmico, a secretaria escolar do curso) participa? | Perfil **CCA**: acompanha todos os diários, só em leitura (sem corrigir, conferir nem enviar lembretes), e consulta calendário e catálogo. Das PPI recebe só o **apanhado geral por turma** (deferidas, indeferidas, em análise), por mensagem pronta da Coordenação, sem nomes nem matrículas | **Aceito (26/11/2026), a partir do teste de 25/11.** Novo perfil `CCA`, canal `CCA` em Comunicação e página "Resumo para a CCA" na PPI. Ela não vê PPI individual, PPE, processos nem ausências. |
 | **G32** | Quando outro docente ocupa o horário de quem faltou, a aula conta para quem? | A aula **não** conta na disciplina de quem faltou: ele ainda deve repô-la para completar a carga horária. O docente que ocupou o horário **pode** contá-lo na disciplina dele | **Aceito (26/11/2026), a partir do teste de 25/11.** A ausência coberta por substituição entra em Reposição de aulas (mesmo prazo do Art. 37) e sai do presumido do faltante. Ao decidir a substituição, a Coordenação escolhe a **disciplina que o substituto ministra no horário** e a aula conta no diário dela (sozinha, se ele só tem uma na turma). Prazo de reposição: o mesmo do Art. 37. Adiantamento continua contando como aula dada. |
 | **G33** | Como montar e ajustar o calendário acadêmico ao longo do ano, com histórico? | **Editor visual**: o ano em meses; clique, Shift+clique (intervalo) e Ctrl+clique (dias soltos) selecionam; a categoria (dia letivo, feriado, ponto facultativo, recesso, encontro pedagógico, avaliações finais, suspensão) vale para a seleção. Sábados e domingos vêm sem aula; podem virar **sábado ou domingo letivo** (com o dia cuja grade vale). **Contadores** ao vivo (letivos por etapa e semestre, feriados, pontos facultativos, sábados e domingos letivos). Cada gravação cria uma **revisão** (quem, quando, motivo opcional, resumo em dias): dá para ver revisões antigas em leitura e restaurar uma (vira revisão nova; nada se apaga). Também inserir os feriados nacionais do ano. Num ano em branco, **criar a partir do anterior** (etapas, semestres, recessos, encontros e avaliações nas mesmas semanas + feriados nacionais). Ao gravar, **prévia de impacto** (ausências, períodos especiais, dias passados) com confirmação | **Aceito (26/11/2026).** `/calendario/editor`. As alterações por formulário, importação e sábados letivos também geram revisões. Domingo letivo é situação extraordinária (contagem, grade e agenda semanal do docente). |
+| **G34** | Como garantir que um professor só receba aulas nos dias em que está no campus e fora dos horários em que dá aula em outros cursos? | **Dias no campus** (3 a 5; menos de 3 só avisa) e **horários indisponíveis** por professor e semestre, cadastrados pela Coordenação; a grade recusa aula fora deles. Sem registro, sem restrição | **Decidido (29/11/2026), implementado.** `/grade/disponibilidade`, com entrada própria no menu Operação. Pode-se aproveitar semestres anteriores (um professor ou todos os sem registro). |
+| **G35** | O professor pode indicar os dias que prefere? | Sim, como **referência** e só em **períodos abertos pela Coordenação** (fim do semestre, ou extraordinário no meio), **para todos ou para alguns**. Não garante a alocação (decisão da chefia imediata e da Coordenação). A Coordenação **acata** (vira dias no campus) ou **não acata**, com justificativa | **Decidido (29/11/2026), implementado.** `/grade/preferencias` (docente) e `/grade/preferencias/periodos` (Coordenação). Permissão `preferencia:informar`. |
+| **G36** | Como o editor da grade evita erros e perda de trabalho? | Arrastar e soltar com alerta imediato de choque; **carga exata** por disciplina (nem mais, nem menos), com o cartão saindo da lista ao completar; destaques de conflito, preferência e janelas; **rascunho automático**, **desfazer/refazer** (Ctrl+Z/Y) e **versões** a cada salvamento manual | **Decidido (29/11/2026), implementado.** Ver RF01-A. O servidor reconfere choque e carga ao salvar. |
+| **G37** | O que a distribuição automática prioriza? | Toda turma com aula **de segunda a sexta** (dia vago só em período especial) e o **máximo aproveitamento da turma**: sem janelas desnecessárias e sem a turma vir por uma aula só | **Decidido (29/11/2026), implementado.** Ver RF01-C; custo e testes em `src/lib/grade/distribuicao.ts`. |
+| **G38** | Como a Coordenação vê a carga do docente ao distribuir disciplinas? | Lista lateral de docentes, arrastável até a disciplina, com a **carga semanal** (aulas por semana) já alocada na turma e em outras turmas e cursos | **Decidido (29/11/2026), implementado.** Ver RF01-D. Referência: CH ÷ 20 (técnica) ou ÷ 40 (anual). |
+| **G39** | Como tornar a Comunicação menos carregada? | **Painel** com atalhos e ícones (nova mensagem, resumo semanal, histórico, textos-padrão, contatos) e cadastros em telas separadas, setores recolhidos | **Decidido (29/11/2026), implementado.** `/comunicacao` e subtelas. |
+| **G40** | Dá para imprimir só parte do calendário? | Sim: **um mês, um intervalo de meses, um semestre ou uma etapa**, além do ano inteiro; o recorte mostra só os meses, etapas, eventos e sábados do período | **Decidido (29/11/2026), implementado.** Menu "Imprimir / PDF" do Calendário; `/calendario/imprimir?de=&ate=&etapa=&sem=`. |
+| **G41** | Como organizar as ações das telas com muitos botões? | **Barra de ações compacta** (ícone e texto visíveis, agrupada por finalidade), padrão no Calendário e na Grade horária; **Minha grade** com a grade em destaque e coluna lateral | **Decidido (29/11/2026), implementado.** Componente `src/components/barra-de-acoes.tsx`. |
+| **G42** | O Dia do professor entra como ponto facultativo em que data? | A data **nacional (15/10)**; a Coordenação ajusta à mão no calendário se o campus adotar outra | **Decidido (29/11/2026).** `feriadosLocais` em `src/lib/calendario/editor.ts`. |

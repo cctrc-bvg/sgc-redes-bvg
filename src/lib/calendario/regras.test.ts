@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisosAvaliacoesFinais, inicioSugeridoAvaliacoes, contarDiasLetivos, datasEntre, dentro, diaDaSemanaISO, prazoDeReposicao, textoPrazoReposicao, EventoSchema, situacaoDasAulas, intervaloDoAno, porMes, semanasDoMes, suspensaoNaData, validarSequencia } from './regras';
+import { COR_TIPO_EVENTO, SIGLA_TIPO_EVENTO, avisosAvaliacoesFinais, inicioSugeridoAvaliacoes, contarDiasLetivos, datasEntre, dentro, diaDaSemanaISO, prazoDeReposicao, textoPrazoReposicao, EventoSchema, situacaoDasAulas, intervaloDoAno, porMes, semanasDoMes, suspensaoNaData, validarSequencia } from './regras';
 
 const ev = (inicio: string, fim: string, suspendeAulas = true, imprevisto = false) => ({ inicio, fim, suspendeAulas, imprevisto });
 
@@ -153,5 +153,16 @@ describe('início sugerido das avaliações finais', () => {
     expect(inicioSugeridoAvaliacoes(['2026-12-18'])).toBe('2026-12-19'); // sábado: avaliações podem cair no sábado
     expect(inicioSugeridoAvaliacoes(['2026-12-19'])).toBe('2026-12-21'); // domingo → segunda
     expect(inicioSugeridoAvaliacoes([])).toBeNull();
+  });
+});
+
+describe('cores e siglas dos tipos de dia', () => {
+  it('não há duas cores nem duas siglas iguais (sem ambiguidade na tela e na impressão)', () => {
+    const cores = (Object.values(COR_TIPO_EVENTO) as string[]).map((c) => c.split(' ').find((x) => x.startsWith('bg-')));
+    expect(new Set(cores).size).toBe(cores.length);
+    const siglas = Object.values(SIGLA_TIPO_EVENTO);
+    expect(new Set(siglas).size).toBe(siglas.length);
+    // nenhuma coincide com as cores dos dias comuns (letivo, fim de semana, sábado letivo)
+    for (const c of cores) expect(['bg-white', 'bg-slate-100', 'bg-if-verde-50', 'bg-if-verde-100']).not.toContain(c);
   });
 });

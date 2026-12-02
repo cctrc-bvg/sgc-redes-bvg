@@ -3,17 +3,23 @@ import Link from 'next/link';
 import { LinkExportar } from '@/components/barra-impressao';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
+import { Alerta } from '@/components/campo';
+import { temPermissao } from '@/lib/auth/rbac';
+import { professoresAptos } from '@/lib/ofertas/consultas';
+import { planejarCopia } from '@/lib/ofertas/copiar';
 import { anoLetivoAtual, lerAnoLetivo } from '@/lib/ofertas/regras';
+import { copiarOfertasDoAnoAnterior } from './actions';
 
 export const metadata: Metadata = { title: 'Ofertas — SGC-Redes' };
 
 const classeBotao =
   'inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100';
 
-export default async function PaginaOfertas({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
-  await exigirPermissao('ofertas:gerenciar');
+export default async function PaginaOfertas({ searchParams }: { searchParams: Promise<{ ano?: string; aviso?: string; n?: string; d?: string; g?: string }> }) {
+  const { usuario } = await exigirPermissao('ofertas:gerenciar');
   const atual = anoLetivoAtual();
-  const anoLetivo = lerAnoLetivo((await searchParams).ano) ?? atual;
+  const sp = await searchParams;
+  const anoLetivo = lerAnoLetivo(sp.ano) ?? atual;
 
   const [turmas, anosComOferta, porProfessor] = await Promise.all([
     prisma.turma.findMany({
@@ -32,6 +38,30 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
   const porAnoCurso = new Map(
     (await prisma.disciplina.groupBy({ by: ['anoCurso'], where: { ativa: true }, _count: true })).map((g) => [g.anoCurso, g._count]),
   );
+  // Ano sem nenhuma oferta e anterior com ofertas: oferece começar a partir do anterior (com prévia do que vai e do que fica).
+  const semOfertas = porProfessor.length === 0;
+  const anteriores = semOfertas
+    ? await prisma.disciplinaOferta.findMany({
+        where: { anoLetivo: anoLetivo - 1 },
+        select: { id: true, turmaId: true, disciplinaId: true, professorId: true, semestreLetivo: true, disciplina: { select: { ativa: true } }, turma: { select: { ativa: true } } },
+      })
+    : [];
+  const previa =
+    anteriores.length > 0
+      ? planejarCopia({
+          ofertas: anteriores,
+          horarios: [],
+          professoresAptos: new Set((await professoresAptos()).map((p) => p.id)),
+          disciplinasAtivas: new Set(anteriores.filter((o) => o.disciplina.ativa).map((o) => o.disciplinaId)),
+          turmasAtivas: new Set(anteriores.filter((o) => o.turma.ativa).map((o) => o.turmaId)),
+          copiarGrade: false,
+        })
+      : null;
+  const podeGrade = temPermissao(usuario, 'grade:editar');
+  const AVISOS: Record<string, string> = {
+    ocupado: `${anoLetivo} já tem ofertas: nada foi copiado.`,
+    'sem-anterior': `${anoLetivo - 1} não tem ofertas para servir de modelo.`,
+  };
   const anos = [...new Set([atual - 1, atual, atual + 1, anoLetivo, ...anosComOferta.map((a) => a.anoLetivo)])].sort();
 
   const carga = new Map<string, { id: string; nome: string; ofertas: number; horas: number }>();
@@ -57,6 +87,42 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
           </Link>
         </div>
       </div>
+
+      {sp.aviso === 'copiado' && (
+        <div className="mt-4">
+          <Alerta tipo="sucesso">
+            Distribuição de {anoLetivo - 1} copiada: {sp.n ?? 0} disciplina(s) com professor
+            {Number(sp.g) > 0 ? `, ${sp.g} horário(s) da grade` : ''}.
+            {Number(sp.d) > 0 ? ` ${sp.d} ficaram de fora (professor sem acesso, disciplina ou turma desativada): distribua à mão em cada turma.` : ''} Confira e ajuste o que mudou.
+          </Alerta>
+        </div>
+      )}
+      {sp.aviso && AVISOS[sp.aviso] && (
+        <div className="mt-4">
+          <Alerta tipo="erro">{AVISOS[sp.aviso]}</Alerta>
+        </div>
+      )}
+      {previa && previa.copiar.length > 0 && (
+        <section aria-labelledby="copiar" className="mt-4 rounded-lg border border-if-verde-700 bg-if-verde-50 p-4">
+          <h2 id="copiar" className="text-lg font-bold text-slate-900">Começar {anoLetivo} a partir de {anoLetivo - 1}</h2>
+          <p className="mt-1 max-w-3xl text-sm text-slate-800">
+            {previa.copiar.length} disciplina(s) com o mesmo professor e turma de {anoLetivo - 1} serão copiadas.
+            {previa.deixadas.length > 0 ? ` ${previa.deixadas.length} ficam de fora (professor sem acesso ativo, disciplina ou turma desativada) e precisam ser distribuídas à mão.` : ''}{' '}
+            Depois é só trocar o que mudou em cada turma.
+          </p>
+          <form action={copiarOfertasDoAnoAnterior} className="mt-3 flex flex-wrap items-center gap-4">
+            <input type="hidden" name="ano" value={anoLetivo} />
+            {podeGrade && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="grade" className="h-5 w-5" /> Copiar também a grade de horários
+              </label>
+            )}
+            <button type="submit" className="inline-flex min-h-11 items-center rounded-md bg-if-verde-700 px-4 font-semibold text-white hover:bg-if-verde-800">
+              Copiar de {anoLetivo - 1}
+            </button>
+          </form>
+        </section>
+      )}
 
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3">
         <div>

@@ -19,8 +19,8 @@ test.describe('Exportação e modelos de planilha', () => {
   for (const rota of ['/turmas', '/usuarios', '/disciplinas', '/ofertas', '/calendario', '/ausencias', '/grade', '/relatorios']) {
     test(`exporta ${rota} em .xlsx e .csv`, async ({ page }) => {
       await page.goto(rota);
-      await baixar(page, /\(\.xlsx\)$/, 'xlsx');
-      const csv = (await baixar(page, /\(\.csv\)$/, 'csv')).toString('utf8');
+      await baixar(page, /\.xlsx\)?$/, 'xlsx');
+      const csv = (await baixar(page, /\.csv\)?$/, 'csv')).toString('utf8');
       expect(csv.split(/\r?\n/).filter(Boolean).length, 'cabeçalho e linhas').toBeGreaterThan(0);
     });
   }

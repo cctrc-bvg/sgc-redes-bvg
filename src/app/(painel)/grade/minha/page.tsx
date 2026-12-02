@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CalendarCheck, UserX } from 'lucide-react';
+import { classeAcao } from '@/components/barra-de-acoes';
 import { QuadroGrade, SeletorPeriodo, type ConteudoCelula } from '@/components/quadro-grade';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { blocosOrdenados, celulasDoProfessor } from '@/lib/grade/consultas';
@@ -15,6 +17,7 @@ import { semanaDoDocente } from '@/lib/painel/servidor';
 import { SemanaDoDocente } from '@/components/semana-docente';
 import { validarDataISO } from '@/lib/alimentacao-engine';
 import { AvisoSabados } from '../sabados/aviso';
+import { janelaAbertaPara } from '@/lib/grade/preferencias';
 
 export const metadata: Metadata = { title: 'Minha grade — SGC-Redes' };
 
@@ -41,6 +44,12 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
     mudancasDoProfessor(usuario.id, hoje, somarDias(hoje, 14)),
     ehDocente(usuario) ? semanaDoDocente(usuario.id, hoje, segunda) : Promise.resolve(null),
   ]);
+  const janelasPreferencia = temPermissao(usuario, 'preferencia:informar')
+    ? await prisma.janelaPreferencia.findMany({ where: { encerradaEm: null }, select: { inicio: true, fim: true, todos: true, docentes: { select: { professorId: true } } } })
+    : [];
+  const preferenciaAberta = janelasPreferencia.some((j) =>
+    janelaAbertaPara({ inicio: dataDoBanco(j.inicio), fim: dataDoBanco(j.fim), encerrada: false, todos: j.todos, docentes: j.docentes.map((d) => d.professorId) }, usuario.id, hoje),
+  );
   const hrefSemana = (iso: string) => `/grade/minha?ano=${anoLetivo}&sem=${semestreLetivo}&semana=${iso}#semana`;
   const convites = await prisma.conviteSubstituicao.findMany({
     where: { professorId: usuario.id, status: 'PENDENTE', ausencia: { dataAula: { gte: dataParaBanco(hoje) } } },
@@ -77,7 +86,7 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
   }
 
   return (
-    <div>
+    <div className="relative lg:left-1/2 lg:w-[min(96vw,100rem)] lg:-translate-x-1/2">
       <nav aria-label="Trilha" className="text-sm">
         <Link href={`/grade?ano=${anoLetivo}&sem=${semestreLetivo}`} className="text-if-verde-700 underline underline-offset-2">
           Grade
@@ -92,14 +101,6 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
         <p className="mt-1 text-slate-700">
           {celulas.length} aula(s) por semana em {new Set(celulas.map((c) => c.turma.nome)).size} turma(s).
         </p>
-        {podeInformar && (
-          <Link
-            href="/ausencias/informar"
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100"
-          >
-            Informar ausência
-          </Link>
-        )}
       </div>
       {params.aviso === 'ausencia-informada' && (
         <div className="mt-4">
@@ -113,8 +114,17 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
           <Alerta tipo="sucesso">Ausência cancelada. A Coordenação não precisa mais decidir a ocupação dos horários.</Alerta>
         </div>
       )}
+      <div className="mt-4">
+        <SeletorPeriodo anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} anos={anosDoSeletor(anoLetivo)} />
+      </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="min-w-0">
+          <QuadroGrade blocos={blocos} celulas={conteudo} legenda={`Grade de ${usuario.nome} em ${anoLetivo}.${semestreLetivo}`} />
+          <AvisoSabados anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} />
+        </div>
+        <aside aria-label="Minha semana, convites e avisos" className="min-w-0 space-y-4">
       {minhasAusencias.length > 0 && (
-        <section aria-labelledby="minhas-ausencias" className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
+        <section aria-labelledby="minhas-ausencias" className="rounded-lg border border-slate-200 bg-white p-4">
           <h2 id="minhas-ausencias" className="font-semibold text-slate-900">
             Minhas ausências ({minhasAusencias.length})
           </h2>
@@ -138,7 +148,7 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
         </section>
       )}
       {convites.length > 0 && (
-        <section aria-labelledby="convites" className="mt-4 rounded-lg border border-if-verde-700 bg-if-verde-50 p-4">
+        <section aria-labelledby="convites" className="rounded-lg border border-if-verde-700 bg-if-verde-50 p-4">
           <h2 id="convites" className="font-semibold text-slate-900">Convites de substituição ({convites.length})</h2>
           <ul className="mt-2 space-y-3">
             {convites.map((c) => {
@@ -154,7 +164,7 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
         </section>
       )}
       {mudancas.length > 0 && (
-        <section aria-labelledby="mudancas" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4">
+        <section aria-labelledby="mudancas" className="rounded-lg border border-amber-300 bg-amber-50 p-4">
           <h2 id="mudancas" className="font-semibold text-slate-900">
             <span aria-hidden="true">⚠ </span>Mudanças nos próximos 14 dias
           </h2>
@@ -171,7 +181,7 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
         </section>
       )}
       {semana && (
-        <div className="mt-6 max-w-3xl">
+        <div>
           <SemanaDoDocente
             dias={semana}
             acumula={acumulaDocencia(usuario)}
@@ -188,13 +198,31 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
           </p>
         </div>
       )}
-      <div className="mt-4">
-        <SeletorPeriodo anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} anos={anosDoSeletor(anoLetivo)} />
+          {(podeInformar || temPermissao(usuario, 'preferencia:informar')) && (
+            <nav aria-label="Ações do docente" className="rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm">
+              <ul className="flex flex-col gap-0.5">
+                {podeInformar && (
+                  <li>
+                    <Link href="/ausencias/informar" className={`${classeAcao} w-full`}>
+                      <UserX aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
+                      Informar ausência
+                    </Link>
+                  </li>
+                )}
+                {temPermissao(usuario, 'preferencia:informar') && (
+                  <li>
+                    <Link href="/grade/preferencias" className={`${classeAcao} w-full`}>
+                      <CalendarCheck aria-hidden="true" focusable="false" className="size-4 shrink-0" strokeWidth={1.9} />
+                      {preferenciaAberta ? 'Informar preferência de dias' : 'Minha preferência de dias'}
+                      {preferenciaAberta && <span className="ml-auto rounded bg-if-verde-50 px-1.5 text-xs font-semibold text-if-verde-800 ring-1 ring-if-verde-700">período aberto</span>}
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          )}
+        </aside>
       </div>
-      <div className="mt-6">
-        <QuadroGrade blocos={blocos} celulas={conteudo} legenda={`Grade de ${usuario.nome} em ${anoLetivo}.${semestreLetivo}`} />
-      </div>
-      <AvisoSabados anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} />
     </div>
   );
 }

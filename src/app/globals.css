@@ -39,3 +39,11 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Textos só para leitor de tela (.sr-only) são posicionados de forma absoluta. Dentro de uma tabela larga que rola
+ * por dentro (overflow-x-auto), sem um pai posicionado eles escapam e alargam a página inteira no celular.
+ */
+.overflow-x-auto {
+  position: relative;
+}
