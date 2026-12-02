@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { TELAS_COM_BARRA } from '@/lib/telas-com-barra';
 
 /** Tópico da Ajuda que explica cada parte do sistema (o mais específico primeiro). */
 const TOPICO_DA_ROTA: readonly [string, string][] = [
@@ -16,6 +17,7 @@ const TOPICO_DA_ROTA: readonly [string, string][] = [
   ['/comunicacao', 'comunicacao'],
   ['/ppe', 'ppe'],
   ['/ppi', 'ppi'],
+  ['/inclusao', 'inclusao'],
   ['/diarios', 'diarios'],
   ['/processos', 'processos'],
   ['/relatorios', 'relatorios'],
@@ -35,8 +37,9 @@ export const topicoDaRota = (caminho: string): string | null => {
 
 /** Link discreto "Como funciona esta tela" para o tópico certo da Ajuda; não aparece na impressão. */
 export function AjudaDaTela() {
-  const topico = topicoDaRota(usePathname());
-  if (!topico) return null;
+  const caminho = usePathname();
+  const topico = topicoDaRota(caminho);
+  if (!topico || (TELAS_COM_BARRA as readonly string[]).includes(caminho)) return null;
   return (
     <p className="mb-2 text-right text-sm print:hidden">
       <Link href={`/ajuda/${topico}`} className="text-if-verde-700 underline underline-offset-2">

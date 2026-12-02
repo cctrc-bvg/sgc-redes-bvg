@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { Plus } from 'lucide-react';
 import type { TipoProcesso } from '@prisma/client';
 import { Alerta } from '@/components/campo';
 import { prisma } from '@/lib/db';
@@ -43,19 +45,15 @@ export default async function PaginaProcessos({ searchParams }: { searchParams: 
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Processos SEI e atendimentos</h1>
-          <p className="mt-1 text-slate-700">
-            Quadro por etapa (RF09). {podeSigilo ? 'Itens sigilosos aparecem só para a Coordenação.' : ''}
-          </p>
-        </div>
-        {podeGerenciar && (
-          <Link href="/processos/novo" className="inline-flex min-h-11 items-center rounded-md bg-if-verde-700 px-4 font-semibold text-white hover:bg-if-verde-800">
-            Novo item
-          </Link>
-        )}
-      </div>
+      <h1 className="text-2xl font-bold text-slate-900">Processos SEI e atendimentos</h1>
+      <p className="mt-1 text-slate-700">
+        Quadro por etapa (RF09). {podeSigilo ? 'Itens sigilosos aparecem só para a Coordenação.' : ''}
+      </p>
+      <BarraDeAcoes
+        rotulo="Ações de processos"
+        ajuda="processos"
+        grupos={[{ titulo: 'Criar', acoes: podeGerenciar ? [{ href: '/processos/novo', rotulo: 'Novo item', Icone: Plus, destaque: true }] : [] }]}
+      />
 
       {aviso && AVISOS[aviso] && (
         <div className="mt-4">

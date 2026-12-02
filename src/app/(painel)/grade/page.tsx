@@ -7,6 +7,8 @@ import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { temPermissao } from '@/lib/auth/rbac';
 import { anosDoSeletor, periodoDaUrl } from '@/lib/grade/regras';
+import { conferirGradesSalvas } from '@/lib/grade/consultas';
+import { NOME_GRUPO, type GrupoAchado } from '@/lib/grade/conferencia';
 
 export const metadata: Metadata = { title: 'Grade — SGC-Redes' };
 
@@ -28,6 +30,12 @@ export default async function PaginaGrade({ searchParams }: { searchParams: Prom
     prisma.gradeHorario.count({ where: { anoLetivo, semestreLetivo, oferta: { professorId: usuario.id } } }),
   ]);
 
+  // Resumo da conferência das grades salvas (só para quem edita a grade).
+  const conferencia = temPermissao(usuario, 'grade:editar') ? await conferirGradesSalvas(anoLetivo, semestreLetivo) : null;
+  const achadosPorTurma = new Map<string, number>();
+  for (const a of conferencia?.achados ?? []) if (a.turmaId) achadosPorTurma.set(a.turmaId, (achadosPorTurma.get(a.turmaId) ?? 0) + 1);
+  const porGrupo = (Object.keys(NOME_GRUPO) as GrupoAchado[]).map((g) => ({ g, n: conferencia?.achados.filter((a) => a.grupo === g).length ?? 0 }));
+
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Grade horária</h1>
@@ -35,6 +43,25 @@ export default async function PaginaGrade({ searchParams }: { searchParams: Prom
       <div className="mt-4">
         <SeletorPeriodo anoLetivo={anoLetivo} semestreLetivo={semestreLetivo} anos={anosDoSeletor(anoLetivo)} />
       </div>
+
+      {conferencia && conferencia.aulasConferidas > 0 && (
+        <section aria-labelledby="conf-resumo" className={`mt-4 rounded-lg border p-4 text-sm ${conferencia.achados.length ? 'border-amber-400 bg-amber-50' : 'border-if-verde-700 bg-if-verde-50'}`}>
+          <h2 id="conf-resumo" className="font-semibold text-slate-900">
+            <span aria-hidden="true">{conferencia.achados.length ? '◐ ' : '✔ '}</span>
+            {conferencia.achados.length
+              ? `Conferência das grades salvas: ${conferencia.achados.length} ponto(s) para olhar`
+              : `Conferência das grades salvas: nada a corrigir em ${conferencia.turmasConferidas} turma(s)`}
+          </h2>
+          {conferencia.achados.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-slate-800">
+              {porGrupo.map(({ g, n }) => (
+                <li key={g} className={n ? 'font-semibold' : ''}>{NOME_GRUPO[g]}: {n}</li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-slate-700">Os detalhes ficam em "Conferir todas as turmas", no editor de cada grade. Só as grades salvas entram na conta.</p>
+        </section>
+      )}
 
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <li className={`${classeCartao} border-if-verde-700`}>
@@ -47,7 +74,10 @@ export default async function PaginaGrade({ searchParams }: { searchParams: Prom
         {turmas.map((t) => (
           <li key={t.id} className={classeCartao}>
             <h2 className="font-semibold text-slate-900">{t.nome}</h2>
-            <p className="mt-1 flex-1 text-sm text-slate-700">{t._count.gradeHoraria} aula(s) por semana na grade.</p>
+            <p className="mt-1 flex-1 text-sm text-slate-700">
+              {t._count.gradeHoraria} aula(s) por semana na grade.
+              {achadosPorTurma.get(t.id) ? <span className="mt-1 block font-semibold text-amber-900"><span aria-hidden="true">◐ </span>{achadosPorTurma.get(t.id)} ponto(s) a conferir</span> : null}
+            </p>
             <Link href={`/grade/turma/${t.id}${periodo}`} className={classeLink}>
               Ver grade<span className="sr-only"> de {t.nome}</span>
             </Link>
@@ -57,6 +87,7 @@ export default async function PaginaGrade({ searchParams }: { searchParams: Prom
 
       <BarraDeAcoes
         rotulo="Ações da grade horária"
+        ajuda="grade"
         grupos={[
           {
             titulo: 'Gerenciar',

@@ -3,12 +3,14 @@
 import { useActionState } from 'react';
 import { Alerta, BotaoPrimario } from '@/components/campo';
 import { salvarPreferencia, type EstadoPreferencia } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 export function FormularioPreferencia(props: { janelaId: string; dias: { numero: number; nome: string }[]; marcados: number[]; observacao: string }) {
   const [estado, acao, enviando] = useActionState<EstadoPreferencia | undefined, FormData>(salvarPreferencia, undefined);
   const marcados = new Set(props.marcados);
   return (
     <form action={acao} className="space-y-4">
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       <input type="hidden" name="janelaId" value={props.janelaId} />
       <fieldset>

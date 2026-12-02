@@ -27,7 +27,7 @@ export async function salvarDistribuicao(_estado: EstadoDistribuicao | undefined
   const anoLetivo = lerAnoLetivo(formData.get('anoLetivo'));
   const turma = await prisma.turma.findUnique({ where: { id: String(formData.get('turmaId') ?? '') } });
   if (!anoLetivo || !turma) return { mensagem: 'Turma ou ano letivo inválido. Volte à lista de ofertas e tente de novo.' };
-  if (!turma.anoCurso) return { mensagem: 'Esta turma não tem o ano do curso definido.' };
+  if (!turma.anoCurso && !turma.noturna) return { mensagem: 'Esta turma não tem o ano do curso definido.' };
 
   // A lista de disciplinas vem do banco; ids extras enviados no formulário são ignorados.
   const disciplinas = await disciplinasDaDistribuicao({ id: turma.id, anoCurso: turma.anoCurso }, anoLetivo);

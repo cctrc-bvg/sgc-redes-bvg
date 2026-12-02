@@ -12,7 +12,7 @@ import { TurmaSchema, verificarExclusaoTurma, verificarTrocaAnoCurso, type Dados
 
 // O id da turma chega por campo oculto, nunca por `acao.bind(null, id)` (ver usuarios/actions.ts).
 
-const CAMPOS = ['codigo', 'nome', 'anoCurso', 'qtdAlunosAtivos', 'qtdMediaLancheManha', 'qtdMediaAlmoco', 'qtdMediaLancheTarde'] as const;
+const CAMPOS = ['codigo', 'nome', 'anoCurso', 'noturna', 'qtdAlunosAtivos', 'qtdMediaLancheManha', 'qtdMediaAlmoco', 'qtdMediaLancheTarde'] as const;
 type ErrosCampos = Partial<Record<(typeof CAMPOS)[number], string[]>>;
 
 export type EstadoTurma = {
@@ -24,7 +24,7 @@ export type EstadoTurma = {
 };
 
 function lerFormulario(formData: FormData) {
-  return Object.fromEntries(CAMPOS.map((c) => [c, String(formData.get(c) ?? '')])) as Record<(typeof CAMPOS)[number], string>;
+  return Object.fromEntries(CAMPOS.map((c) => [c, String(formData.get(c) ?? '')])) as Record<(typeof CAMPOS)[number], string>; // 'noturna' vem 'on' ou vazio
 }
 
 function erroDeUnicidade(e: unknown): ErrosCampos | null {

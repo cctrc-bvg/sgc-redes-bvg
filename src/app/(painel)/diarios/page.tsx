@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
 import { redirect } from 'next/navigation';
 import { Alerta } from '@/components/campo';
 import { SeletorPeriodo } from '@/components/quadro-grade';
@@ -84,6 +85,7 @@ export default async function PaginaDiarios({ searchParams }: { searchParams: Pr
       <p className="mt-1 text-slate-700">
         Aulas ministradas × previstas por disciplina e turma (RF08), conforme o diário no sistema acadêmico.
       </p>
+      <BarraDeAcoes rotulo="Ações de diários" ajuda="diarios" grupos={[]} />
       {verTodos && edita && (
         <p className="mt-2 text-sm">
           <Link href={`/diarios/conferencia?ano=${anoLetivo}&sem=${semestreLetivo}`} className="font-semibold text-if-verde-700 underline underline-offset-2">

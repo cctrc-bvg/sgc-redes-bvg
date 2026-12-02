@@ -17,3 +17,29 @@ test('telas do docente não estouram a largura no celular', async ({ page }) => 
   }
   expect(estouros).toEqual([]);
 });
+
+// Telas da Coordenação (Inclusão/PEI-AC, PPI, grade, cadastros) também cabem no celular.
+const TELAS_COORDENACAO = [
+  '/inclusao',
+  '/inclusao/documentos/pei-ac',
+  '/inclusao/documentos/parecer-descritivo',
+  '/ppi',
+  '/ppi/nova',
+  '/ppi/declaracoes',
+  '/grade',
+  '/turmas',
+  '/ofertas',
+  '/turmas/importar',
+];
+
+test('telas da Coordenação (Inclusão, PPI, grade, cadastros) não estouram a largura no celular', async ({ page }) => {
+  test.setTimeout(240_000);
+  await entrar(page, 'coordenacao');
+  const estouros: string[] = [];
+  for (const rota of TELAS_COORDENACAO) {
+    await page.goto(rota);
+    const { rolagem, largura } = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, largura: document.documentElement.clientWidth }));
+    if (rolagem > largura) estouros.push(`${rota}: ${rolagem}px para ${largura}px`);
+  }
+  expect(estouros).toEqual([]);
+});

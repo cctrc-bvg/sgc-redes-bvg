@@ -16,7 +16,13 @@ describe('DisciplinaSchema', () => {
       exigePratica: false,
       nucleo: 'PROPEDEUTICO',
       anoCurso: 1,
+      avulsa: false,
     });
+  });
+
+  it('disciplina avulsa dispensa núcleo e ano do curso e aceita só o 1º/2º semestre letivo', () => {
+    expect(DisciplinaSchema.parse({ nome: 'Redes Superior', cargaHoraria: '60', avulsa: 'on', semestreCurso: '2' })).toMatchObject({ avulsa: true, nucleo: null, anoCurso: null, semestreCurso: 2 });
+    expect(mensagem({ nome: 'Redes Superior', cargaHoraria: '60', avulsa: 'on', semestreCurso: '4' }, 'semestreCurso')).toMatch(/1º ou o 2º/);
   });
 
   it('exige núcleo e ano do curso', () => {

@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { Alerta, BotaoPrimario, Campo, Selecao } from '@/components/campo';
 import { criarAcrescimo, type EstadoAcrescimo } from '../actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 const REFEICOES = [
   { valor: 'LANCHE_MANHA', rotulo: 'Lanche da manhã (09:30)' },
@@ -16,6 +17,7 @@ export function FormularioAcrescimo({ turmas, hoje }: { turmas: { id: string; no
   const erroRefeicoes = estado?.erros?.refeicoes;
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo="erro">{estado.mensagem}</Alerta>}
       <div className="grid gap-5 sm:grid-cols-2">
         <Selecao

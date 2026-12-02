@@ -44,12 +44,12 @@ Numeração própria (NR) para não confundir com os RF do FSD. Esforço em dias
 | NR03 | Roteiro "Preparar o ano letivo" com estado de cada passo | U3 | 2 | Sim |
 | NR04 | Copiar ofertas e grade do ano anterior, com prévia | U4 | 3 | Sim |
 | NR05 | Ajuda contextual em cada tela e glossário | U5 | 1,5 | Sim |
-| NR06 | Aviso ao sair de formulário não salvo | U6 | 1 | Depois |
-| NR07 | Resumo e "desfazer" nas decisões de ausência | U7 | 1,5 | Depois |
-| NR08 | Cartão "Semana" na tela inicial da Coordenação | U8 | 3 | Depois |
-| NR09 | Ordenação por coluna | U9 | 1 | Depois |
+| NR06 | Aviso ao sair de formulário não salvo | U6 | 1 | **Feito** (30/11/2026) |
+| NR07 | Resumo e "desfazer" nas decisões de ausência | U7 | 1,5 | **Feito** (30/11/2026) |
+| NR08 | Cartão "Semana" na tela inicial da Coordenação (ausências, pendências e eventos; refeições e diários ficaram de fora) | U8 | 3 | **Feito** (30/11/2026) |
+| NR09 | Ordenação por coluna (Usuários, Turmas, Disciplinas e Ausências feitas; falta Diários e PPE/PPI) | U9 | 1 | Parcial |
 | NR10 | Revisão para celular das telas do docente | U10 | 1,5 | Sim |
-| NR11 | Comparação do calendário com o ano anterior | U11 | 1 | Depois |
+| NR11 | Comparação do calendário com o ano anterior (total, etapas, sábados e meses; a conferência contra o calendário oficial segue manual) | U11 | 1 | **Feito** (30/11/2026) |
 | NR12 | **Teste de usabilidade** com Coordenação, um docente e a Assistência Estudantil, e ajustes | todos | 3 | Sim |
 | | **Total** | | **21 dias** | **10,5 dias para o 2027.1** |
 
@@ -68,7 +68,8 @@ Ordem de trabalho: o que reduz risco no 2027.1 primeiro, em entregas pequenas, c
 | 5 | NR05 Ajuda em cada tela e glossário | **Feito** ("Como funciona esta tela" e Glossário no topo de cada tela) |
 | 6 | NR10 revisão para celular das telas do docente | **Feito** (30/11/2026: medido em 375 px; o calendário estourava a largura e foi corrigido; `e2e/celular.spec.ts` protege) |
 | 7 | NR12 teste de usabilidade com usuários | Depende do usuário |
-| 8 | NR06, NR07, NR08, NR09, NR11 | Depois do piloto |
+| 8 | NR06 | **Feito** (`AvisoAoSair` em 16 formulários longos; `e2e/aviso-ao-sair.spec.ts`; não cobre links internos do Next) |
+| 9 | NR07, NR08, NR09, NR11 | Depois do piloto |
 
 ## 4. Progresso do desenvolvimento
 

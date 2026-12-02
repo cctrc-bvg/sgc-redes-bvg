@@ -74,6 +74,7 @@ export async function abrirPeriodoPreferencia(_estado: EstadoJanela | undefined,
 
   // Evita períodos repetidos: o docente veria o mesmo semestre duas vezes.
   const hoje = hojeEmFortaleza();
+  if (v.data.fim < hoje) return { erros: { fim: ['O término já passou. Escolha uma data de hoje em diante.'] }, mensagem: 'Confira os campos indicados.' };
   const ativas = await prisma.janelaPreferencia.findMany({
     where: { anoLetivo: v.data.anoLetivo, semestreLetivo: v.data.semestreLetivo, encerradaEm: null, fim: { gte: dataParaBanco(hoje) } },
     select: { todos: true, inicio: true, fim: true },

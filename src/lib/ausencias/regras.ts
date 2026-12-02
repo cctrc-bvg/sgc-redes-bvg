@@ -67,16 +67,16 @@ export const NOME_STATUS: Record<StatusAusencia, string> = {
 export const DIAS_RETROATIVOS = 30;
 export const DIAS_ANTECEDENCIA_MAXIMA = 366;
 
-/** Rótulo curto do bloco, igual ao campo `blocosAfetados`: M1…M4 (manhã), T1…T4 (tarde). */
-export const codigoBloco = (b: Pick<BlocoDia, 'turno' | 'ordem'>) => `${b.turno === 'MANHA' ? 'M' : 'T'}${b.ordem}`;
+/** Rótulo curto do bloco, igual ao campo `blocosAfetados`: M1…M4 (manhã), T1…T4 (tarde), N1…N4 (noite). */
+export const codigoBloco = (b: Pick<BlocoDia, 'turno' | 'ordem'>) => `${b.turno === 'MANHA' ? 'M' : b.turno === 'NOITE' ? 'N' : 'T'}${b.ordem}`;
 
 /** Ex.: "Manhã A (07:30–08:30)". */
 export function descreverBloco(b: BlocoDia): string {
-  return `${b.turno === 'MANHA' ? 'Manhã' : 'Tarde'} ${String.fromCharCode(64 + b.ordem)} (${b.horaInicio}–${b.horaFim})`;
+  return `${b.turno === 'MANHA' ? 'Manhã' : b.turno === 'NOITE' ? 'Noite' : 'Tarde'} ${String.fromCharCode(64 + b.ordem)} (${b.horaInicio}–${b.horaFim})`;
 }
 
 /** Posição do bloco no dia: manhã antes da tarde, depois a ordem. */
-export const posicaoNoDia = (b: Pick<BlocoDia, 'turno' | 'ordem'>) => (b.turno === 'MANHA' ? 0 : 100) + b.ordem;
+export const posicaoNoDia = (b: Pick<BlocoDia, 'turno' | 'ordem'>) => (b.turno === 'MANHA' ? 0 : b.turno === 'NOITE' ? 200 : 100) + b.ordem;
 
 /** Data de hoje (AAAA-MM-DD) no fuso de Fortaleza. */
 export function hojeEmFortaleza(agora: Date = new Date()): string {

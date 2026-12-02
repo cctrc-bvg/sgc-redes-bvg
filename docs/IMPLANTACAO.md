@@ -202,7 +202,7 @@ a perda máxima de dados se a VM se perder, cai de 24 para cerca de 6 horas. O c
 - [ ] Entrar com o e-mail da Coordenação, trocar a senha provisória.
 - [ ] **Comunicação → Grupos e setores:** e-mail institucional e saudação de cada grupo (CAE, nutricionista, CTP,
       Gestão, líderes de turma).
-- [ ] Cadastrar (ou importar por planilha) usuários, turmas, disciplinas, ofertas, grade e calendário do ano.
+- [ ] Cadastrar (ou importar por planilha, seguindo o [Guia de planilhas](GUIA_DE_PLANILHAS.md)) usuários, turmas, disciplinas, ofertas, grade e calendário do ano.
 - [ ] Conferir um backup gerado pelo cron no dia seguinte e a cópia fora da VM.
 - [ ] Registrar o endereço, a localização dos backups e quem tem acesso no documento da TI.
 

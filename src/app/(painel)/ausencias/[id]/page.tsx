@@ -30,7 +30,7 @@ import { carregarAno } from '@/lib/calendario/servidor';
 import { prazoDeReposicao, textoPrazoReposicao } from '@/lib/calendario/regras';
 import { FormularioEnvio } from '../../comunicacao/formulario-envio';
 import { SituacaoAusencia } from '../situacao';
-import { FormularioCancelamento, FormularioConvite, FormularioDecisao, type HorarioDecisao } from './formularios';
+import { FormularioCancelamento, FormularioConvite, FormularioDecisao, FormularioDesfazer, type HorarioDecisao } from './formularios';
 
 export const metadata: Metadata = { title: 'Ausência — SGC-Redes' };
 
@@ -41,11 +41,11 @@ const SITUACAO_HORARIO = {
   dispensa: '⏹ Turma dispensada',
 } as const;
 
-export default async function PaginaAusencia({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }> }) {
+export default async function PaginaAusencia({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string; cancelados?: string }> }) {
   const { usuario } = await exigirPermissao('ausencias:registrar');
   const podeComunicar = temPermissao(usuario, 'comunicacao:enviar');
   const { id } = await params;
-  const { aviso } = await searchParams;
+  const { aviso, cancelados: avisosCancelados } = await searchParams;
   const dados = await carregarAusencia(id);
   if (!dados) notFound();
   const { registro, dia, ausencia, alertas, horarios, mensagens, dataISO } = dados;
@@ -186,6 +186,15 @@ export default async function PaginaAusencia({ params, searchParams }: { params:
         </div>
       )}
 
+      {aviso === 'decisao-desfeita' && (
+        <div className="mt-4">
+          <Alerta tipo="sucesso">
+            Decisão desfeita: os horários voltaram a ficar sem decisão.
+            {Number(avisosCancelados) > 0 && ` ${Number(avisosCancelados)} aviso(s) de refeição cancelado(s).`}
+          </Alerta>
+        </div>
+      )}
+
       {aviso === 'registrada' && (
         <div className="mt-4">
           <Alerta tipo="sucesso">Ausência registrada. Decida quem ocupa cada horário abaixo.</Alerta>
@@ -211,6 +220,7 @@ export default async function PaginaAusencia({ params, searchParams }: { params:
           aula posterior da turma para o horário vago. Dispensar é o último recurso.
         </p>
         <FormularioDecisao ausenciaId={id} horarios={horariosDecisao} justificativa={registro.justificativa ?? ''} reposicao={registro.status === 'REPOSICAO_AGENDADA'} />
+        {minhas.size > 0 && <FormularioDesfazer ausenciaId={id} />}
       </section>
 
       {(pendentes.length > 0 || convites.length > 0) && (

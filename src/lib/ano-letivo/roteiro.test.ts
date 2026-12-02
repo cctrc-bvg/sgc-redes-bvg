@@ -16,7 +16,7 @@ describe('roteiro de preparação do ano letivo', () => {
   it('ano em branco: o que precisa ser feito aparece na ordem, com o caminho', () => {
     const p = montarRoteiro({ ...pronto, eventos: 0, etapasCadastradas: 0, semestresCadastrados: 0, porEtapa: [null, null, null, null], diasLetivos: 0, disciplinasSemProfessor: 30, turmasSemGrade: [3, 3], canaisComEmail: 0 });
     const estado = Object.fromEntries(p.map((x) => [x.id, x.estado]));
-    expect(estado).toMatchObject({ calendario: 'falta', etapas: 'falta', 'dias-letivos': 'falta', ofertas: 'falta', grade: 'falta', comunicacao: 'atencao' });
+    expect(estado).toMatchObject({ calendario: 'falta', etapas: 'falta', 'dias-letivos': 'falta', ofertas: 'falta', 'grade-1': 'falta', 'grade-2': 'falta', comunicacao: 'atencao' });
     expect(p[0]!.id).toBe('calendario');
     expect(p.find((x) => x.id === 'etapas')!.href).toContain('calcular=1');
   });
@@ -27,5 +27,14 @@ describe('roteiro de preparação do ano letivo', () => {
     expect(d.estado).toBe('atencao');
     expect(d.detalhe).toContain('198');
     expect(d.detalhe).toContain('N2 48');
+  });
+
+  it('diferencia a grade do 1º semestre pronta da dos dois semestres prontos', () => {
+    const so1 = Object.fromEntries(montarRoteiro({ ...pronto, turmasSemGrade: [0, 3] }).map((x) => [x.id, x]));
+    expect(so1['grade-1']!.estado).toBe('feito');
+    expect(so1['grade-2']!.estado).toBe('falta');
+    expect(so1['grade-2']!.detalhe).toContain('1º já está pronto');
+    const ambos = Object.fromEntries(montarRoteiro(pronto).map((x) => [x.id, x.estado]));
+    expect(ambos).toMatchObject({ 'grade-1': 'feito', 'grade-2': 'feito' });
   });
 });

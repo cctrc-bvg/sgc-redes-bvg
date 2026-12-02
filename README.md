@@ -37,6 +37,7 @@ Sistema web gratuito, de código aberto e auto-hospedado para apoiar a rotina op
 | Para quem | Documento |
 | :--- | :--- |
 | Usuários do sistema | **Ajuda** dentro do sistema (`/ajuda`, com PDF em `/ajuda/manual`) e o [Manual do usuário](docs/MANUAL_DO_USUARIO.md) |
+| Coordenação: preencher e importar planilhas | [Guia de planilhas](docs/GUIA_DE_PLANILHAS.md) (também em **Ajuda › Planilhas**) |
 | Quem quer contribuir | [Como contribuir](CONTRIBUTING.md) e o [Guia do contribuidor](docs/desenvolvimento/GUIA_DO_CONTRIBUIDOR.md) |
 | Fluxos de uso | [Fluxos do sistema](docs/FLUXOS.md): diagramas de cada fluxo, quem faz cada etapa, em que tela e em que parte do código, e a análise de gargalos |
 | Regras de negócio | [Especificação Funcional (FSD)](docs/FSD.md) |

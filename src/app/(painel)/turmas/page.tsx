@@ -1,15 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LinkExportar } from '@/components/barra-impressao';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { Download, Plus, Upload } from 'lucide-react';
 import { Alerta } from '@/components/campo';
+import { ColunaOrdenavel } from '@/components/busca-lista';
+import { compararValores, lerOrdem } from '@/lib/lista';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 
 export const metadata: Metadata = { title: 'Turmas — SGC-Redes' };
 
-export default async function PaginaTurmas({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
+export default async function PaginaTurmas({ searchParams }: { searchParams: Promise<{ aviso?: string; ordem?: string }> }) {
   await exigirPermissao('turmas:gerenciar');
-  const { aviso } = await searchParams;
+  const { aviso, ordem: ordemPedida } = await searchParams;
+  const ordem = lerOrdem(ordemPedida, ['nome', 'ano', 'estudantes', 'situacao']);
   const turmas = await prisma.turma.findMany({
     orderBy: [{ ativa: 'desc' }, { anoCurso: { sort: 'asc', nulls: 'last' } }, { nome: 'asc' }],
     select: {
@@ -17,6 +21,7 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
       codigo: true,
       nome: true,
       anoCurso: true,
+      noturna: true,
       ativa: true,
       qtdAlunosAtivos: true,
       qtdMediaLancheManha: true,
@@ -24,6 +29,10 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
       qtdMediaLancheTarde: true,
     },
   });
+  if (ordem) {
+    const chave = (t: (typeof turmas)[number]) => (ordem.campo === 'nome' ? t.nome : ordem.campo === 'ano' ? t.anoCurso : ordem.campo === 'estudantes' ? t.qtdAlunosAtivos : t.ativa ? 0 : 1);
+    turmas.sort((a, b) => compararValores(chave(a), chave(b), ordem.desc) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
   const ativas = turmas.filter((t) => t.ativa).length;
 
   return (
@@ -37,13 +46,15 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
               `${ativas} ativa(s)${turmas.length > ativas ? ` · ${turmas.length - ativas} desativada(s)` : ''}.`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <LinkExportar href="/exportar/turmas" />
-          <Link href="/turmas/nova" className="inline-flex min-h-11 items-center rounded-md bg-if-verde-700 px-4 font-semibold text-white hover:bg-if-verde-800">
-            Cadastrar turma
-          </Link>
-        </div>
       </div>
+
+      <BarraDeAcoes rotulo="Ações de turmas" ajuda="cadastros" grupos={[
+          { titulo: 'Planilhas', acoes: [
+            { href: '/exportar/turmas', rotulo: 'Exportar .xlsx', Icone: Download, arquivo: true },
+            { href: '/exportar/turmas?formato=csv', rotulo: 'Exportar .csv', Icone: Download, arquivo: true },
+          ] },
+          { titulo: 'Cadastro', acoes: [{ href: '/turmas/nova', rotulo: 'Cadastrar turma', Icone: Plus, destaque: true }] }
+        ]} />
 
       {aviso === 'excluida' && (
         <div className="mt-4">
@@ -61,13 +72,13 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
             <caption className="sr-only">Turmas, com ano do curso, estudantes ativos, médias de refeição e situação</caption>
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Turma</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Ano do curso</th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">Estudantes ativos</th>
+                <ColunaOrdenavel base="/turmas" campo="nome" ordem={ordem}>Turma</ColunaOrdenavel>
+                <ColunaOrdenavel base="/turmas" campo="ano" ordem={ordem}>Ano do curso</ColunaOrdenavel>
+                <ColunaOrdenavel base="/turmas" campo="estudantes" ordem={ordem} className="text-right">Estudantes ativos</ColunaOrdenavel>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">
                   Refeições <span className="font-normal">(manhã / almoço / tarde)</span>
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">Situação</th>
+                <ColunaOrdenavel base="/turmas" campo="situacao" ordem={ordem}>Situação</ColunaOrdenavel>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -80,7 +91,9 @@ export default async function PaginaTurmas({ searchParams }: { searchParams: Pro
                     <span className="block text-slate-600">{t.codigo}</span>
                   </th>
                   <td className="px-4 py-3">
-                    {t.anoCurso ? (
+                    {t.noturna ? (
+                      'Noturna'
+                    ) : t.anoCurso ? (
                       `${t.anoCurso}º ano`
                     ) : (
                       <span className="inline-flex items-center gap-1 font-semibold text-if-vermelho-700">

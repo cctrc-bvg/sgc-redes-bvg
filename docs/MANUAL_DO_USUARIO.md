@@ -19,12 +19,13 @@ processos e relatórios. Ele complementa os sistemas oficiais (SUAP/Q-Acadêmico
 8. [PPI (40 horas)](#8-ppi-40-horas)
 9. [Diários](#9-diários)
 10. [Processos SEI](#10-processos-sei)
-11. [Relatórios](#11-relatórios)
-12. [Cadastros: usuários, turmas, disciplinas e ofertas](#12-cadastros-usuários-turmas-disciplinas-e-ofertas)
-13. [Planilhas, impressão e PDF](#13-planilhas-impressão-e-pdf)
-14. [Glossário: o que significa cada termo](#14-glossário-o-que-significa-cada-termo)
-15. [Privacidade, segurança e auditoria](#15-privacidade-segurança-e-auditoria)
-16. [Quem vê o quê](#16-quem-vê-o-quê)
+11. [Inclusão: PEI-AC](#11-inclusão-pei-ac)
+12. [Relatórios](#12-relatórios)
+13. [Cadastros: usuários, turmas, disciplinas e ofertas](#13-cadastros-usuários-turmas-disciplinas-e-ofertas)
+14. [Planilhas, impressão e PDF](#14-planilhas-impressão-e-pdf)
+15. [Glossário: o que significa cada termo](#15-glossário-o-que-significa-cada-termo)
+16. [Privacidade, segurança e auditoria](#16-privacidade-segurança-e-auditoria)
+17. [Quem vê o quê](#17-quem-vê-o-quê)
 
 ## 1. Primeiros passos
 
@@ -38,7 +39,7 @@ No sistema: `/painel` · disponível para todos os perfis.
 - Trocar a senha provisória no primeiro acesso (obrigatório).
 - Na tela inicial, ver primeiro o que precisa da sua atenção agora (do mais urgente ao menos), com um botão para resolver cada item.
 - Abrir "Todas as funções" com um clique: cada função tem um ícone, o mesmo do menu do cabeçalho. Sem pendências, o menu já vem aberto.
-- Acompanhar a agenda: o professor vê a própria semana (aulas, feriados, substituições); a Assistência Estudantil, as refeições previstas para hoje e amanhã; os demais perfis, o mês do calendário acadêmico e os próximos eventos (a Coordenação, também as ausências de hoje).
+- Acompanhar a agenda: o professor vê a própria semana (aulas, feriados, substituições); a Assistência Estudantil, as refeições previstas para hoje e amanhã; os demais perfis, o mês do calendário acadêmico e os próximos eventos (a Coordenação, também as ausências de hoje e o cartão “Semana”, de segunda a sexta, com ausências, quantas estão sem decisão e os eventos do calendário).
 - Se você tem um cargo (Coordenação, Direção, CTP) e também leciona, ver tudo junto: o que é do cargo em verde e o que é da docência em azul, sempre com o nome "Docência" escrito.
 - Voltar à tela inicial de qualquer página pelo botão "Início" do cabeçalho.
 - Informar seu WhatsApp e dizer se aceita recebê-lo pelo sistema (Meu contato).
@@ -112,6 +113,8 @@ flowchart LR
 - **Por que algumas ações aparecem em azul?** Para quem tem um cargo e também leciona, azul (com o selo "Docência") marca o que é da sua docência; verde, o que é do cargo. Quem tem um papel só não vê essa distinção.
 - **Onde ficaram as outras funções na tela inicial?** Em "Todas as funções", logo abaixo das pendências: clique para abrir. Elas também estão nos menus do cabeçalho.
 - **Preciso usar meu WhatsApp pessoal?** Não. Todas as comunicações funcionam pelo e-mail institucional; o WhatsApp é opcional.
+- **Digitei bastante coisa e fechei a aba sem querer. Perdi tudo?** Nos formulários longos o navegador pergunta antes de fechar ou recarregar a página com algo preenchido e não enviado: escolha "Ficar na página". O aviso não aparece ao clicar em links do próprio sistema; por isso, envie ou termine o formulário antes de navegar. O editor da grade guarda um rascunho sozinho.
+- **Como ordeno uma lista por data, nome ou situação?** Em Usuários, Turmas, Disciplinas e Ausências, clique no título da coluna: o primeiro clique ordena do menor para o maior (▲), o segundo inverte (▼) e o terceiro volta à ordem padrão. A busca e a página são mantidas.
 
 ## 2. Calendário acadêmico
 
@@ -121,6 +124,7 @@ No sistema: `/calendario`.
 
 ### O que você pode fazer
 
+- Ver, no calendário de um ano, o cartão “Comparação com o ano anterior”: quantos dias letivos a mais ou a menos, por etapa, sábados letivos e mês (aparece quando os dois anos têm calendário).
 - Cadastrar as datas das etapas N1 a N4 e dos semestres de cada ano letivo.
 - Cadastrar eventos: férias docentes, matrícula, encontro pedagógico, acolhida, feriados, pontos facultativos, PITs/RITs, reuniões, avaliações finais e outros.
 - Registrar suspensões não previstas (falta de energia, de água, de transporte, luto oficial, ponto facultativo municipal…) como dias a repor.
@@ -246,6 +250,9 @@ No sistema: `/grade`.
 - Cada disciplina precisa ficar com exatamente as aulas semanais da sua carga horária: o cartão sai da lista de disciplinas quando completa, não aceita aulas a mais e a grade só salva quando nenhuma disciplina está com aulas a menos ou a mais.
 - Começar a grade pela "Distribuir automaticamente" (usa as disponibilidades e as aulas em outras turmas e procura o melhor aproveitamento da turma: aulas de segunda a sexta, sem janelas desnecessárias e sem a turma vir ao campus por uma aula só) ou trazendo a grade de outro semestre/ano; nada é salvo até você conferir e clicar em "Salvar grade".
 - Copiar as disciplinas anuais do 1º para o 2º semestre.
+- Turmas noturnas: marque "Turma noturna" no cadastro da turma (sem ano do curso). Elas usam só os blocos da noite (A 18:30 a D 22:00) e recebem disciplinas avulsas (cadastradas em Disciplinas com "Disciplina avulsa"), só para lotar docentes. Os dias em que cada docente dá aula à noite são deduzidos da grade dessas turmas: não há campo manual.
+- Conferir todas as turmas: no editor da grade, o botão varre as grades salvas de todas as turmas do semestre e lista choques de horário, aulas fora da disponibilidade, recomendações de carga não seguidas e a qualidade de cada grade (janelas, dias sem aula, dias de uma aula só), com link para abrir a turma.
+- Consulta rápida no editor: botão direito (ou o botão ◷) num cartão abre o horário do docente numa caixa flutuante; "Espiar outra turma" mostra a grade salva das demais turmas; o painel completo dos docentes abre e fecha por botão.
 - Importar e exportar a grade em planilha; imprimir/salvar em PDF a grade de uma turma ou de todas.
 
 ### Fluxo: Montar a grade do semestre
@@ -275,6 +282,14 @@ flowchart LR
 1. Em Grade, escolha ano e semestre e clique em "Ver grade" da turma; depois em "Editar grade".
 2. Em cada horário, escolha a disciplina (aparecem as anuais e as técnicas do semestre).
 3. Salve. Se o professor já tiver aula em outra turma naquele horário, o sistema recusa e marca a célula.
+
+**Montar a grade de uma turma noturna** (Coordenação)
+
+1. Em Turmas, cadastre a turma e marque "Turma noturna" (o ano do curso fica em branco).
+2. Em Disciplinas, cadastre cada disciplina marcando "Disciplina avulsa" (carga horária total; Período: 1º ou 2º semestre, ou Anual).
+3. Em Ofertas, abra a turma e escolha o professor de cada disciplina avulsa.
+4. Em Grade, abra a turma e use "Editar grade": aparecem só os blocos da noite (A a D). Salve.
+5. As noites do docente passam a valer nas recomendações das grades diurnas. Use "Conferir todas as turmas" para ver o resultado.
 
 **Montar a grade por planilha** (Coordenação)
 
@@ -339,6 +354,7 @@ No sistema: `/ausencias`.
 - Reposição de aulas (menu da tela inicial ou "Reposição de aulas"): o docente informa a data em que repôs, com o formulário em anexo se quiser (PDF, JPG ou PNG, até 5 MB), e a Coordenação dá ciência; a Coordenação também pode registrar direto. O formulário pode ir só pelo e-mail institucional: o anexo no sistema é opcional.
 - Receber as ausências que os próprios docentes informam (selo "Informada pelo docente" e contagem na tela inicial) e dar ciência a eles.
 - Para cada horário perdido: substituição por outro docente, adiantamento de uma aula posterior da turma, dispensa da turma ou decidir depois.
+- Conferir o “Resumo do que será salvo” antes de confirmar a decisão; se errar, “Desfazer decisão” devolve os horários para “sem decisão” e cancela os avisos de refeição ligados a eles.
 - Sugestões de ocupação do horário priorizando professores da mesma turma e livres no horário.
 - Convidar docentes para substituir; eles aceitam ou recusam em Minha grade.
 - Calcular o impacto nas refeições da turma (lanches e almoço) e avisar a Assistência Estudantil com a urgência (24h, imprevisto, emergência).
@@ -579,7 +595,7 @@ No sistema: `/ppe`.
 - O docente da disciplina define a modalidade: PEI ou Dependência (Arts. 117–118).
 - Preencher o PEI no modelo do campus, com trava de 30% da carga horária (Art. 117 §1º) e prática obrigatória quando a disciplina exige (Art. 121).
 - Cronograma de encontros, com cópia de outro PEI da mesma disciplina (G09).
-- Marcar os encontros realizados: a tela inicial do docente lembra os que já passaram e avisa quando é hora de lançar o resultado (fim do cronograma ou do prazo prorrogado).
+- Marcar os encontros realizados: só dá para marcar o encontro cuja data já chegou (encontro futuro fica bloqueado). A tela inicial do docente lembra os que já passaram e avisa quando é hora de lançar o resultado (fim do cronograma ou do prazo prorrogado). A prorrogação precisa ser depois do último encontro.
 - A Coordenação vê na tela inicial as PPE com resultado à espera do lançamento no sistema acadêmico (Art. 125) e as que aguardam o docente.
 - Acompanhar a situação: em andamento, prorrogado, aprovado, reprovado, lançado no acadêmico. Imprimir o PEI.
 - Visível também à CTP e ao Conselho de Classe (Art. 127).
@@ -669,7 +685,9 @@ No sistema: `/ppi`.
 - Mostrar o progresso até as 40 horas e marcar a solicitação como em análise, deferida ou indeferida.
 - Gerar a ficha "Solicitação de Prática Profissional Integrada" para assinatura.
 - Ao deferir ou indeferir, abrir as mensagens prontas para o estudante e a CTP (e-mail ou WhatsApp), com as horas e o motivo.
-- Enviar à CCA (secretaria escolar) o apanhado geral por turma, só com os totais, em "Resumo para a CCA": nomes e matrículas não vão para a CCA.
+- Enviar à CCA (secretaria escolar) o apanhado geral por turma, só com os totais, em "Resumo para a CCA": a mensagem não leva nomes nem matrículas.
+- Emitir as fichas de PPI que contabilizam as horas de cada estudante: uma por estudante ou o arquivo com as fichas de toda a turma, em "Fichas por turma". A Coordenação e a CCA podem emitir; cada emissão em lote fica na auditoria.
+- Declarar uma atividade coletiva da turma (categoria do Manual e horas por estudante) em "Declarações coletivas": o docente cadastra, a Coordenação aprova e a atividade entra na ficha de cada estudante da turma, com a marca "coletiva". É possível excluir estudantes pela matrícula e anular com motivo; tudo fica na auditoria.
 
 ### Fluxo: Auditoria de PPI
 
@@ -706,6 +724,14 @@ flowchart LR
 2. Na caixa do estudante, digite o e-mail dele (estudantes não têm cadastro) ou abra no WhatsApp e escolha o contato.
 3. A mensagem da CTP já vem com o e-mail do grupo cadastrado em Comunicação.
 4. Depois de enviar, clique em "Já enviei: registrar" para guardar no histórico.
+
+**Declarar uma atividade coletiva da turma** (Docente ou Coordenação)
+
+1. Em PPI, clique em "Declarações coletivas" e preencha o formulário "Nova declaração".
+2. Escolha a turma, a categoria do Manual, a data, as horas por estudante e o texto da atividade; o responsável é você.
+3. A declaração do docente fica pendente; a da Coordenação já nasce aprovada.
+4. A Coordenação aprova: a atividade entra nas solicitações abertas da turma e as horas são recalculadas respeitando os tetos.
+5. Para tirar alguém, informe a matrícula em "Excluir estudantes"; para desfazer tudo, anule com o motivo (mínimo de 10 caracteres).
 
 ### Telas
 
@@ -839,7 +865,56 @@ flowchart LR
 
 - **A CTP vê os itens sigilosos?** Não. Itens sigilosos aparecem só para a Coordenação (Art. 22, VIII).
 
-## 11. Relatórios
+## 11. Inclusão: PEI-AC
+
+Fluxo, prazos e modelos dos documentos do PEI-AC (Resolução 142) para anexar ao processo no SEI.
+
+No sistema: `/inclusao`.
+
+### O que você pode fazer
+
+- Consultar o processo do PEI-AC passo a passo (identificação, termo, comitê, plano, pareceres, conselho de classe e certificação) e quem faz cada etapa.
+- Ver os prazos da Resolução 142 (30 dias, 5, 15 e 20 dias úteis, por etapa, bimestral e semestral) e o artigo de cada um.
+- Preencher os modelos dos Anexos II (identificação espontânea), III (termo do NAPNE), VII (PEI-AC), VIII (parecer descritivo) e XII (relatório do conselho de classe) e gerar o PDF para o SEI.
+- O que você digita nos modelos fica só no seu navegador: não é enviado nem guardado no sistema. Gere o PDF antes de fechar a página.
+- Não digite diagnóstico, CID, CPF nem endereço: o plano trata da necessidade pedagógica (a Resolução dispensa o laudo, Art. 11).
+
+### Fluxo: Do modelo ao SEI
+
+```mermaid
+flowchart LR
+  classDef gestao fill:#e8f5ea,stroke:#237a32,color:#1b5e27
+  classDef docencia fill:#e8f0fb,stroke:#1d5fb8,color:#174a8f
+  classDef setor fill:#fffbeb,stroke:#d97706,color:#78350f
+  classDef sistema fill:#f8fafc,stroke:#64748b,color:#1e293b
+  classDef todos fill:#ffffff,stroke:#64748b,color:#1e293b
+  E0["<b>1. Escolher o modelo</b><br/><i>Quem produz o documento</i><br/>Anexo II, III, VII, VIII ou XII<br/>Onde: Inclusão (PEI-AC)"]:::todos
+  E1["<b>2. Preencher</b><br/><i>Quem produz o documento</i><br/>no navegador; nada é guardado no sistema"]:::todos
+  E0 --> E1
+  E2["<b>3. Gerar o PDF</b><br/><i>Quem produz o documento</i><br/>Imprimir › Salvar como PDF"]:::todos
+  E1 --> E2
+  E3["<b>4. Anexar ao SEI</b><br/><i>Quem produz o documento</i><br/>no processo do estudante, com acesso restrito (Art. 12 e 26)"]:::todos
+  E2 --> E3
+```
+
+*Cores: verde, Coordenação e gestão; azul, docência; âmbar, setores; cinza, o próprio sistema.*
+
+### Passo a passo
+
+**Produzir um documento para o SEI** (Coordenação, docentes, CTP e Direção)
+
+1. Em Inclusão (PEI-AC), abra o documento desejado.
+2. Preencha os campos; a prévia aparece abaixo.
+3. Clique em "Imprimir / salvar em PDF" e escolha "Salvar como PDF".
+4. Anexe o PDF ao processo do estudante no SEI, com acesso restrito.
+
+### Dúvidas frequentes
+
+- **O sistema guarda o que eu digito nos modelos?** Não. O texto fica só no seu navegador, até você fechar a página. Por isso gere o PDF antes de sair.
+- **Por que não há campo de diagnóstico ou CID?** A Resolução 142 não exige laudo (Art. 11) e o dado de saúde de estudante é sigiloso (Art. 12 e LGPD). Descreva a necessidade pedagógica, não a doença.
+- **Este "PEI-AC" é o mesmo "PEI" de PPE / PEI?** Não. O PEI da PPE é o Plano de Estudo Individual da progressão parcial (ROD). O PEI-AC é o plano de acessibilidade curricular da Resolução 142.
+
+## 12. Relatórios
 
 Números consolidados de ausências, cobertura, alimentação, PPE e PPI, em tela, PDF e planilha.
 
@@ -883,7 +958,7 @@ flowchart LR
 
 *Relatório consolidado do ano.*
 
-## 12. Cadastros: usuários, turmas, disciplinas e ofertas
+## 13. Cadastros: usuários, turmas, disciplinas e ofertas
 
 Base do sistema: pessoas, turmas, matriz curricular e distribuição das disciplinas aos professores.
 
@@ -949,7 +1024,7 @@ flowchart LR
 
 - **Como desligo o acesso de quem saiu do campus?** Em Usuários, abra a pessoa e desative. O histórico continua, mas o acesso é encerrado na hora.
 
-## 13. Planilhas, impressão e PDF
+## 14. Planilhas, impressão e PDF
 
 Importar e exportar dados em planilha e gerar PDF do calendário, das grades e dos relatórios.
 
@@ -988,6 +1063,24 @@ flowchart LR
 1. Clique em "Imprimir / PDF" na página desejada.
 2. No navegador, use Ctrl+P e escolha "Salvar como PDF". A orientação (retrato/paisagem) já vem ajustada.
 
+**Preencher a planilha (vale para todos os modelos)** (Coordenação)
+
+1. Sempre parta do modelo baixado na própria tela de importação: ele já traz os títulos certos e, quando possível, os dados atuais.
+2. Não mude, apague nem reordene os títulos da primeira linha. Colunas com título desconhecido são ignoradas e o sistema avisa.
+3. Uma linha por item (uma pessoa, uma disciplina, um sábado…). Apague as linhas de exemplo que não forem reais; nunca deixe título no meio dos dados.
+4. Escreva datas como dd/mm/aaaa, horas só como número (80, não "80h") e use exatamente as opções da aba "Instruções" (Sim/Não, Propedêutica/Diversificada/Técnica, Segunda…Sexta).
+5. Cada modelo tem uma aba "Instruções" com o significado de cada coluna e um exemplo. Leia antes de preencher.
+6. Salve como .xlsx (Excel ou LibreOffice) ou .csv. O arquivo tem até 1 MB e 500 linhas; para mais, envie em partes.
+7. A planilha nunca apaga o que já está cadastrado (só a grade, no modo "Substituir", refaz as turmas presentes no arquivo).
+
+**Em que ordem cadastrar um ano por planilha** (Coordenação)
+
+1. 1º Usuários (professores e servidores; cada um recebe senha provisória) e Calendário do ano.
+2. 2º Disciplinas (a matriz). As turmas são cadastradas na tela de Turmas.
+3. 3º Ofertas: quem leciona cada disciplina em cada turma (usa o e-mail do professor).
+4. 4º Grade: os horários (usa as ofertas). Por último, os sábados letivos.
+5. Cada passo só aceita o que já foi cadastrado nos anteriores; a prévia mostra o que faltar.
+
 **Importar uma planilha** (Coordenação)
 
 1. Abra "Importar planilha" no módulo e baixe o modelo (ele já vem pré-preenchido quando possível).
@@ -1008,9 +1101,11 @@ flowchart LR
 ### Dúvidas frequentes
 
 - **Meu CSV dá "Faltam colunas obrigatórias".** Use os títulos de coluna do modelo. O sistema aceita CSV separado por ponto e vírgula, vírgula ou tabulação, e arquivos do Excel em português.
+- **O que a prévia significa?** Cada linha aparece como Novo (será criada), Alterar, Sem mudança, Ignorado ou Erro. Se houver qualquer erro, nada é gravado: corrija a planilha e envie de novo.
+- **Recebi "A planilha não pôde ser aberta com segurança".** O arquivo declara um conteúdo muito maior do que uma planilha comum. Abra-o no Excel ou LibreOffice, salve como novo .xlsx (ou como .csv) e envie de novo.
 - **A importação apaga o que não está na planilha?** Não, exceto na grade com o modo "Substituir", que vale só para as turmas presentes na planilha.
 
-## 14. Glossário: o que significa cada termo
+## 15. Glossário: o que significa cada termo
 
 Os termos usados no sistema, em linguagem simples.
 
@@ -1018,7 +1113,8 @@ Os termos usados no sistema, em linguagem simples.
 
 - Oferta: a disciplina de uma turma num ano letivo com o professor que vai lecioná-la. É o que liga professor, turma, grade e diário.
 - Grade: os horários de aula de cada turma por dia da semana e bloco (manhã e tarde).
-- Janela livre: bloco vago num turno em que a turma tem aula; serve para adiantar ou trocar uma aula.
+- Janela livre: bloco vago entre duas aulas da turma no mesmo dia (inclusive entre a manhã e a tarde); serve para adiantar ou trocar uma aula. Manhã e tarde cheias não têm janela: o almoço não é horário da grade.
+- Turma noturna e disciplina avulsa: a turma noturna usa só os blocos da noite; a disciplina avulsa fica fora da matriz de Redes e serve para lotar docentes nela. É daí que o sistema sabe em que dias o docente dá aula à noite.
 - Ocupar o horário: decidir quem fica com a turma quando o professor falta (substituição, adiantamento de outra aula ou dispensa).
 - Substituição, adiantamento e dispensa: outro professor assume o horário; uma aula posterior vem para o horário vago; ou a turma é liberada.
 - Dia letivo: dia com aula na grade (segunda a sexta, mais os sábados ou domingos letivos), fora de feriados, recessos e suspensões.
@@ -1038,7 +1134,7 @@ Os termos usados no sistema, em linguagem simples.
 1. Em qualquer tela, use "Glossário" no alto da página (ao lado de "Como funciona esta tela").
 2. Procure o termo nesta lista; para ver o passo a passo da tela, abra o tópico dela na Ajuda.
 
-## 15. Privacidade, segurança e auditoria
+## 16. Privacidade, segurança e auditoria
 
 Como o sistema protege os dados (LGPD) e o que fica registrado na auditoria.
 
@@ -1086,7 +1182,7 @@ flowchart LR
 
 - **Posso compartilhar uma planilha exportada?** Planilhas com dados pessoais devem ficar só com quem precisa delas para o trabalho e ser apagadas quando não forem mais necessárias.
 
-## 16. Quem vê o quê
+## 17. Quem vê o quê
 
 | Módulo | Coordenação | Professor(a) | CTP | Direção | Assistência Estudantil | CCA (Controle Acadêmico) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -1095,9 +1191,10 @@ flowchart LR
 | Alimentação | ✔ | — | — | — | ✔ | — |
 | Comunicação | ✔ | — | — | — | — | — |
 | PPE / PEI | ✔ | ✔ | ✔ | — | — | — |
-| PPI (40h) | ✔ | — | — | — | — | — |
+| PPI (40h) | ✔ | — | — | — | — | ✔ |
 | Diários | ✔ | ✔ | — | — | — | ✔ |
 | Processos SEI | ✔ | — | ✔ | — | — | — |
+| Inclusão (PEI-AC) | ✔ | ✔ | ✔ | ✔ | — | — |
 | Relatórios | ✔ | — | ✔ | ✔ | — | — |
 
-Cadastros (usuários, turmas, disciplinas, ofertas), auditoria e mensagens são da Coordenação. Módulos: 9.
+Cadastros (usuários, turmas, disciplinas, ofertas), auditoria e mensagens são da Coordenação. Módulos: 10.

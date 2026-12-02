@@ -155,7 +155,8 @@ export async function cancelarAusenciaInformada(_estado: EstadoCancelamento | un
   revalidatePath('/painel');
   revalidatePath('/grade/minha'); // sem isso, a segunda exclusão seguida volta à mesma URL e mostra a lista velha
   // O item some da lista ao cancelar: o aviso vai no topo da página, que não muda de lugar.
-  redirect('/grade/minha?aviso=ausencia-cancelada');
+  // `n` torna a URL diferente a cada cancelamento: cancelar dois seguidos redirecionaria à mesma URL e o Next não atualizaria a lista.
+  redirect(`/grade/minha?aviso=ausencia-cancelada&n=${Date.now()}`);
 }
 
 export type EstadoDecisao = {
@@ -276,6 +277,37 @@ export async function cancelarAusencia(_estado: EstadoCancelamento | undefined, 
   revalidatePath('/ausencias');
   revalidatePath('/alimentacao');
   redirect(`/ausencias?data=${dataISO}&aviso=cancelada`);
+}
+
+/** NR07: desfaz a decisão salva. Os horários voltam a "sem decisão" e os avisos de refeição são recalculados (os que dependiam da decisão são cancelados). */
+export async function desfazerDecisao(_estado: EstadoCancelamento | undefined, formData: FormData): Promise<EstadoCancelamento> {
+  const { usuario: editor } = await exigirPermissao('ausencias:registrar');
+  const ausenciaId = String(formData.get('ausenciaId') ?? '');
+  const registro = await prisma.ausenciaDocente.findUnique({ where: { id: ausenciaId }, select: { id: true, dataAula: true, turmaId: true, status: true } });
+  if (!registro) return { mensagem: 'Ausência não encontrada. Ela pode ter sido cancelada.' };
+  if (registro.status === 'PENDENTE_DECISAO' && (await prisma.coberturaBloco.count({ where: { ausenciaId } })) === 0) return { mensagem: 'Esta ausência já está sem decisão.' };
+  const dataISO = dataDoBanco(registro.dataAula);
+
+  const resultado = await prisma.$transaction(async (tx) => {
+    await tx.coberturaBloco.deleteMany({ where: { ausenciaId } });
+    await tx.ausenciaDocente.update({
+      where: { id: ausenciaId },
+      data: { status: 'PENDENTE_DECISAO', decididaEm: null, professorSubstitutoId: null },
+    });
+    return recalcularAlertasDaTurma(tx, { turmaId: registro.turmaId, dataISO, agora: new Date(), ausenciaId, justificativa: null });
+  });
+  await registrarAuditoria({
+    userId: editor.id,
+    acao: 'DESFEZ_DECISAO_AUSENCIA',
+    entidade: 'AusenciaDocente',
+    entidadeId: ausenciaId,
+    detalhes: { statusAnterior: registro.status, avisosRefeicao: resultado },
+  });
+  revalidatePath('/ausencias');
+  revalidatePath(`/ausencias/${ausenciaId}`);
+  revalidatePath('/alimentacao');
+  // Redireciona: a página sem decisão não mostra mais o botão, então a mensagem vai pela URL.
+  redirect(`/ausencias/${ausenciaId}?aviso=decisao-desfeita&cancelados=${resultado.cancelados}&n=${Date.now()}`);
 }
 
 export type EstadoConvite = { mensagem?: string; sucesso?: boolean };

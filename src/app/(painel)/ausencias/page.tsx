@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LinkExportar } from '@/components/barra-impressao';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { Download, Plus } from 'lucide-react';
 import { Alerta } from '@/components/campo';
-import { BuscaLista } from '@/components/busca-lista';
-import { combinaComBusca, lerBusca } from '@/lib/lista';
+import { BuscaLista, ColunaOrdenavel } from '@/components/busca-lista';
+import { combinaComBusca, compararValores, lerBusca, lerOrdem } from '@/lib/lista';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { dataDoBanco, dataParaBanco, formatarData, hojeEmFortaleza, somarDias } from '@/lib/ausencias/regras';
@@ -16,11 +17,13 @@ const AVISOS: Record<string, string> = {
   cancelada: 'Registro de ausência cancelado. Os avisos de refeição ligados a ele foram cancelados.',
 };
 
-export default async function PaginaAusencias({ searchParams }: { searchParams: Promise<{ aviso?: string; q?: string }> }) {
+export default async function PaginaAusencias({ searchParams }: { searchParams: Promise<{ aviso?: string; q?: string; ordem?: string }> }) {
   await exigirPermissao('ausencias:registrar');
   const sp = await searchParams;
   const aviso = sp.aviso;
   const q = lerBusca(sp.q);
+  const ordem = lerOrdem(sp.ordem, ['data', 'docente', 'situacao']);
+  const params = { q: q || undefined };
   const hoje = hojeEmFortaleza();
   const ausencias = await prisma.ausenciaDocente.findMany({
     where: { dataAula: { gte: dataParaBanco(somarDias(hoje, -30)) } },
@@ -39,6 +42,12 @@ export default async function PaginaAusencias({ searchParams }: { searchParams: 
   const achadas = ausencias.filter((a) => combinaComBusca(q, a.professorAusente.nome, a.turma.nome, a.oferta.disciplina.nome));
   const proximas = achadas.filter((a) => dataDoBanco(a.dataAula) >= hoje);
   const anteriores = achadas.filter((a) => dataDoBanco(a.dataAula) < hoje).reverse();
+  if (ordem) {
+    const chave = (a: (typeof ausencias)[number]) => (ordem.campo === 'data' ? a.dataAula : ordem.campo === 'docente' ? a.professorAusente.nome : a.status);
+    const ordenar = (l: typeof ausencias) => l.sort((x, y) => compararValores(chave(x), chave(y), ordem.desc) || x.professorAusente.nome.localeCompare(y.professorAusente.nome, 'pt-BR'));
+    ordenar(proximas);
+    ordenar(anteriores);
+  }
   const pendentes = ausencias.filter((a) => dataDoBanco(a.dataAula) >= hoje).filter((a) => a.status === 'PENDENTE_DECISAO').length;
 
   const tabela = (lista: typeof ausencias, titulo: string) => (
@@ -47,11 +56,11 @@ export default async function PaginaAusencias({ searchParams }: { searchParams: 
         <caption className="sr-only">{titulo}</caption>
         <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
           <tr>
-            <th scope="col" className="px-4 py-3 font-semibold">Data</th>
-            <th scope="col" className="px-4 py-3 font-semibold">Docente</th>
+            <ColunaOrdenavel base="/ausencias" campo="data" ordem={ordem} params={params}>Data</ColunaOrdenavel>
+            <ColunaOrdenavel base="/ausencias" campo="docente" ordem={ordem} params={params}>Docente</ColunaOrdenavel>
             <th scope="col" className="px-4 py-3 font-semibold">Turma e disciplina</th>
             <th scope="col" className="px-4 py-3 font-semibold">Horários</th>
-            <th scope="col" className="px-4 py-3 font-semibold">Situação</th>
+            <ColunaOrdenavel base="/ausencias" campo="situacao" ordem={ordem} params={params}>Situação</ColunaOrdenavel>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -83,20 +92,18 @@ export default async function PaginaAusencias({ searchParams }: { searchParams: 
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Ausências e substituições</h1>
-          <p className="mt-1 text-slate-700">
-            Registro de ausência docente, sugestão de substituto ou adiantamento e aviso automático de refeições (RF02–RF04).
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <LinkExportar href="/exportar/ausencias" />
-          <Link href="/ausencias/nova" className="inline-flex min-h-11 items-center rounded-md bg-if-verde-700 px-4 font-semibold text-white hover:bg-if-verde-800">
-            Registrar ausência
-          </Link>
-        </div>
-      </div>
+      <h1 className="text-2xl font-bold text-slate-900">Ausências e substituições</h1>
+      <p className="mt-1 text-slate-700">
+        Registro de ausência docente, sugestão de substituto ou adiantamento e aviso automático de refeições (RF02–RF04).
+      </p>
+      <BarraDeAcoes
+        rotulo="Ações de ausências"
+        ajuda="ausencias"
+        grupos={[
+          { titulo: 'Exportar', acoes: [{ href: '/exportar/ausencias', rotulo: 'Exportar .xlsx', Icone: Download, arquivo: true }, { href: '/exportar/ausencias?formato=csv', rotulo: 'Exportar .csv', Icone: Download, arquivo: true }] },
+          { titulo: 'Criar', acoes: [{ href: '/ausencias/nova', rotulo: 'Registrar ausência', Icone: Plus, destaque: true }] },
+        ]}
+      />
 
       {aviso && AVISOS[aviso] && (
         <div className="mt-4">
@@ -104,7 +111,7 @@ export default async function PaginaAusencias({ searchParams }: { searchParams: 
         </div>
       )}
 
-      <BuscaLista base="/ausencias" q={q} rotulo="Buscar por docente, turma ou disciplina" />
+      <BuscaLista base="/ausencias" q={q} rotulo="Buscar por docente, turma ou disciplina" mantidos={{ ordem: ordem ? sp.ordem : undefined }} />
       {q && <p className="mt-2 text-sm text-slate-700" role="status">{achadas.length === 0 ? 'Nenhuma ausência encontrada.' : `${achadas.length} encontrada(s).`}</p>}
 
       <section aria-labelledby="proximas" className="mt-6">

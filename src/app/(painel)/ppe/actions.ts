@@ -8,7 +8,7 @@ import { prisma } from '@/lib/db';
 import { registrarAuditoria } from '@/lib/auditoria';
 import { exigirPermissao, exigirUsuario } from '@/lib/auth/dal';
 import { temPermissao } from '@/lib/auth/rbac';
-import { dataDoBanco, dataParaBanco, hojeEmFortaleza } from '@/lib/ausencias/regras';
+import { dataDoBanco, dataParaBanco, formatarData, hojeEmFortaleza } from '@/lib/ausencias/regras';
 import { manterRealizados } from '@/lib/ppe/andamento';
 import {
   exigeCoordenacao,
@@ -185,6 +185,10 @@ export async function mudarSituacao(_estado: EstadoPpe | undefined, formData: Fo
       return { erros };
     }
     if (p.data.prorrogadoAte <= hojeEmFortaleza()) return { erros: { prorrogadoAte: 'A nova data-limite deve ser futura.' } };
+    const ultimoEncontro = ppe.pei.encontros.reduce((max, e) => (dataDoBanco(e.data) > max ? dataDoBanco(e.data) : max), '');
+    if (ultimoEncontro && p.data.prorrogadoAte <= ultimoEncontro) {
+      return { erros: { prorrogadoAte: `A prorrogação deve ser depois do último encontro do cronograma (${formatarData(ultimoEncontro)}).` } };
+    }
     await prisma.planoEstudoIndividual.update({
       where: { id: ppe.pei.id },
       data: { prorrogadoAte: dataParaBanco(p.data.prorrogadoAte), justificativaProrrogacao: p.data.justificativaProrrogacao },
@@ -207,6 +211,12 @@ export async function registrarEncontros(_estado: EstadoPpe | undefined, formDat
   if (!['EM_ANDAMENTO', 'PRORROGADO'].includes(ppe.status)) return { mensagem: 'Os encontros só são registrados enquanto o PEI está em andamento.' };
   const marcados = new Set(formData.getAll('realizado').map(String));
   const mudancas = ppe.pei.encontros.filter((e) => e.realizado !== marcados.has(e.id));
+  // Só se marca como realizado o encontro cuja data já chegou (hoje conta); desmarcar é sempre permitido.
+  const hoje = hojeEmFortaleza();
+  const futuros = mudancas.filter((e) => marcados.has(e.id) && dataDoBanco(e.data) > hoje);
+  if (futuros.length > 0) {
+    return { mensagem: `Não dá para marcar como realizado um encontro que ainda não aconteceu (${futuros.map((e) => formatarData(dataDoBanco(e.data))).join(', ')}).` };
+  }
   if (mudancas.length === 0) return { sucesso: true, mensagem: 'Nenhuma alteração.' };
   await prisma.$transaction(mudancas.map((e) => prisma.peiEncontro.update({ where: { id: e.id }, data: { realizado: marcados.has(e.id) } })));
   const feitos = ppe.pei.encontros.filter((e) => marcados.has(e.id)).length;

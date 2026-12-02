@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { Alerta, AreaTexto, BotaoPrimario, Campo, Selecao } from '@/components/campo';
 import { atualizarProcesso, criarProcesso, excluirProcesso, moverProcesso, type EstadoMovimento, type EstadoProcesso } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 export type ValoresProcesso = { titulo: string; tipo: string; coluna: string; numeroSei: string; prazo: string; descricao: string; sigiloso: boolean };
 
@@ -19,6 +20,7 @@ export function FormularioProcesso(props: {
   const sigiloso = v ? v.sigiloso === 'on' : (props.iniciais?.sigiloso ?? false);
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       {props.processoId && <input type="hidden" name="processoId" value={props.processoId} />}
       <Campo
@@ -84,6 +86,7 @@ export function FormularioExclusaoProcesso({ processoId }: { processoId: string 
   const [estado, acao, enviando] = useActionState<EstadoMovimento | undefined, FormData>(excluirProcesso, undefined);
   return (
     <form action={acao} className="space-y-4" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo="erro">{estado.mensagem}</Alerta>}
       <input type="hidden" name="processoId" value={processoId} />
       <div className="flex items-start gap-3">

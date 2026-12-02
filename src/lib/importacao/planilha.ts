@@ -1,5 +1,6 @@
 import 'server-only';
 import ExcelJS from 'exceljs';
+import { conferirZip } from './zip';
 import { LINHAS_MAXIMAS, TAMANHO_MAXIMO_ARQUIVO, gerarCsv, lerCsv, montarTabela, type Tabela } from './tabela';
 
 const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -15,11 +16,15 @@ export async function lerArquivo(arquivo: FormDataEntryValue | null): Promise<Ta
   const bytes = Buffer.from(await arquivo.arrayBuffer());
 
   let tabela: Tabela;
-  if (nome.endsWith('.csv') || nome.endsWith('.txt')) {
+  if (nome.endsWith('.csv')) {
     let texto = new TextDecoder('utf-8').decode(bytes);
     if (texto.includes('�')) texto = new TextDecoder('windows-1252').decode(bytes);
     tabela = lerCsv(texto);
   } else if (nome.endsWith('.xlsx')) {
+    // .xlsx é um ZIP: confere a assinatura antes de abrir (um arquivo renomeado não chega ao leitor).
+    if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return { erro: 'O arquivo não é uma planilha .xlsx válida. Salve-a como .xlsx (Excel ou LibreOffice) ou como .csv e tente de novo.' };
+    const zip = conferirZip(bytes);
+    if (!zip.ok) return { erro: 'A planilha não pôde ser aberta com segurança (' + zip.motivo + '). Salve-a de novo como .xlsx ou use .csv.' };
     try {
       const lida = await lerXlsx(bytes);
       if ('erro' in lida) return lida;

@@ -57,6 +57,9 @@ test.describe('Comunicar decisões de PPI e PPE', () => {
     const primeiro = secao.getByRole('checkbox').first();
     await expect(primeiro).toBeVisible();
     const total = await secao.getByRole('checkbox').count();
+    // Encontro de data futura não pode ser marcado como realizado.
+    await expect(secao.getByRole('checkbox').last()).toBeDisabled();
+    await expect(secao).toContainText('ainda não aconteceu');
     await primeiro.check();
     await secao.getByRole('button', { name: 'Salvar encontros realizados' }).click();
     await expect(secao).toContainText(total === 1 ? 'Todos os encontros realizados' : `1 de ${total} encontro(s) realizado(s).`);

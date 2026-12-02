@@ -7,6 +7,7 @@ import { NOME_CANAL } from '@/lib/ausencias/mensagens';
 import { camposPendentes } from '@/lib/comunicacao/mensagem';
 import { CAMPOS_AUTOMATICOS, NOME_TIPO_INTERACAO, TIPOS_INTERACAO, tipoDoCampo, VARIAVEIS } from '@/lib/comunicacao/modelos';
 import { atualizarModelo, criarModelo, removerModelo, type EstadoModelo, type EstadoRemocao } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 const entrada = 'mt-1 block w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-slate-900';
 const CANAIS = Object.keys(NOME_CANAL) as CanalWhatsapp[];
@@ -55,6 +56,7 @@ export function FormularioModelo({ inicial }: { inicial: DadosModelo }) {
 
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       {inicial.id && <input type="hidden" name="modeloId" value={inicial.id} />}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -167,6 +169,7 @@ export function FormularioRemocao({ id }: { id: string }) {
   const [estado, acao, enviando] = useActionState<EstadoRemocao | undefined, FormData>(removerModelo, undefined);
   return (
     <form action={acao} className="space-y-3" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo="erro">{estado.mensagem}</Alerta>}
       <input type="hidden" name="modeloId" value={id} />
       <label className="flex items-start gap-3 text-slate-800">

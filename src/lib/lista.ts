@@ -29,3 +29,33 @@ export function paginar(total: number, pedida: string | string[] | undefined, po
   const pagina = Math.min(Math.max(1, n), paginas);
   return { pagina, paginas, inicio: (pagina - 1) * porPagina, fim: pagina * porPagina };
 }
+
+export interface Ordem {
+  campo: string;
+  desc: boolean;
+}
+
+/** Ordem pedida (`?ordem=campo` ou `?ordem=-campo` para decrescente), só se o campo for um dos permitidos. */
+export function lerOrdem(v: string | string[] | undefined, permitidos: readonly string[]): Ordem | null {
+  if (typeof v !== 'string') return null;
+  const desc = v.startsWith('-');
+  const campo = desc ? v.slice(1) : v;
+  return permitidos.includes(campo) ? { campo, desc } : null;
+}
+
+/** Valor de `?ordem=` ao clicar na coluna: 1º clique crescente, 2º decrescente, 3º volta ao padrão. */
+export function proximaOrdem(atual: Ordem | null, campo: string): string | undefined {
+  if (atual?.campo !== campo) return campo;
+  return atual.desc ? undefined : `-${campo}`;
+}
+
+/** Compara textos sem acento (pt-BR) e números; vazios (null/undefined) ficam sempre no fim. */
+export function compararValores(a: string | number | Date | null | undefined, b: string | number | Date | null | undefined, desc: boolean): number {
+  if (a == null && b == null) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  let r: number;
+  if (typeof a === 'string' && typeof b === 'string') r = a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true });
+  else r = Number(a) - Number(b);
+  return desc ? -r : r;
+}

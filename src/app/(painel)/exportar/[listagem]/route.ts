@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { registrarAuditoria } from '@/lib/auditoria';
 import { exigirPermissao } from '@/lib/auth/dal';
+import { hojeEmFortaleza } from '@/lib/ausencias/regras';
 import { LISTAGENS } from '@/lib/exportacao/listagens';
 import { respostaModelo } from '@/lib/importacao/planilha';
 
@@ -15,7 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ list
   if (def.dadosPessoais) {
     await registrarAuditoria({ userId: usuario.id, acao: 'EXPORTOU_LISTAGEM', entidade: 'Exportacao', entidadeId: listagem, detalhes: { linhas: dados.linhas.length } });
   }
-  const hoje = new Date().toISOString().slice(0, 10).split('-').reverse().join('/');
+  const hoje = hojeEmFortaleza().split('-').reverse().join('/');
   return respostaModelo({
     formato: url.searchParams.get('formato'),
     nomeArquivo: dados.nomeArquivo,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COR_TIPO_EVENTO, SIGLA_TIPO_EVENTO, avisosAvaliacoesFinais, inicioSugeridoAvaliacoes, contarDiasLetivos, datasEntre, dentro, diaDaSemanaISO, prazoDeReposicao, textoPrazoReposicao, EventoSchema, situacaoDasAulas, intervaloDoAno, porMes, semanasDoMes, suspensaoNaData, validarSequencia } from './regras';
+import { COR_TIPO_EVENTO, compararAnos, SIGLA_TIPO_EVENTO, avisosAvaliacoesFinais, inicioSugeridoAvaliacoes, contarDiasLetivos, datasEntre, dentro, diaDaSemanaISO, prazoDeReposicao, textoPrazoReposicao, EventoSchema, situacaoDasAulas, intervaloDoAno, porMes, semanasDoMes, suspensaoNaData, validarSequencia } from './regras';
 
 const ev = (inicio: string, fim: string, suspendeAulas = true, imprevisto = false) => ({ inicio, fim, suspendeAulas, imprevisto });
 
@@ -164,5 +164,20 @@ describe('cores e siglas dos tipos de dia', () => {
     expect(new Set(siglas).size).toBe(siglas.length);
     // nenhuma coincide com as cores dos dias comuns (letivo, fim de semana, sábado letivo)
     for (const c of cores) expect(['bg-white', 'bg-slate-100', 'bg-if-verde-50', 'bg-if-verde-100']).not.toContain(c);
+  });
+});
+
+describe('compararAnos (NR11)', () => {
+  const base = { ano: 2026, total: 200, sabados: 2, porEtapa: [50, 50, 50, 50], porMes: new Map([['2026-03', 22], ['2026-04', 20]]) };
+  it('diz quantos dias a menos ou a mais e onde mudou', () => {
+    const d = compararAnos({ ano: 2027, total: 197, sabados: 1, porEtapa: [48, 50, null, 49], porMes: new Map([['2027-03', 21], ['2027-04', 20]]) }, base);
+    expect(d.frase).toBe('3 dias letivos a menos que em 2026.');
+    expect(d.sabados).toBe(-1);
+    expect(d.porEtapa).toEqual([-2, 0, null, -1]);
+    expect(d.meses).toEqual([{ mes: 3, diferenca: -1 }]);
+  });
+  it('trata igual e singular', () => {
+    expect(compararAnos({ ...base, ano: 2027 }, base).frase).toBe('Mesmo número de dias letivos que em 2026.');
+    expect(compararAnos({ ...base, ano: 2027, total: 201 }, base).frase).toBe('1 dia letivo a mais que em 2026.');
   });
 });

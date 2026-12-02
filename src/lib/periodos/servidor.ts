@@ -53,7 +53,7 @@ export async function carregarPeriodo(id: string) {
   const { anoLetivo, semestreLetivo } = periodoDaData(inicio);
   const [turmas, blocos, cels, pres, calendario] = await Promise.all([
     prisma.turma.findMany({ where: { ativa: true }, orderBy: { codigo: 'asc' } }),
-    prisma.blocoHorario.findMany({ orderBy: [{ turno: 'asc' }, { ordem: 'asc' }] }),
+    prisma.blocoHorario.findMany({ where: { turno: { not: 'NOITE' } }, orderBy: [{ turno: 'asc' }, { ordem: 'asc' }] }),
     prisma.gradeEspecial.findMany({ where: { periodoId: id }, select: { turmaId: true, diaSemana: true, blocoId: true, ofertaId: true, bloco: { select: { turno: true } } } }),
     prisma.presencaEspecial.findMany({ where: { periodoId: id } }),
     carregarAno(Number(inicio.slice(0, 4))),
@@ -68,7 +68,7 @@ export async function carregarPeriodo(id: string) {
     codigo: t.codigo,
     ativos: t.qtdAlunosAtivos,
     normal: { LANCHE_MANHA: t.qtdMediaLancheManha, ALMOCO: t.qtdMediaAlmoco, LANCHE_TARDE: t.qtdMediaLancheTarde },
-    celulas: cels.filter((c) => c.turmaId === t.id).map((c) => ({ diaSemana: c.diaSemana, turno: c.bloco.turno === 'MANHA' ? ('MANHA' as const) : ('TARDE' as const), ofertaId: c.ofertaId })),
+    celulas: cels.filter((c) => c.turmaId === t.id && c.bloco.turno !== 'NOITE').map((c) => ({ diaSemana: c.diaSemana, turno: c.bloco.turno === 'MANHA' ? ('MANHA' as const) : ('TARDE' as const), ofertaId: c.ofertaId })),
     presentes: new Map(pres.filter((x) => x.turmaId === t.id).map((x) => [dataDoBanco(x.data), x.qtdAlunos])),
   }));
   const comGrade = new Set(cels.map((c) => c.turmaId));

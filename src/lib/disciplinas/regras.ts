@@ -64,8 +64,10 @@ export const DisciplinaSchema = z
       vazioParaUndefined,
       z.string().trim().max(10_000, { error: 'Use no máximo 10.000 caracteres.' }).optional(),
     ),
-    nucleo: z.enum(NUCLEOS, { error: 'Escolha o núcleo da disciplina.' }),
-    anoCurso: z.enum(['1', '2', '3'], { error: 'Escolha o ano do curso.' }).transform(Number),
+    // Disciplina avulsa (turma noturna ou de outro curso): fora da matriz de Redes, sem núcleo nem ano do curso.
+    avulsa: z.string().optional().transform((v) => v === 'on'),
+    nucleo: z.string().optional(),
+    anoCurso: z.string().optional(),
     semestreCurso: z.preprocess(
       vazioParaUndefined,
       z.enum(['1', '2', '3', '4', '5', '6'], { error: 'Escolha um semestre de 1 a 6.' }).transform(Number).optional(),
@@ -74,14 +76,28 @@ export const DisciplinaSchema = z
   // Técnicas são semestrais; propedêuticas e diversificadas são anuais.
   .superRefine((d, ctx) => {
     const erro = (message: string) => ctx.addIssue({ code: 'custom', path: ['semestreCurso'], message });
+    if (d.avulsa) {
+      if (d.semestreCurso !== undefined && d.semestreCurso > 2) erro('Disciplina avulsa: escolha o 1º ou o 2º semestre letivo, ou "Anual".');
+      return;
+    }
+    if (!NUCLEOS.includes(d.nucleo as (typeof NUCLEOS)[number])) ctx.addIssue({ code: 'custom', path: ['nucleo'], message: 'Escolha o núcleo da disciplina.' });
+    if (!['1', '2', '3'].includes(d.anoCurso ?? '')) {
+      ctx.addIssue({ code: 'custom', path: ['anoCurso'], message: 'Escolha o ano do curso.' });
+      return;
+    }
     if (d.nucleo === 'TECNICO') {
-      const [s1, s2] = semestresDoAno(d.anoCurso);
+      const [s1, s2] = semestresDoAno(Number(d.anoCurso));
       if (d.semestreCurso === undefined) erro('Disciplinas técnicas são semestrais: informe o semestre.');
-      else if (d.semestreCurso !== s1 && d.semestreCurso !== s2) erro(`O ${d.anoCurso}º ano corresponde ao ${s1}º e ao ${s2}º semestres.`);
+      else if (d.semestreCurso !== s1 && d.semestreCurso !== s2) erro(`O ${Number(d.anoCurso)}º ano corresponde ao ${s1}º e ao ${s2}º semestres.`);
     } else if (d.semestreCurso !== undefined) {
       erro('Disciplinas propedêuticas e diversificadas são anuais: escolha "Anual".');
     }
-  });
+  })
+  .transform((d) => ({
+    ...d,
+    nucleo: d.avulsa ? null : (d.nucleo as NucleoDisciplina),
+    anoCurso: d.avulsa ? null : Number(d.anoCurso),
+  }));
 
 export type DadosDisciplina = z.infer<typeof DisciplinaSchema>;
 

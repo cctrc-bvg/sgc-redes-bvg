@@ -5,6 +5,7 @@ import { useActionState } from 'react';
 import { Alerta, AreaTexto, BotaoPrimario, Campo, Selecao } from '@/components/campo';
 import { CARGA_HORARIA_MAXIMA, NOME_NUCLEO, NUCLEOS } from '@/lib/disciplinas/regras';
 import { atualizarDisciplina, criarDisciplina, type EstadoDisciplina } from './actions';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 const OPCOES_NUCLEO = [
   { valor: '', rotulo: 'Selecione…' },
@@ -26,6 +27,7 @@ export type ValoresDisciplina = {
   nucleo: string;
   anoCurso: string;
   semestreCurso: string;
+  avulsa: boolean;
   ativa: boolean;
 };
 
@@ -87,11 +89,12 @@ export function FormularioDisciplina({ modo, disciplinaId, iniciais }: Props) {
 
   // Após erro, mantém o que foi digitado; senão, usa os valores iniciais.
   const v = estado?.valores;
-  const texto = (campo: Exclude<keyof ValoresDisciplina, 'exigePratica' | 'ativa'>) => v?.[campo] ?? iniciais?.[campo] ?? '';
-  const marcado = (campo: 'exigePratica' | 'ativa', padrao: boolean) => (v ? v[campo] === 'on' : (iniciais?.[campo] ?? padrao));
+  const texto = (campo: Exclude<keyof ValoresDisciplina, 'exigePratica' | 'ativa' | 'avulsa'>) => v?.[campo] ?? iniciais?.[campo] ?? '';
+  const marcado = (campo: 'exigePratica' | 'ativa' | 'avulsa', padrao: boolean) => (v ? v[campo] === 'on' : (iniciais?.[campo] ?? padrao));
 
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       {disciplinaId && <input type="hidden" name="disciplinaId" value={disciplinaId} />}
 
@@ -118,6 +121,12 @@ export function FormularioDisciplina({ modo, disciplinaId, iniciais }: Props) {
           dica={`Base do teto do PEI: 30% (Art. 117 §1º). Até ${CARGA_HORARIA_MAXIMA}h.`}
         />
       </div>
+      <CaixaMarcacao
+        id="avulsa"
+        rotulo="Disciplina avulsa (turma noturna ou de outro curso)"
+        dica="Fica fora da matriz de Redes: núcleo e ano do curso não valem. Serve para lotar docentes em turmas noturnas. Em Período, use 1º ou 2º semestre letivo, ou Anual."
+        marcada={marcado('avulsa', false)}
+      />
       <div className="grid gap-5 sm:grid-cols-3">
         <Selecao id="nucleo" rotulo="Núcleo" opcoes={OPCOES_NUCLEO} defaultValue={texto('nucleo')} erros={estado?.erros?.nucleo} />
         <Selecao id="anoCurso" rotulo="Ano do curso" opcoes={OPCOES_ANO} defaultValue={texto('anoCurso')} erros={estado?.erros?.anoCurso} />

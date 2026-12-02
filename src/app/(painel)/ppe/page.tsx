@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { Plus } from 'lucide-react';
 import { Alerta, BotaoSecundario, Campo } from '@/components/campo';
 import { BuscaLista, Paginacao } from '@/components/busca-lista';
 import { combinaComBusca, lerBusca, paginar } from '@/lib/lista';
@@ -36,20 +38,16 @@ export default async function PaginaPpe({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">PPE / PEI</h1>
-          <p className="mt-1 text-slate-700">
-            Progressão Parcial de Estudos (ROD, Arts. 115–128).{' '}
-            {docente ? 'Você vê as PPEs das disciplinas que leciona.' : 'Visível também à CTP e ao Conselho de Classe (Art. 127).'}
-          </p>
-        </div>
-        {gerenciar && (
-          <Link href="/ppe/nova" className="inline-flex min-h-11 items-center rounded-md bg-if-verde-700 px-4 font-semibold text-white hover:bg-if-verde-800">
-            Registrar PPE
-          </Link>
-        )}
-      </div>
+      <h1 className="text-2xl font-bold text-slate-900">PPE / PEI</h1>
+      <p className="mt-1 text-slate-700">
+        Progressão Parcial de Estudos (ROD, Arts. 115–128).{' '}
+        {docente ? 'Você vê as PPEs das disciplinas que leciona.' : 'Visível também à CTP e ao Conselho de Classe (Art. 127).'}
+      </p>
+      <BarraDeAcoes
+        rotulo="Ações de PPE"
+        ajuda="ppe"
+        grupos={[{ titulo: 'Criar', acoes: gerenciar ? [{ href: '/ppe/nova', rotulo: 'Registrar PPE', Icone: Plus, destaque: true }] : [] }]}
+      />
 
       {alterna && (
         <AlternarEscopo

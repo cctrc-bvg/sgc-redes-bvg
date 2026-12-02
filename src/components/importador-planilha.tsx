@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState } from 'react';
+import Link from 'next/link';
+import { useActionState, useState } from 'react';
 import { Alerta, BotaoPrimario } from '@/components/campo';
 import type { EstadoImportacao, LinhaResultado } from '@/lib/importacao/estado';
 
@@ -35,6 +36,7 @@ export function ImportadorPlanilha({
 }) {
   const camposOcultos = Object.entries(ocultos).map(([nome, valor]) => <input key={nome} type="hidden" name={nome} value={valor} />);
   const [estado, enviar, enviando] = useActionState<EstadoImportacao | undefined, FormData>(acao, undefined);
+  const [erroArquivo, setErroArquivo] = useState('');
   const linhas = estado?.linhas ?? [];
   const contagem = (s: LinhaResultado['situacao']) => linhas.filter((l) => l.situacao === s).length;
   const temErros = contagem('erro') > 0;
@@ -44,8 +46,15 @@ export function ImportadorPlanilha({
       <section aria-labelledby="passo1" className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         <h2 id="passo1" className="text-lg font-semibold text-slate-900">1. Baixe o modelo</h2>
         <p className="mt-1 text-sm text-slate-700">
-          O modelo já vem preenchido. Edite no Excel ou no LibreOffice: a aba &quot;Instruções&quot; explica cada coluna.
+          Preencha <strong>o modelo</strong>, sem mudar os títulos das colunas. A aba &quot;Instruções&quot; explica cada coluna.
         </p>
+        <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
+          <li>Uma linha por item. Apague as linhas de exemplo que não forem suas.</li>
+          <li>A planilha nunca apaga o que já está cadastrado.</li>
+          <li>
+            Nada é gravado antes da prévia. <Link href="/ajuda/planilhas" className="text-if-verde-700 underline underline-offset-2">Guia completo</Link>
+          </li>
+        </ul>
         <div className="mt-3 flex flex-wrap gap-3">
           <a href={`${modeloBase}${modeloBase.includes('?') ? '&' : '?'}formato=xlsx`} className={classeLinkModelo} download>
             Baixar modelo (.xlsx)
@@ -71,9 +80,23 @@ export function ImportadorPlanilha({
               type="file"
               required
               accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+              aria-describedby={erroArquivo ? 'erro-arquivo' : undefined}
+              onChange={(e) => {
+                // Confere o tamanho antes de enviar: acima do limite do servidor a resposta seria uma página de erro genérica.
+                const f = e.target.files?.[0];
+                if (f && f.size > 1024 * 1024) {
+                  setErroArquivo('O arquivo passa de 1 MB. Divida a planilha em partes menores.');
+                  e.target.value = '';
+                } else setErroArquivo('');
+              }}
               className="mt-1 block w-full rounded-md border border-slate-400 bg-white p-2 text-base text-slate-900 file:mr-3 file:min-h-11 file:rounded file:border-0 file:bg-slate-100 file:px-3 file:font-semibold"
             />
           </div>
+          {erroArquivo && (
+            <p id="erro-arquivo" role="alert" className="text-sm font-semibold text-if-vermelho-700">
+              {erroArquivo}
+            </p>
+          )}
           <div className="sm:max-w-xs">
             <BotaoPrimario carregando={enviando}>{enviando ? 'Analisando…' : 'Analisar planilha'}</BotaoPrimario>
           </div>

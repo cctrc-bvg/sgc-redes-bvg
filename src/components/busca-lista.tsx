@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import type { Pagina } from '@/lib/lista';
+import type { ReactNode } from 'react';
+import { proximaOrdem, type Ordem, type Pagina } from '@/lib/lista';
 
 type Params = Record<string, string | undefined>;
 
@@ -35,5 +36,19 @@ export function Paginacao({ base, pagina, total, params = {} }: { base: string; 
       <span aria-current="page" className="font-semibold text-slate-900">Página {pagina.pagina} de {pagina.paginas} ({total} no total)</span>
       {pagina.pagina < pagina.paginas ? <Link href={ir(pagina.pagina + 1)} className="text-if-verde-700 underline underline-offset-2">Próxima →</Link> : <span className="text-slate-500">Próxima →</span>}
     </nav>
+  );
+}
+
+/** Cabeçalho de coluna que ordena a lista por link (sem JavaScript). Mostra a seta e informa `aria-sort`. */
+export function ColunaOrdenavel({ base, campo, ordem, params = {}, className = '', children }: { base: string; campo: string; ordem: Ordem | null; params?: Params; className?: string; children: ReactNode }) {
+  const ativa = ordem?.campo === campo;
+  const proxima = proximaOrdem(ordem, campo);
+  return (
+    <th scope="col" aria-sort={ativa ? (ordem.desc ? 'descending' : 'ascending') : undefined} className={`px-4 py-3 font-semibold ${className}`}>
+      <Link href={href(base, { ...params, ordem: proxima })} className="inline-flex min-h-8 items-center gap-1 underline-offset-2 hover:underline" title="Ordenar por esta coluna">
+        {children}
+        <span aria-hidden="true" className={ativa ? 'text-if-verde-700' : 'text-slate-400'}>{ativa ? (ordem.desc ? '▼' : '▲') : '↕'}</span>
+      </Link>
+    </th>
   );
 }

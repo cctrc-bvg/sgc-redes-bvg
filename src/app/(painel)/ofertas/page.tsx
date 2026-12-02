@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LinkExportar } from '@/components/barra-impressao';
+import { BarraDeAcoes } from '@/components/barra-de-acoes';
+import { Download, Upload } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { Alerta } from '@/components/campo';
@@ -25,7 +26,7 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
     prisma.turma.findMany({
       where: { ativa: true },
       orderBy: [{ anoCurso: { sort: 'asc', nulls: 'last' } }, { nome: 'asc' }],
-      select: { id: true, nome: true, anoCurso: true, _count: { select: { ofertas: { where: { anoLetivo } } } } },
+      select: { id: true, nome: true, anoCurso: true, noturna: true, _count: { select: { ofertas: { where: { anoLetivo } } } } },
     }),
     prisma.disciplinaOferta.findMany({ distinct: ['anoLetivo'], select: { anoLetivo: true } }),
     prisma.disciplinaOferta.findMany({
@@ -80,13 +81,15 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
           <h1 className="text-2xl font-bold text-slate-900">Ofertas de disciplinas</h1>
           <p className="mt-1 text-slate-700">Distribuição das disciplinas aos professores por turma e ano letivo (Art. 22, XXIV).</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <LinkExportar href={`/exportar/ofertas?ano=${anoLetivo}`} />
-          <Link href="/ofertas/importar" className="inline-flex min-h-11 items-center rounded-md border border-slate-400 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100">
-            Importar planilha
-          </Link>
-        </div>
       </div>
+
+      <BarraDeAcoes rotulo="Ações de ofertas" ajuda="cadastros" grupos={[
+          { titulo: 'Planilhas', acoes: [
+            { href: `/exportar/ofertas?ano=${anoLetivo}`, rotulo: 'Exportar .xlsx', Icone: Download, arquivo: true },
+            { href: `/exportar/ofertas?ano=${anoLetivo}&formato=csv`, rotulo: 'Exportar .csv', Icone: Download, arquivo: true },
+            { href: '/ofertas/importar', rotulo: 'Importar planilha', Icone: Upload },
+          ] }
+        ]} />
 
       {sp.aviso === 'copiado' && (
         <div className="mt-4">
@@ -153,13 +156,13 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
         </h2>
         <ul className="mt-3 grid gap-4 sm:grid-cols-3">
           {turmas.map((t) => {
-            const total = t.anoCurso ? (porAnoCurso.get(t.anoCurso) ?? 0) : 0;
+            const total = t.anoCurso ? (porAnoCurso.get(t.anoCurso) ?? 0) : t.noturna ? (porAnoCurso.get(null) ?? 0) : 0;
             const completa = total > 0 && t._count.ofertas >= total;
             return (
               <li key={t.id} className="flex flex-col rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
                 <h3 className="font-semibold text-slate-900">{t.nome}</h3>
                 <p className="mt-1 flex-1 text-sm text-slate-700">
-                  {t.anoCurso ? `${t._count.ofertas} de ${total} disciplina(s) com professor` : 'Ano do curso não definido'}
+                  {t.anoCurso || t.noturna ? `${t._count.ofertas} de ${total} disciplina(s) ${t.noturna ? 'avulsa(s) ' : ''}com professor` : 'Ano do curso não definido'}
                 </p>
                 <p className="mt-2">
                   {completa ? (

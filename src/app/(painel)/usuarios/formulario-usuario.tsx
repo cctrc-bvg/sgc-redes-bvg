@@ -8,6 +8,7 @@ import { Alerta, BotaoPrimario, Campo, Selecao } from '@/components/campo';
 import { NOME_PERFIL, PERFIS } from '@/lib/auth/rbac';
 import { atualizarUsuario, criarUsuario, type EstadoUsuario } from './actions';
 import { SenhaProvisoria } from './senha-provisoria';
+import { AvisoAoSair } from '@/components/aviso-ao-sair';
 
 const OPCOES_PERFIL = PERFIS.map((p) => ({ valor: p, rotulo: NOME_PERFIL[p] }));
 
@@ -58,6 +59,7 @@ export function FormularioUsuario({ modo, usuarioId, iniciais, proprio }: Props)
 
   return (
     <form action={acao} className="space-y-5" noValidate>
+<AvisoAoSair />
       {estado?.mensagem && <Alerta tipo={estado.sucesso ? 'sucesso' : 'erro'}>{estado.mensagem}</Alerta>}
       {usuarioId && <input type="hidden" name="usuarioId" value={usuarioId} />}
 

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CalendarCheck, UserX } from 'lucide-react';
+import { LinkImpressao } from '@/components/barra-impressao';
 import { classeAcao } from '@/components/barra-de-acoes';
 import { QuadroGrade, SeletorPeriodo, type ConteudoCelula } from '@/components/quadro-grade';
 import { exigirPermissao } from '@/lib/auth/dal';
@@ -38,12 +39,16 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
     }
   })();
   const segunda = segundaDaUrl ?? segundaAtual;
-  const [blocos, celulas, mudancas, semana] = await Promise.all([
+  const [todosBlocos, celulas, mudancas, semana] = await Promise.all([
     blocosOrdenados(),
     celulasDoProfessor(usuario.id, anoLetivo, semestreLetivo),
     mudancasDoProfessor(usuario.id, hoje, somarDias(hoje, 14)),
     ehDocente(usuario) ? semanaDoDocente(usuario.id, hoje, segunda) : Promise.resolve(null),
   ]);
+  // As linhas da noite só aparecem para quem tem aula à noite.
+  const idsNoite = new Set(todosBlocos.filter((b) => b.turno === 'NOITE').map((b) => b.id));
+  const temNoite = celulas.some((c) => idsNoite.has(c.blocoId));
+  const blocos = todosBlocos.filter((b) => b.turno !== 'NOITE' || temNoite);
   const janelasPreferencia = temPermissao(usuario, 'preferencia:informar')
     ? await prisma.janelaPreferencia.findMany({ where: { encerradaEm: null }, select: { inicio: true, fim: true, todos: true, docentes: { select: { professorId: true } } } })
     : [];
@@ -101,6 +106,7 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
         <p className="mt-1 text-slate-700">
           {celulas.length} aula(s) por semana em {new Set(celulas.map((c) => c.turma.nome)).size} turma(s).
         </p>
+        <LinkImpressao href={`/grade/minha/imprimir?ano=${anoLetivo}&sem=${semestreLetivo}`}>Imprimir / salvar em PDF</LinkImpressao>
       </div>
       {params.aviso === 'ausencia-informada' && (
         <div className="mt-4">

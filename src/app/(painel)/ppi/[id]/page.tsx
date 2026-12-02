@@ -96,6 +96,7 @@ export default async function PaginaSolicitacaoPpi({ params }: { params: Promise
                       </th>
                       <td className="px-4 py-3">
                         {a.descricaoComprovante}
+                        {a.declaracaoId && <span className="ml-2 inline-block rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800">coletiva</span>}
                         <span className="block text-xs text-slate-600">
                           Cert. {a.codigoCertificado} · {formatarData(dataDoBanco(a.dataRealizacao))}
                           {(a.orientador?.nome ?? a.orientadorExterno) && ` · Orientação: ${a.orientador?.nome ?? a.orientadorExterno}`}
@@ -119,7 +120,7 @@ export default async function PaginaSolicitacaoPpi({ params }: { params: Promise
                               rotulo={a.aprovada ? 'Glosar' : 'Aprovar'}
                               rotuloAcessivel={`${a.aprovada ? 'Glosar' : 'Aprovar'} ${a.descricaoComprovante}`}
                             />
-                            <BotaoAtividade atividadeId={a.id} operacao="remover" rotulo="Remover" rotuloAcessivel={`Remover ${a.descricaoComprovante}`} />
+                            {!a.declaracaoId && <BotaoAtividade atividadeId={a.id} operacao="remover" rotulo="Remover" rotuloAcessivel={`Remover ${a.descricaoComprovante}`} />}
                           </div>
                         </td>
                       )}

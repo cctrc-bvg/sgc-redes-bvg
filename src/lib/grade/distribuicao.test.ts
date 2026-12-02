@@ -119,6 +119,18 @@ describe('métricas da grade', () => {
   });
 });
 
+describe('janelas entre turnos', () => {
+  const cel = [...celulasDe([4, 5], 4, 'MANHA'), ...celulasDe([4, 5], 4, 'TARDE')];
+  it('vago entre a última aula da manhã e a primeira da tarde é janela; manhã e tarde cheias, não', () => {
+    const manhaCheia = Object.fromEntries([0, 1, 2, 3].map((i) => [`5:MANHA${i}`, 'x']));
+    // quinta: manhã cheia, A Tarde vago, B Tarde com aula; quarta: tarde com A e C (B vago)
+    const v = { ...manhaCheia, '5:TARDE1': 'e', '4:TARDE0': 'm', '4:TARDE2': 'q', '4:TARDE3': 'q' };
+    expect([...chavesDeJanela(v, cel)].sort()).toEqual(['4:TARDE1', '5:TARDE0']);
+    const cheio = { ...manhaCheia, '5:TARDE0': 'a', '5:TARDE1': 'b' };
+    expect(chavesDeJanela(cheio, cel).size).toBe(0);
+  });
+});
+
 describe('grade de período anterior', () => {
   it('converte por disciplina e conta as sem oferta', () => {
     const r = converterGradeAnterior([{ chave: '1:m1', disciplinaId: 'd1' }, { chave: '2:m1', disciplinaId: 'd9' }], new Map([['d1', 'o1']]));

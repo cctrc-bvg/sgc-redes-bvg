@@ -101,15 +101,21 @@ export function montarRoteiro(d: DadosDoRoteiro): PassoDoRoteiro[] {
     botao: 'Abrir ofertas',
   });
 
-  const semGrade = d.turmasSemGrade[0] + d.turmasSemGrade[1];
-  add({
-    id: 'grade',
-    titulo: 'Montar a grade de horários (1º e 2º semestres)',
-    estado: d.turmasAtivas === 0 ? 'falta' : semGrade === 0 ? 'feito' : 'falta',
-    detalhe: semGrade === 0 ? 'Todas as turmas têm grade nos dois semestres.' : `Turmas sem aula na grade: ${d.turmasSemGrade[0]} no 1º semestre e ${d.turmasSemGrade[1]} no 2º. Sem a grade, ausências e refeições não funcionam.`,
-    href: '/grade',
-    botao: 'Abrir a grade',
-  });
+  for (const sem of [1, 2] as const) {
+    const faltam = d.turmasSemGrade[sem - 1]!;
+    const outro = d.turmasSemGrade[sem === 1 ? 1 : 0]!;
+    add({
+      id: `grade-${sem}`,
+      titulo: `Montar a grade do ${sem}º semestre`,
+      estado: d.turmasAtivas === 0 ? 'falta' : faltam === 0 ? 'feito' : 'falta',
+      detalhe:
+        faltam === 0
+          ? `Todas as turmas têm aulas na grade do ${sem}º semestre.`
+          : `${faltam} turma(s) sem aula no ${sem}º semestre${sem === 2 && outro === 0 ? ' (o 1º já está pronto: no editor, "Copiar aulas anuais do 1º semestre" adianta o 2º)' : ''}. Sem a grade, ausências e refeições não funcionam.`,
+      href: `/grade?ano=${d.ano}&sem=${sem}`,
+      botao: `Abrir a grade do ${sem}º sem.`,
+    });
+  }
 
   add({
     id: 'comunicacao',

@@ -5,9 +5,10 @@ import { Alerta } from '@/components/campo';
 import { rotuloBloco } from '@/components/quadro-grade';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
-import { blocosOrdenados, celulasDaTurma, disponibilidadesDoSemestre, ocupacaoDeOutrasTurmas, ofertasDoSemestre } from '@/lib/grade/consultas';
+import { blocosDaTurma, blocosOrdenados, celulasDaTurma, disponibilidadesDoSemestre, ocupacaoDeOutrasTurmas, ofertasDoSemestre } from '@/lib/grade/consultas';
 import { bloqueiosDosProfessores } from '@/lib/grade/arrastar';
 import { converterGradeAnterior } from '@/lib/grade/distribuicao';
+import type { DocenteDaVisao } from '@/lib/grade/recomendacoes';
 import { DIAS_SEMANA, NOME_DIA, PREFIXO_CELULA, aulasSemanaisPrevistas, chaveCelula, periodoDaUrl } from '@/lib/grade/regras';
 import { FormularioGrade, type LinhaEditavel } from './formularios';
 
@@ -23,19 +24,58 @@ export default async function PaginaEditarGrade({
   await exigirPermissao('grade:editar');
   const { turmaId } = await params;
   const { anoLetivo, semestreLetivo } = periodoDaUrl(await searchParams);
-  const turma = await prisma.turma.findUnique({ where: { id: turmaId }, select: { id: true, nome: true } });
+  const turma = await prisma.turma.findUnique({ where: { id: turmaId }, select: { id: true, nome: true, noturna: true } });
   if (!turma) notFound();
 
-  const [blocos, ofertas, celulas] = await Promise.all([
+  const [todosBlocos, ofertas, celulas] = await Promise.all([
     blocosOrdenados(),
     ofertasDoSemestre(turma.id, anoLetivo, semestreLetivo),
     celulasDaTurma(turma.id, anoLetivo, semestreLetivo),
   ]);
+  const blocos = blocosDaTurma(todosBlocos, turma.noturna);
   const professorIds = [...new Set(ofertas.map((o) => o.professorId))];
   const [ocupacao, disponibilidade] = await Promise.all([
     ocupacaoDeOutrasTurmas(turma.id, anoLetivo, semestreLetivo),
     disponibilidadesDoSemestre(anoLetivo, semestreLetivo, professorIds),
   ]);
+  // Todos os docentes (não só os desta turma), para a visão consolidada de horários: outras turmas, indisponibilidades e noites.
+  const [todosDocentes, dispTodos] = await Promise.all([
+    prisma.user.findMany({ where: { ativo: true, OR: [{ role: 'PROFESSOR' }, { leciona: true }] }, orderBy: { nome: 'asc' }, select: { id: true, nome: true } }),
+    disponibilidadesDoSemestre(anoLetivo, semestreLetivo),
+  ]);
+  const doProfessor = new Map<string, Record<string, string>>();
+  for (const [k, turmaNome] of ocupacao) {
+    const [pid, chave] = k.split('|');
+    doProfessor.set(pid!, { ...(doProfessor.get(pid!) ?? {}), [chave!]: turmaNome });
+  }
+  const todasAsChaves = DIAS_SEMANA.flatMap((d) => blocos.map((b) => chaveCelula(d, b.id)));
+  const docentesDaVisao: DocenteDaVisao[] = todosDocentes.map((u) => {
+    const dp = dispTodos.get(u.id);
+    const fora = dp && dp.diasNoCampus.size > 0 ? todasAsChaves.filter((k) => !dp.diasNoCampus.has(Number(k.split(':')[0]))) : [];
+    return {
+      id: u.id,
+      nome: u.nome,
+      daTurma: professorIds.includes(u.id),
+      outras: doProfessor.get(u.id) ?? {},
+      indisponiveis: [...new Set([...fora, ...(dp ? [...dp.indisponiveis.keys()] : [])])],
+      noites: dp?.noites ? [...dp.noites].sort() : [],
+    };
+  });
+  // Grades salvas das outras turmas do período, para a caixa "Espiar outra turma" (só leitura).
+  const [turmasDoCurso, celulasOutras] = await Promise.all([
+    prisma.turma.findMany({ where: { id: { not: turma.id }, ativa: true, anoLetivo }, orderBy: { nome: 'asc' }, select: { id: true, nome: true } }),
+    prisma.gradeHorario.findMany({
+      where: { anoLetivo, semestreLetivo, turmaId: { not: turma.id }, ofertaId: { not: null } },
+      select: { turmaId: true, diaSemana: true, blocoId: true, oferta: { select: { disciplina: { select: { nome: true } }, professor: { select: { nome: true } } } } },
+    }),
+  ]);
+  const outrasTurmas = turmasDoCurso.map((t) => ({
+    id: t.id,
+    nome: t.nome,
+    celulas: Object.fromEntries(
+      celulasOutras.filter((c) => c.turmaId === t.id).map((c) => [chaveCelula(c.diaSemana, c.blocoId), { disciplina: c.oferta!.disciplina.nome, professor: c.oferta!.professor.nome }]),
+    ),
+  }));
   const bloqueios = bloqueiosDosProfessores({ professorIds, blocoIds: blocos.map((b) => b.id), ocupacao, disponibilidade });
   // Grades de outros períodos desta turma, convertidas para as disciplinas ofertadas agora.
   const ofertaPorDisciplina = new Map(ofertas.map((o) => [o.disciplinaId, o.id]));
@@ -143,6 +183,10 @@ export default async function PaginaEditarGrade({
               versoes={versoes}
               preferencias={preferencias}
               copiaAnuais={semestreLetivo === 2}
+              docentes={docentesDaVisao}
+              nomeDaTurma={turma.nome}
+              outrasTurmas={outrasTurmas}
+              blocos={blocos.map((b) => ({ id: b.id, turno: String(b.turno), ordem: b.ordem, rotulo: rotuloBloco(b), horario: `${b.horaInicio}–${b.horaFim}` }))}
             />
           </div>
         </>

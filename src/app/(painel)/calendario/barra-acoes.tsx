@@ -88,6 +88,7 @@ export function BarraAcoesCalendario({ ano, mes, podeEditar }: { ano: number; me
   return (
     <BarraDeAcoes
       rotulo="Ações do calendário"
+      ajuda="calendario"
       grupos={[
         { titulo: 'Editar', acoes: podeEditar ? editar : [] },
         { titulo: 'Configurar', acoes: podeEditar ? configurar : [] },

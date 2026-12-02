@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarAtividadeSchema, distribuirHoras, formatarHoras, SolicitacaoSchema, totaisPorGrupo } from './regras';
+import { codigoDaDeclaracao, criarAtividadeSchema, criarDeclaracaoSchema, distribuirHoras, formatarHoras, lerMatriculas, SolicitacaoSchema, totaisPorGrupo } from './regras';
 
 // Visitas técnicas: 8h por visita, até 4 visitas, teto 8h. Monitoria: 6h, 1, teto 6.
 const regras = new Map([
@@ -51,5 +51,23 @@ describe('totais e formulários', () => {
     expect(erro('dataRealizacao', '2026-11-25')).toMatch(/futura/);
     expect(erro('quantidadeInformada', '0')).toMatch(/maior que zero/);
     expect(erro('quantidadeInformada', 'dois')).toMatch(/quantidade/);
+  });
+});
+
+describe('declaração coletiva', () => {
+  const ok = { turmaNome: '2º ano', regraId: 'r1', descricao: 'Visita técnica à operadora X', dataRealizacao: '2026-05-10', quantidade: '1', referencia: '' };
+  it('aceita e converte a quantidade', () => {
+    const r = criarDeclaracaoSchema('2026-12-01').safeParse(ok);
+    expect(r.success && r.data.quantidade).toBe(1);
+  });
+  it('rejeita data futura e descrição curta', () => {
+    expect(criarDeclaracaoSchema('2026-05-01').safeParse(ok).success).toBe(false);
+    expect(criarDeclaracaoSchema('2026-12-01').safeParse({ ...ok, descricao: 'curta' }).success).toBe(false);
+  });
+  it('lê matrículas sem repetir e ignora lixo', () => {
+    expect(lerMatriculas('20261234567, 20261234567\n20269999999 abc 123')).toEqual(['20261234567', '20269999999']);
+  });
+  it('código da declaração é estável', () => {
+    expect(codigoDaDeclaracao('clxyz12345678')).toBe('COLETIVA-12345678');
   });
 });
