@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/lib/db';
 import { dataDoBanco, dataParaBanco } from '@/lib/ausencias/regras';
 import { carregarAno } from '@/lib/calendario/servidor';
+import { diaDaGradeNaData } from '@/lib/grade/regras';
 import { ajusteDeGradeEspecial, aulasPresumidas, creditosDeSubstituicao, deficitProjetado, aulasRestantesNaGrade, ministradasEfetivas } from './automatico';
 
 export interface OfertaParaPresumir {
@@ -122,4 +123,44 @@ export async function diariosComGradeCurta(ano: number, semestre: 1 | 2, hojeISO
     const r = situacoes.get(o.id)?.restantes;
     return r != null && deficitProjetado({ ministradas: situacoes.get(o.id)!.efetivas, restantesNaGrade: r, previstas: o.aulasPrevistas }) > 0;
   }).length;
+}
+
+/**
+ * Prévia de alteração do calendário: quantas disciplinas passam a ter a grade curta (ou deixam de ter) se os dias
+ * `perdidos` deixarem de ser letivos e os `ganhos` passarem a ser. Só os dias de hoje em diante mudam a grade restante.
+ */
+export async function efeitoNaGradeDosDiarios(ano: number, hojeISO: string, perdidos: readonly string[], ganhos: readonly string[]): Promise<{ passamAFicarCurtas: number; deixamDeFicarCurtas: number }> {
+  const futuros = (l: readonly string[]) => l.filter((d) => d >= hojeISO && d.startsWith(`${ano}-`));
+  const [p, g] = [futuros(perdidos), futuros(ganhos)];
+  if (p.length === 0 && g.length === 0) return { passamAFicarCurtas: 0, deixamDeFicarCurtas: 0 };
+  const ofertas = await prisma.disciplinaOferta.findMany({
+    where: { anoLetivo: ano, aulasPrevistas: { gt: 0 } },
+    select: { id: true, semestreLetivo: true, aulasPrevistas: true, aulasMinistradas: true, ministradasManual: true, ministradasEm: true },
+  });
+  const [situacoes, calendario, celulas] = await Promise.all([
+    situacoesAutomaticas(ano, ofertas, hojeISO),
+    carregarAno(ano),
+    prisma.gradeHorario.findMany({ where: { anoLetivo: ano, ofertaId: { in: ofertas.map((o) => o.id) } }, select: { ofertaId: true, diaSemana: true, semestreLetivo: true } }),
+  ]);
+  const sabados = new Map(calendario.sabados.map((s) => [s.data, s.diaSemanaReferente]));
+  const aulasNosDias = (ofertaId: string, datas: readonly string[]) => {
+    let n = 0;
+    for (const d of datas) {
+      const dia = diaDaGradeNaData(d, sabados);
+      const sem = Number(d.slice(5, 7)) <= 6 ? 1 : 2;
+      if (dia !== null) n += celulas.filter((c) => c.ofertaId === ofertaId && c.diaSemana === dia && c.semestreLetivo === sem).length;
+    }
+    return n;
+  };
+  let passam = 0;
+  let deixam = 0;
+  for (const o of ofertas) {
+    const s = situacoes.get(o.id);
+    if (!s || s.restantes === null) continue;
+    const antes = deficitProjetado({ ministradas: s.efetivas, restantesNaGrade: s.restantes, previstas: o.aulasPrevistas });
+    const depois = deficitProjetado({ ministradas: s.efetivas, restantesNaGrade: Math.max(0, s.restantes - aulasNosDias(o.id, p) + aulasNosDias(o.id, g)), previstas: o.aulasPrevistas });
+    if (antes === 0 && depois > 0) passam += 1;
+    if (antes > 0 && depois === 0) deixam += 1;
+  }
+  return { passamAFicarCurtas: passam, deixamDeFicarCurtas: deixam };
 }

@@ -62,9 +62,18 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
     select: {
       id: true,
       bloco: true,
-      ausencia: { select: { dataAula: true, turma: { select: { nome: true } }, oferta: { select: { disciplina: { select: { nome: true } } } } } },
+      ausencia: { select: { dataAula: true, turmaId: true, turma: { select: { nome: true } }, oferta: { select: { disciplina: { select: { nome: true } } } } } },
     },
   });
+  // Para decidir o convite: a aula conta no diário dele (se leciona na turma) e quantas aulas ele já tem no dia.
+  const minhasOfertas = convites.length
+    ? await prisma.disciplinaOferta.findMany({ where: { professorId: usuario.id, anoLetivo, turmaId: { in: [...new Set(convites.map((c) => c.ausencia.turmaId))] } }, select: { turmaId: true, disciplina: { select: { nome: true } } } })
+    : [];
+  const aulasNoDia = (dataISO: string) => {
+    if (Number(dataISO.slice(0, 4)) !== anoLetivo || (Number(dataISO.slice(5, 7)) <= 6 ? 1 : 2) !== semestreLetivo) return null;
+    const dia = new Date(`${dataISO}T12:00:00Z`).getUTCDay();
+    return celulas.filter((c) => c.diaSemana === dia).length;
+  };
 
   // Ausências do docente daqui para a frente (informadas por ele ou registradas pela Coordenação).
   const minhasAusencias = podeInformar
@@ -162,6 +171,18 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
               return (
                 <li key={c.id} className="space-y-2">
                   <p className="text-slate-800">{descricao}</p>
+                  <p className="text-sm text-slate-700">
+                    {(() => {
+                      const dele = minhasOfertas.filter((o) => o.turmaId === c.ausencia.turmaId).map((o) => o.disciplina.nome);
+                      const n = aulasNoDia(dataDoBanco(c.ausencia.dataAula));
+                      return (
+                        <>
+                          {dele.length > 0 ? `Você leciona nesta turma (${dele.join(', ')}): a aula pode contar no seu diário.` : 'Você não leciona nesta turma: é uma ocupação de horário, sem crédito no seu diário.'}
+                          {n !== null && ` Pela sua grade, você tem ${n} aula(s) neste dia da semana.`}
+                        </>
+                      );
+                    })()}
+                  </p>
                   <RespostaConvite conviteId={c.id} descricao={descricao} />
                 </li>
               );

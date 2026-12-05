@@ -6,6 +6,8 @@ import { ConsultaAusenciaSchema, formatarData, hojeEmFortaleza, MOTIVOS_OPERACIO
 import { ORIENTACAO_GESTAO_PESSOAS } from '@/lib/ausencias/mensagens';
 import { aulasParaRegistro } from '@/lib/ausencias/opcoes';
 import { FormularioRegistro } from '../nova/formulario-registro';
+import { carregarApoioDaDecisao } from '@/lib/ausencias/apoio-decisao';
+import { ApoioDaDecisao } from '../[id]/apoio-decisao';
 
 export const metadata: Metadata = { title: 'Informar ausência — SGC-Redes' };
 
@@ -23,6 +25,7 @@ export default async function PaginaInformarAusencia({ searchParams }: { searchP
   const opcoes = consulta.success ? await aulasParaRegistro(usuario.id, consulta.data.data, params.ate) : null;
   const erroData = enviada && !consulta.success ? consulta.error.issues.filter((i) => i.path[0] === 'data').map((i) => i.message) : [];
   const erroPeriodo = opcoes?.erroPeriodo ?? null;
+  const apoio = consulta.success ? await carregarApoioDaDecisao({ professorId: usuario.id, dataISO: consulta.data.data, ofertaDaAusenciaId: '', aulasPerdidasNoDia: 0, hojeISO: hoje }) : null;
   const pertoDemais = consulta.success && consulta.data.data <= hoje;
 
   return (
@@ -58,6 +61,8 @@ export default async function PaginaInformarAusencia({ searchParams }: { searchP
           <BotaoSecundario type="submit">Ver minhas aulas</BotaoSecundario>
         </form>
       </section>
+
+      {apoio && apoio.turmas.length > 0 && <ApoioDaDecisao apoio={apoio} docente />}
 
       {opcoes && !erroPeriodo && (
         <section aria-labelledby="etapa2" className="mt-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">

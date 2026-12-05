@@ -640,6 +640,7 @@ export function FormularioGrade(
           turmas={props.outrasTurmas}
           blocos={props.blocos}
           dias={props.dias.map((nome, i) => ({ numero: i + 1, curto: nome.slice(0, 3) }))}
+          minhaGrade={Object.fromEntries(celulasPlanas.flatMap((c) => { const o = valores[c.chave] ? mapaOfertas.get(valores[c.chave]) : undefined; return o ? [[c.chave, o.professor]] : []; }))}
           onFechar={() => setEspiando(false)}
         />
       )}

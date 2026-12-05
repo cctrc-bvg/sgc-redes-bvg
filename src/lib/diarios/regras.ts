@@ -115,3 +115,54 @@ export function progressoDoSemestre(inicioISO: string, fimISO: string, hojeISO: 
   const corridos = Math.round(dia(hojeISO) - dia(inicioISO)) + 1;
   return `Já correram ${corridos} de ${total} dias do semestre (${Math.round((corridos / total) * 100)}%).`;
 }
+
+export type VeredictoParaDecisao = 'atrasada' | 'em-dia' | 'adiantada' | 'cumprida';
+
+export const NOME_VEREDICTO: Record<VeredictoParaDecisao, { icone: string; texto: string; classe: string }> = {
+  atrasada: { icone: '🔴', texto: 'Em atraso', classe: 'bg-if-vermelho-50 text-if-vermelho-700' },
+  'em-dia': { icone: '🟢', texto: 'Dentro do previsto', classe: 'bg-if-verde-50 text-if-verde-800' },
+  adiantada: { icone: '🔵', texto: 'Adiantada (em excesso)', classe: 'bg-sky-100 text-sky-900' },
+  cumprida: { icone: '✔', texto: 'Carga cumprida', classe: 'bg-slate-200 text-slate-800' },
+};
+
+/**
+ * Leitura de uma disciplina para decidir o que fazer com uma ausência (substituir ou dispensar).
+ * `esperadas`: aulas que já deveriam ter sido dadas (null sem calendário). `restantesNaGrade`: aulas que a grade ainda
+ * comporta de hoje ao fim do período (null sem calendário). `folgaDaGrade` é quantas aulas a grade tem a mais do que o
+ * necessário para fechar a carga: é o que a Coordenação pode dispensar sem criar déficit.
+ */
+export function leituraParaDecisao(o: { aulasPrevistas: number; ministradas: number; diarioEmDia: boolean }, esperadas: number | null, restantesNaGrade: number | null) {
+  const faltam = Math.max(0, o.aulasPrevistas - o.ministradas);
+  const folgaDaGrade = restantesNaGrade === null ? null : restantesNaGrade - faltam;
+  const deficit = folgaDaGrade === null ? 0 : Math.max(0, -folgaDaGrade);
+  const margem = folga(o.aulasPrevistas);
+  let veredicto: VeredictoParaDecisao;
+  if (o.aulasPrevistas > 0 && o.ministradas >= o.aulasPrevistas) veredicto = 'cumprida';
+  else if (!o.diarioEmDia || deficit > 0 || (esperadas !== null && o.ministradas < esperadas - margem)) veredicto = 'atrasada';
+  else if (esperadas !== null && o.ministradas > esperadas + margem) veredicto = 'adiantada';
+  else veredicto = 'em-dia';
+  return { veredicto, faltam, folgaDaGrade, deficit, esperadas };
+}
+
+export type FolgaDeTempo = 'folgada' | 'apertada' | 'sem-margem';
+
+export const NOME_FOLGA_DE_TEMPO: Record<FolgaDeTempo, { icone: string; texto: string; classe: string }> = {
+  folgada: { icone: '🟢', texto: 'Tempo de sobra para repor', classe: 'bg-if-verde-50 text-if-verde-800' },
+  apertada: { icone: '⚠', texto: 'Atenção: prazo apertado para repor', classe: 'bg-amber-100 text-amber-900' },
+  'sem-margem': { icone: '🔴', texto: 'Sem margem para repor', classe: 'bg-if-vermelho-50 text-if-vermelho-700' },
+};
+
+/** Dias letivos que a reposição regimental comporta (ROD, Art. 37, § 2º): abaixo disso o prazo já é curto. */
+export const DIAS_LETIVOS_DE_REPOSICAO = 15;
+
+/**
+ * Quanto tempo o docente tem para recuperar aulas perdidas: `folga` é a folga da grade restante (já descontado o dia
+ * em decisão, se for o caso) e `diasLetivosRestantes` os dias letivos que sobram no período depois da ausência.
+ * Sem margem: a grade não fecha a carga. Apertada: poucos dias letivos ou folga de uma ou duas aulas.
+ */
+export function folgaDeTempo(folga: number | null, diasLetivosRestantes: number | null): FolgaDeTempo | null {
+  if (folga === null || diasLetivosRestantes === null) return null;
+  if (folga < 0) return 'sem-margem';
+  if (diasLetivosRestantes <= DIAS_LETIVOS_DE_REPOSICAO || folga <= 2) return 'apertada';
+  return 'folgada';
+}

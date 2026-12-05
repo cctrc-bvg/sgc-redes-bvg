@@ -13,7 +13,7 @@ import { aulasEsperadas, NOME_SEMAFORO, ORDEM_SEMAFORO, percentual, semaforo, ty
 import { deficitProjetado } from '@/lib/diarios/automatico';
 import { situacoesAutomaticas } from '@/lib/diarios/servidor';
 import { anosDoSeletor, periodoDaUrl } from '@/lib/grade/regras';
-import { progressoDoSemestre } from '@/lib/diarios/regras';
+import { leituraParaDecisao, progressoDoSemestre } from '@/lib/diarios/regras';
 import { FormularioPeriodo } from './formularios';
 
 export const metadata: Metadata = { title: 'Diários — SGC-Redes' };
@@ -74,7 +74,8 @@ export default async function PaginaDiarios({ searchParams }: { searchParams: Pr
       const o = { ...o0, aulasMinistradas: auto?.efetivas ?? o0.aulasMinistradas };
       const j = janela(o.semestreLetivo);
       const esperadas = j ? aulasEsperadas(o.aulasPrevistas, j.inicio, j.fim, hoje) : null;
-      return { ...o, esperadas, automatico: !o0.ministradasManual && auto?.presumido != null, situacao: semaforo(o, esperadas, auto?.restantes != null ? deficitProjetado({ ministradas: o.aulasMinistradas, restantesNaGrade: auto.restantes, previstas: o.aulasPrevistas }) : 0) };
+      const leitura = leituraParaDecisao({ aulasPrevistas: o.aulasPrevistas, ministradas: o.aulasMinistradas, diarioEmDia: o.diarioEmDia }, esperadas, auto?.restantes ?? null);
+      return { ...o, esperadas, folgaDaGrade: leitura.folgaDaGrade, restantes: auto?.restantes ?? null, automatico: !o0.ministradasManual && auto?.presumido != null, situacao: semaforo(o, esperadas, auto?.restantes != null ? deficitProjetado({ ministradas: o.aulasMinistradas, restantesNaGrade: auto.restantes, previstas: o.aulasPrevistas }) : 0) };
     })
     .sort((a, b) => ORDEM_SEMAFORO[a.situacao] - ORDEM_SEMAFORO[b.situacao] || a.turma.codigo.localeCompare(b.turma.codigo) || a.disciplina.nome.localeCompare(b.disciplina.nome, 'pt-BR'));
   const contagem = (s: Semaforo) => linhas.filter((l) => l.situacao === s).length;
@@ -141,7 +142,7 @@ export default async function PaginaDiarios({ searchParams }: { searchParams: Pr
             ))}
           </p>
           <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-            <table className="w-full min-w-[48rem] text-left text-sm">
+            <table className="w-full min-w-[56rem] text-left text-sm">
               <caption className="sr-only">Situação dos diários por disciplina e turma, do que precisa de atenção ao que está em dia</caption>
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
                 <tr>
@@ -149,6 +150,7 @@ export default async function PaginaDiarios({ searchParams }: { searchParams: Pr
                   {verTodos && <th scope="col" className="px-4 py-3 font-semibold">Docente</th>}
                   <th scope="col" className="px-4 py-3 font-semibold">Aulas</th>
                   <th scope="col" className="px-4 py-3 text-right font-semibold">Esperadas até hoje</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Folga da grade restante</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Situação</th>
                 </tr>
               </thead>
@@ -181,6 +183,10 @@ export default async function PaginaDiarios({ searchParams }: { searchParams: Pr
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{l.esperadas ?? '—'}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {l.folgaDaGrade === null ? '—' : l.folgaDaGrade < 0 ? <span className="font-semibold text-if-vermelho-700">faltam {-l.folgaDaGrade}</span> : <>sobram {l.folgaDaGrade}</>}
+                        {l.restantes !== null && <span className="block text-xs text-slate-600">grade comporta {l.restantes}</span>}
+                      </td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.classe}`}>
                           <span aria-hidden="true">{s.icone}</span> {s.texto}

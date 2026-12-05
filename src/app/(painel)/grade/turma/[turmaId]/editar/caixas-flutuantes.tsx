@@ -99,10 +99,12 @@ export function CaixaDocente({ visao, blocos, dias, onFechar }: { visao: VisaoDo
 }
 
 /** Espiada na grade salva de outra turma do curso, só para consulta. */
-export function CaixaOutraTurma({ turmas, blocos, dias, inicial, onFechar }: { turmas: TurmaParaEspiar[]; blocos: BlocoDoPainel[]; dias: Dia[]; inicial?: string; onFechar: () => void }) {
+export function CaixaOutraTurma({ turmas, blocos, dias, inicial, minhaGrade = {}, onFechar }: { turmas: TurmaParaEspiar[]; blocos: BlocoDoPainel[]; dias: Dia[]; inicial?: string; /** Professor de cada horário na grade em edição ("<dia>:<blocoId>"), para apontar choques. */ minhaGrade?: Record<string, string>; onFechar: () => void }) {
   const [id, setId] = useState(inicial ?? turmas[0]?.id ?? '');
   const turma = turmas.find((t) => t.id === id);
   const vazia = !turma || Object.keys(turma.celulas).length === 0;
+  // Choque: o mesmo professor aparece neste horário aqui e na grade que está sendo montada.
+  const choques = turma ? Object.entries(turma.celulas).filter(([chave, c]) => minhaGrade[chave] === c.professor).length : 0;
   return (
     <CaixaFlutuante titulo="Espiar outra turma" onFechar={onFechar} largura={620} posicaoInicial="esquerda">
       <label htmlFor="espiar-turma" className="block text-xs font-semibold text-slate-800">
@@ -116,6 +118,11 @@ export function CaixaOutraTurma({ turmas, blocos, dias, inicial, onFechar }: { t
         ))}
       </select>
       <p className="mt-1 text-xs text-slate-600">Grade já salva deste período. O que você está montando aqui não aparece nela.</p>
+      {choques > 0 && (
+        <p className="mt-1 text-xs font-semibold text-if-vermelho-700">
+          <span aria-hidden="true">✖ </span>{choques} horário(s) em que o mesmo professor também está na grade que você monta (marcados em vermelho).
+        </p>
+      )}
       {vazia ? (
         <p className="mt-3 text-sm text-slate-700">Esta turma ainda não tem aulas lançadas neste período.</p>
       ) : (
@@ -139,10 +146,12 @@ export function CaixaOutraTurma({ turmas, blocos, dias, inicial, onFechar }: { t
                 </th>
                 {dias.map((d) => {
                   const c = turma!.celulas[`${d.numero}:${b.id}`];
+                  const choque = Boolean(c && minhaGrade[`${d.numero}:${b.id}`] === c.professor);
                   return (
-                    <td key={d.numero} className={`border-l border-slate-200 p-1 align-top ${c ? 'bg-slate-50' : ''}`}>
+                    <td key={d.numero} className={`border-l border-slate-200 p-1 align-top ${choque ? 'bg-if-vermelho-50 outline outline-2 -outline-offset-2 outline-if-vermelho-700' : c ? 'bg-slate-50' : ''}`}>
                       {c ? (
                         <>
+                          {choque && <span className="block font-semibold text-if-vermelho-700"><span aria-hidden="true">✖ </span>Choque</span>}
                           <span className="block font-semibold leading-tight text-slate-900">{c.disciplina}</span>
                           <span className="block leading-tight text-slate-600">{c.professor}</span>
                         </>

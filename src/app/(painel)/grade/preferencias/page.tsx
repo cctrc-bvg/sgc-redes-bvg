@@ -7,6 +7,7 @@ import { dataDoBanco, formatarData, hojeEmFortaleza } from '@/lib/ausencias/regr
 import { DIAS_SEMANA, NOME_DIA } from '@/lib/grade/regras';
 import { AVISO_PREFERENCIA, agruparPorSemestre, descreverDias, janelaAbertaPara } from '@/lib/grade/preferencias';
 import { FormularioPreferencia } from './formulario';
+import { resumoDaCargaDoDocente } from '@/lib/grade/consultas';
 
 export const metadata: Metadata = { title: 'Minha preferência de dias — SGC-Redes' };
 
@@ -26,6 +27,7 @@ export default async function PaginaPreferencia() {
       .filter((j) => janelaAbertaPara({ inicio: dataDoBanco(j.inicio), fim: dataDoBanco(j.fim), encerrada: false, todos: j.todos, docentes: j.docentes.map((d) => d.professorId) }, usuario.id, hoje))
       .map((j) => ({ id: j.id, anoLetivo: j.anoLetivo, semestreLetivo: j.semestreLetivo, inicio: dataDoBanco(j.inicio), fim: dataDoBanco(j.fim), extraordinaria: j.extraordinaria, observacao: j.observacao })),
   );
+  const cargas = new Map(await Promise.all(abertas.map(async (j) => [`${j.anoLetivo}.${j.semestreLetivo}`, await resumoDaCargaDoDocente(usuario.id, j.anoLetivo, j.semestreLetivo)] as const)));
   const dias = DIAS_SEMANA.map((n) => ({ numero: n, nome: NOME_DIA[n] }));
   const dePeriodo = (ano: number, sem: number) => minhas.find((m) => m.anoLetivo === ano && m.semestreLetivo === sem);
 
@@ -55,6 +57,10 @@ export default async function PaginaPreferencia() {
                   Preferência para {j.anoLetivo}.{j.semestreLetivo}
                   {j.extraordinaria && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900">extraordinário</span>}
                 </h2>
+                {(() => {
+                  const c = cargas.get(`${j.anoLetivo}.${j.semestreLetivo}`);
+                  return c ? <p className="mt-1 text-sm text-slate-800">Como referência, na grade de {c.anoLetivo}.{c.semestreLetivo} você tem {c.aulas} aula(s) por semana em {c.turmas} turma(s), em {c.dias.length} dia(s) ({descreverDias(c.dias)}).</p> : null;
+                })()}
                 <p className="mb-4 mt-1 text-sm text-slate-700">
                   Aberto de {formatarData(j.inicio)} a {formatarData(j.fim)}.{j.observacao ? ` ${j.observacao}` : ''}
                 </p>
