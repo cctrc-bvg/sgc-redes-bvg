@@ -29,9 +29,9 @@ describe('navegação', () => {
     expect(coord.slice(0, -1).flatMap((g) => g.funcoes).some((f) => f.id === 'informar-ausencia')).toBe(false);
     expect(funcoesDoPerfil('PROFESSOR').map((f) => f.id)).toContain('informar-ausencia');
     expect(funcoesDoPerfil('COORDENADOR').map((f) => f.id)).not.toContain('informar-ausencia');
-    // A Direção que leciona ganha também a Grade, que só a docência libera.
+    // A Direção que leciona ganha também o que só a docência libera: a Grade e as declarações coletivas de PPI.
     const direcao = funcoesPorGrupo({ role: 'DIRECAO', leciona: true });
-    expect(direcao.at(-1)?.funcoes.map((f) => f.id)).toEqual(['minha-grade', 'informar-ausencia', 'meus-diarios', 'minhas-ppe', 'grade']);
+    expect(direcao.at(-1)?.funcoes.map((f) => f.id)).toEqual(['minha-grade', 'informar-ausencia', 'meus-diarios', 'minhas-ppe', 'grade', 'ppi-declaracoes']);
     // Sem a docência (ou Professor), nada muda.
     expect(funcoesPorGrupo({ role: 'COORDENADOR', leciona: false }).map((g) => g.grupo)).not.toContain('Docência');
     expect(funcoesPorGrupo({ role: 'PROFESSOR', leciona: true })).toEqual(funcoesPorGrupo('PROFESSOR'));
