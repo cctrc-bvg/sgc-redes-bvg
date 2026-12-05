@@ -36,6 +36,15 @@ export interface Achado {
   grupo: GrupoAchado;
   texto: string;
   turmaId?: string;
+  /** Horários (`<dia>:<blocoId>`) que o achado aponta, por turma: o editor da grade destaca esses cartões. */
+  celulas?: { turmaId: string; chave: string }[];
+}
+
+/** Horários que a conferência apontou numa turma (para destacar no editor da grade). */
+export function celulasApontadas(resultado: ResultadoConferencia | null | undefined, turmaId: string): Set<string> {
+  const r = new Set<string>();
+  for (const a of resultado?.achados ?? []) for (const c of a.celulas ?? []) if (c.turmaId === turmaId) r.add(c.chave);
+  return r;
 }
 export interface ResultadoConferencia {
   achados: Achado[];
@@ -76,7 +85,7 @@ export function conferirSemestre(params: {
     if (new Set(grupo.map((a) => a.turmaId)).size < 2) continue;
     const a = grupo[0]!;
     const onde = grupo.map((x) => `${turmaPorId.get(x.turmaId)?.nome ?? '?'} (${x.disciplina})`).join(' e ');
-    achados.push({ grupo: 'choque', texto: `${a.professorNome} tem aulas ao mesmo tempo na ${DIA[a.dia]}, ${rotuloBloco(a.blocoId)}: ${onde}.`, turmaId: a.turmaId });
+    achados.push({ grupo: 'choque', texto: `${a.professorNome} tem aulas ao mesmo tempo na ${DIA[a.dia]}, ${rotuloBloco(a.blocoId)}: ${onde}.`, turmaId: a.turmaId, celulas: grupo.map((x) => ({ turmaId: x.turmaId, chave: chave(x) })) });
   }
 
   // 2. Aulas fora dos dias no campus ou em horário indisponível.
@@ -86,9 +95,9 @@ export function conferirSemestre(params: {
     const turma = turmaPorId.get(a.turmaId)?.nome ?? '?';
     const motivo = d.indisponiveis.get(chave(a));
     if (motivo !== undefined) {
-      achados.push({ grupo: 'indisponibilidade', texto: `${a.professorNome} está indisponível na ${DIA[a.dia]}, ${rotuloBloco(a.blocoId)}${motivo ? ` (${motivo})` : ''}, mas tem aula em ${turma} (${a.disciplina}).`, turmaId: a.turmaId });
+      achados.push({ grupo: 'indisponibilidade', texto: `${a.professorNome} está indisponível na ${DIA[a.dia]}, ${rotuloBloco(a.blocoId)}${motivo ? ` (${motivo})` : ''}, mas tem aula em ${turma} (${a.disciplina}).`, turmaId: a.turmaId, celulas: [{ turmaId: a.turmaId, chave: chave(a) }] });
     } else if (d.diasNoCampus.size > 0 && !d.diasNoCampus.has(a.dia)) {
-      achados.push({ grupo: 'indisponibilidade', texto: `${a.professorNome} não está no campus na ${DIA[a.dia]}, mas tem aula em ${turma} (${a.disciplina}).`, turmaId: a.turmaId });
+      achados.push({ grupo: 'indisponibilidade', texto: `${a.professorNome} não está no campus na ${DIA[a.dia]}, mas tem aula em ${turma} (${a.disciplina}).`, turmaId: a.turmaId, celulas: [{ turmaId: a.turmaId, chave: chave(a) }] });
     }
   }
 
@@ -118,7 +127,7 @@ export function conferirSemestre(params: {
     const janelas = chavesDeJanela(valores, celulas);
     for (const k of [...janelas].sort()) {
       const [dia, blocoId] = k.split(':');
-      achados.push({ grupo: 'turma', texto: `${t.nome}: janela na ${DIA[Number(dia)]}, ${rotuloBloco(blocoId!)} (horário vago entre aulas).`, turmaId: t.id });
+      achados.push({ grupo: 'turma', texto: `${t.nome}: janela na ${DIA[Number(dia)]}, ${rotuloBloco(blocoId!)} (horário vago entre aulas).`, turmaId: t.id, celulas: [{ turmaId: t.id, chave: k }] });
     }
     if (!t.noturna) {
       const sem = diasSemAula(valores, celulas);

@@ -77,7 +77,7 @@ Implementado na branch `apoio-a-decisao`, conferido por `tsc` e testes unitário
 | 1 | Tabela "Quem pode ocupar os horários": aulas no dia e substituições no semestre de cada candidato |
 | 2 | Datas com bloco livre para a turma e o docente até o prazo, em Reposições e na ausência (pela grade normal) |
 | 3 | Dispensas já ocorridas na turma no semestre, na janela da ausência |
-| 4 | "Espiar outra turma" aponta choques de professor com a grade em edição. **Não feito:** destacar no editor os cartões apontados pela conferência (os achados hoje não guardam a célula) |
+| 4 | "Espiar outra turma" aponta choques de professor com a grade em edição; a conferência passa a guardar os horários que aponta e o editor os destaca ("Apontado na conferência") depois de "Conferir todas as turmas" |
 | 5 | Carga do professor na grade (aulas por semana, turmas, dias) ao decidir a preferência |
 | 6 | Ofertas: aulas por semana e dias com aula de cada professor, por semestre |
 | 7, 8, 14 | PPI e PPE (inclui definir modalidade): dias letivos que restam até o fim do período |
@@ -92,4 +92,4 @@ Implementado na branch `apoio-a-decisao`, conferido por `tsc` e testes unitário
 | 19 | Alimentação: origem do aviso, horas até a refeição e avisos recentes da turma (sem identificar o docente, por minimização de dados) |
 | 20 | Fichas de PPI: resumo da turma antes de emitir o lote |
 
-**Adiado por decisão do usuário (05/12/2026):** #11 (vínculo do processo SEI com a ausência, o PPE ou o PPI de origem) entra nas fases avançadas, junto com a integração com o SEI. Detalhe do #4 acima.
+**Adiado por decisão do usuário (05/12/2026):** #11 (vínculo do processo SEI com a ausência, o PPE ou o PPI de origem) entra nas fases avançadas, junto com a integração com o SEI. 

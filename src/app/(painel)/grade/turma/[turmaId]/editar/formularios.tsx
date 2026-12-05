@@ -6,7 +6,7 @@ import { Alerta, BotaoPrimario, BotaoSecundario } from '@/components/campo';
 import { montarVisaoDocentes, type DocenteDaVisao } from '@/lib/grade/recomendacoes';
 import { PainelDocentes, type BlocoDoPainel } from './painel-docentes';
 import { CaixaConferencia, CaixaDocente, CaixaOutraTurma, type TurmaParaEspiar } from './caixas-flutuantes';
-import type { ResultadoConferencia } from '@/lib/grade/conferencia';
+import { celulasApontadas, type ResultadoConferencia } from '@/lib/grade/conferencia';
 import { conferirCarga, motivoDeBloqueio, soltarNaCelula } from '@/lib/grade/arrastar';
 import { aplicarGradeAnterior, chavesDeJanela, diasComUmaAula, diasSemAula, distribuirAutomaticamente } from '@/lib/grade/distribuicao';
 import { desfazer, empurrar, mesmaGrade, novoHistorico, refazer, type Historico } from '@/lib/grade/historico';
@@ -134,6 +134,8 @@ export function FormularioGrade(
   const [caixaDocente, setCaixaDocente] = useState<string | null>(null); // professorId na caixa flutuante
   const [espiando, setEspiando] = useState(false);
   const [conferencia, setConferencia] = useState<{ resultado: ResultadoConferencia; em: string } | null>(null);
+  // Horários desta turma que a última conferência apontou (a conferência vale para as grades salvas, não para o que está em edição).
+  const apontadas = useMemo(() => celulasApontadas(conferencia?.resultado, props.turmaId), [conferencia, props.turmaId]);
   const [conferindo, setConferindo] = useState(false);
   const [erroConferencia, setErroConferencia] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -458,6 +460,7 @@ export function FormularioGrade(
                   const conflito = conflitos.get(c.chave);
                   const fora = foraDaPreferencia.has(c.chave);
                   const janela = janelas.has(c.chave);
+                  const apontada = apontadas.has(c.chave);
                   const motivo = arrastando && sit === 'bloqueada' ? motivoDeBloqueio(arrastando.ofertaId, c.chave, mapaOfertas, props.bloqueios) : null;
                   return (
                     <td
@@ -471,8 +474,9 @@ export function FormularioGrade(
                       onDragLeave={() => setSobre((s) => (s === c.chave ? null : s))}
                       onDrop={(e) => aoSoltar(e, c.chave)}
                       title={motivo ?? undefined}
-                      className={`relative border-l border-slate-200 px-2 py-2 align-top ${conflito ? 'bg-if-vermelho-50 outline outline-2 -outline-offset-2 outline-if-vermelho-700' : ''} ${fora && !conflito ? 'bg-amber-50' : ''} ${janela && !valor ? 'bg-amber-50' : ''} ${sit === 'livre' ? 'bg-if-verde-50' : ''} ${sit === 'bloqueada' ? 'bg-if-vermelho-50' : ''} ${sobre === c.chave ? 'outline outline-2 -outline-offset-2 outline-if-verde-700' : ''}`}
+                      className={`relative border-l border-slate-200 px-2 py-2 align-top ${apontada && !conflito ? 'outline outline-2 -outline-offset-2 outline-amber-600' : ''} ${conflito ? 'bg-if-vermelho-50 outline outline-2 -outline-offset-2 outline-if-vermelho-700' : ''} ${fora && !conflito ? 'bg-amber-50' : ''} ${janela && !valor ? 'bg-amber-50' : ''} ${sit === 'livre' ? 'bg-if-verde-50' : ''} ${sit === 'bloqueada' ? 'bg-if-vermelho-50' : ''} ${sobre === c.chave ? 'outline outline-2 -outline-offset-2 outline-if-verde-700' : ''}`}
                     >
+                      {apontada && <span className="mb-1 block text-xs font-semibold text-amber-900"><span aria-hidden="true">◆ </span>Apontado na conferência</span>}
                       {oferta ? (
                         <>
                           <input type="hidden" name={c.campo} value={valor} />
