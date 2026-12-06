@@ -18,6 +18,7 @@ import { NOME_TIPO_EVENTO } from '@/lib/calendario/regras';
 import { SemanaDoDocente } from '@/components/semana-docente';
 import { montarDias } from '../calendario/dias';
 import { MesCompacto } from '../calendario/mes';
+import { carregarPontosDeAtencao } from '@/lib/relatorios/atencao';
 
 export const metadata: Metadata = { title: 'Início — SGC-Redes' };
 
@@ -51,6 +52,8 @@ export default async function PaginaPainel({ searchParams }: { searchParams: Pro
     pode('ausencias:registrar') ? ausenciasDoDia(hoje) : Promise.resolve(null),
     pode('ausencias:registrar') ? ausenciasDaSemana(inicioSemana, somarDias(inicioSemana, 4)) : Promise.resolve(null),
   ]);
+  // Direção e CTP não agem sobre ausências e diários, mas acompanham: um resumo do que está aberto no curso (só números).
+  const pontosDoCurso = pode('relatorios:ver') && !pode('ausencias:registrar') ? await carregarPontosDeAtencao(Number(hoje.slice(0, 4))) : [];
   const { agir, acompanhar } = separarAcoes(acoes);
   const grupos = funcoesPorGrupo(usuario);
   const totalFuncoes = grupos.reduce((n, g) => n + g.funcoes.length, 0) + FUNCOES_DA_CONTA.length;
@@ -112,6 +115,18 @@ export default async function PaginaPainel({ searchParams }: { searchParams: Pro
               </div>
             )}
           </section>
+
+          {pontosDoCurso.length > 0 && (
+            <section aria-labelledby="curso">
+              <h2 id="curso" className="text-lg font-semibold text-slate-900">Situação do curso</h2>
+              <ul className="mt-2 space-y-1 text-sm text-slate-800">
+                {pontosDoCurso.map((p) => (
+                  <li key={p.chave}><strong className="font-semibold text-slate-900">{p.total}</strong> {minuscularInicial(p.titulo)}{p.chave === 'turmas-dispensadas' && p.detalhe ? ` (${p.detalhe})` : ''}</li>
+                ))}
+              </ul>
+              <p className="mt-1 text-sm"><Link href="/relatorios" className="text-if-verde-700 underline underline-offset-2">Ver os relatórios</Link></p>
+            </section>
+          )}
 
           {/* Sem JavaScript: <details> abre e fecha nativamente. Aberto de início quando não há pendências. */}
           <details id="funcoes" open={agir.length === 0} className="group rounded-lg border border-slate-200 bg-white shadow-sm">

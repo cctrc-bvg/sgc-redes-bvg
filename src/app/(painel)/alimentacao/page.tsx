@@ -44,7 +44,7 @@ export default async function PaginaAlimentacao({ searchParams }: { searchParams
     prisma.alertaAlimentacao.findMany({
       where: { canceladoEm: null, confirmadoAE: false, dataRefeicao: { gte: agora } },
       orderBy: { dataRefeicao: 'asc' },
-      select: { id: true, dataRefeicao: true, tipoRefeicao: true, acao: true, qtdImpactada: true, nivelSla: true, descricao: true, turma: { select: { codigo: true, nome: true } } },
+      select: { id: true, turmaId: true, manual: true, dataRefeicao: true, tipoRefeicao: true, acao: true, qtdImpactada: true, nivelSla: true, descricao: true, turma: { select: { codigo: true, nome: true } } },
     }),
     prisma.alertaAlimentacao.findMany({
       where: { dataRefeicao: intervaloDoDia(data) },
@@ -68,6 +68,15 @@ export default async function PaginaAlimentacao({ searchParams }: { searchParams
     prisma.turma.findMany({ where: { ativa: true }, orderBy: [{ anoCurso: { sort: 'asc', nulls: 'last' } }, { nome: 'asc' }] }),
     carregarDia(data),
   ]);
+  // Contexto para dar a ciência sem abrir outra tela (só dados da turma, sem identificar docente: minimização, LGPD).
+  const recentes = pendentes.length
+    ? await prisma.alertaAlimentacao.groupBy({
+        by: ['turmaId'],
+        where: { turmaId: { in: [...new Set(pendentes.map((a) => a.turmaId))] }, canceladoEm: null, dataRefeicao: { gte: new Date(agora.getTime() - 14 * 86_400_000), lt: agora } },
+        _count: { _all: true },
+      })
+    : [];
+  const avisosRecentes = new Map(recentes.map((r) => [r.turmaId, r._count._all]));
   pendentes.sort((a, b) => ORDEM_SLA[a.nivelSla] - ORDEM_SLA[b.nivelSla] || a.dataRefeicao.getTime() - b.dataRefeicao.getTime());
 
   const previsoes = turmas.map((t) => {
@@ -125,6 +134,11 @@ export default async function PaginaAlimentacao({ searchParams }: { searchParams
                     {formatarData(dataLocal(a.dataRefeicao))} · {a.qtdImpactada} estudante(s) · {ETIQUETA_SLA[a.nivelSla]}
                   </p>
                   {a.descricao && <p className="text-sm text-slate-700">Atividade: {a.descricao}</p>}
+                  <p className="text-sm text-slate-700">
+                    {a.manual ? 'Lançado manualmente pela Coordenação.' : 'Decorre de mudança na grade do dia (ausência docente ou ajuste).'}{' '}
+                    Faltam {Math.max(0, Math.round((a.dataRefeicao.getTime() - agora.getTime()) / 3_600_000))} h para a refeição.{' '}
+                    {(avisosRecentes.get(a.turmaId) ?? 0) > 0 ? `A turma teve ${avisosRecentes.get(a.turmaId)} aviso(s) de refeição nos últimos 14 dias.` : 'Sem outros avisos para a turma nos últimos 14 dias.'}
+                  </p>
                   {emergencia && (
                     <p className="mt-1 text-sm font-semibold text-if-vermelho-700">
                       <span aria-hidden="true">☎ </span>Menos de 4h para a refeição: a Coordenação também deve ligar para a Assistência Estudantil (G06).

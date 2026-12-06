@@ -62,3 +62,50 @@ describe('progressoDoSemestre', () => {
     expect(progressoDoSemestre('2026-08-03', '2026-12-12', '2027-01-01')).toContain('terminou');
   });
 });
+
+describe('leituraParaDecisao (apoio à decisão sobre ausências)', () => {
+  const o = (ministradas: number, diarioEmDia = true) => ({ aulasPrevistas: 80, ministradas, diarioEmDia });
+
+  it('dentro do previsto, com folga da grade', async () => {
+    const { leituraParaDecisao } = await import('./regras');
+    expect(leituraParaDecisao(o(40), 40, 45)).toMatchObject({ veredicto: 'em-dia', faltam: 40, folgaDaGrade: 5, deficit: 0 });
+  });
+
+  it('adiantada quando passa do esperado além da margem de 10% (8 aulas)', async () => {
+    const { leituraParaDecisao } = await import('./regras');
+    expect(leituraParaDecisao(o(48), 40, 40).veredicto).toBe('em-dia'); // no limite
+    expect(leituraParaDecisao(o(49), 40, 40).veredicto).toBe('adiantada');
+  });
+
+  it('atrasada por déficit da grade, por diário em atraso ou por ficar abaixo do esperado', async () => {
+    const { leituraParaDecisao } = await import('./regras');
+    expect(leituraParaDecisao(o(40), 40, 36)).toMatchObject({ veredicto: 'atrasada', deficit: 4, folgaDaGrade: -4 });
+    expect(leituraParaDecisao(o(40, false), 40, 40).veredicto).toBe('atrasada');
+    expect(leituraParaDecisao(o(31), 40, 49).veredicto).toBe('atrasada');
+  });
+
+  it('carga cumprida vence tudo; sem calendário não há folga nem déficit', async () => {
+    const { leituraParaDecisao } = await import('./regras');
+    expect(leituraParaDecisao(o(80, false), 80, 0).veredicto).toBe('cumprida');
+    expect(leituraParaDecisao(o(10), null, null)).toMatchObject({ veredicto: 'em-dia', folgaDaGrade: null, deficit: 0 });
+  });
+});
+
+describe('folgaDeTempo (tempo para repor aulas)', () => {
+  it('classifica pela folga da grade e pelos dias letivos que restam', async () => {
+    const { folgaDeTempo } = await import('./regras');
+    expect(folgaDeTempo(-1, 60)).toBe('sem-margem');
+    expect(folgaDeTempo(10, 15)).toBe('apertada'); // poucos dias letivos
+    expect(folgaDeTempo(2, 60)).toBe('apertada'); // folga mínima
+    expect(folgaDeTempo(3, 16)).toBe('folgada');
+    expect(folgaDeTempo(null, 40)).toBeNull();
+    expect(folgaDeTempo(5, null)).toBeNull();
+  });
+});
+
+describe('leituraParaDecisao sem carga prevista', () => {
+  it('não projeta a grade quando a disciplina não tem aulas previstas', async () => {
+    const { leituraParaDecisao } = await import('./regras');
+    expect(leituraParaDecisao({ aulasPrevistas: 0, ministradas: 0, diarioEmDia: true }, 0, 30)).toMatchObject({ folgaDaGrade: null, deficit: 0, veredicto: 'em-dia' });
+  });
+});

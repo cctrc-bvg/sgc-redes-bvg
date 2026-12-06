@@ -43,6 +43,13 @@ test('ausência: registrar, convidar substituto, aceitar em Minha grade e cancel
   await expect(page).toHaveURL(/\/ausencias\/[^/?]+\?aviso=registrada/);
   const urlAusencia = page.url().split('?')[0];
 
+  // Apoio à decisão: turmas do docente (grade e situação das disciplinas) e candidatos com a carga de cada um.
+  const apoio = page.locator('section[aria-labelledby="apoio"]');
+  await expect(apoio).toContainText('Turmas do docente');
+  await expect(apoio).toContainText('disciplina da ausência');
+  await expect(apoio.getByRole('table').first()).toBeVisible();
+  await expect(page.locator('section[aria-labelledby="candidatos"]')).toContainText('Substituições no semestre');
+
   // Convidar um docente livre no horário.
   const convite = page.locator('section[aria-labelledby="convites"]');
   const selecao = convite.getByLabel(/^Convidar para/).first();

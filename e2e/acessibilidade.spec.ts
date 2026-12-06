@@ -31,7 +31,8 @@ test('acessibilidade: tela de login', async ({ page }) => {
 
 for (const [perfil, rotas] of PAGINAS) {
   test(`acessibilidade: páginas de ${perfil}`, async ({ page }) => {
-    test.setTimeout(300_000);
+    // ~36 páginas na Coordenação; o axe é lento em máquina fraca (2 vCPU), então o limite tem folga.
+    test.setTimeout(480_000);
     await entrar(page, perfil);
     const achados: string[] = [];
     for (const rota of rotas) {

@@ -68,3 +68,17 @@ describe('conferirSemestre', () => {
     expect(grupo(comJanela, 'turma').map((a) => a.texto)).toEqual(['Superior Noturno: janela na terça-feira, B Noite (horário vago entre aulas).']);
   });
 });
+
+describe('celulasApontadas (destaque no editor da grade)', () => {
+  it('devolve os horários que a conferência apontou na turma pedida', async () => {
+    const { conferirSemestre, celulasApontadas } = await import('./conferencia');
+    const blocos = [{ id: 'b1', turno: 'MANHA', ordem: 1 }, { id: 'b2', turno: 'MANHA', ordem: 2 }];
+    const turmas = [{ id: 't1', nome: 'T1', noturna: false }, { id: 't2', nome: 'T2', noturna: false }];
+    const aula = (turmaId: string) => ({ turmaId, dia: 1, blocoId: 'b1', professorId: 'p1', professorNome: 'Ana', disciplina: 'Redes' });
+    const r = conferirSemestre({ turmas, blocos, aulas: [aula('t1'), aula('t2')], disponibilidades: new Map() });
+    expect([...celulasApontadas(r, 't1')]).toContain('1:b1');
+    expect([...celulasApontadas(r, 't2')]).toContain('1:b1');
+    expect(celulasApontadas(r, 'outra').size).toBe(0);
+    expect(celulasApontadas(null, 't1').size).toBe(0);
+  });
+});

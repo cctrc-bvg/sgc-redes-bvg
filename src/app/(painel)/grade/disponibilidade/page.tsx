@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { SeletorPeriodo, rotuloBloco } from '@/components/quadro-grade';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
-import { blocosOrdenados, disponibilidadesDoSemestre } from '@/lib/grade/consultas';
+import { blocosOrdenados, disponibilidadesDoSemestre, resumoDaCargaDoDocente } from '@/lib/grade/consultas';
 import { DIAS_SEMANA, NOME_DIA, anosDoSeletor, periodoDaUrl } from '@/lib/grade/regras';
 import { descreverDias } from '@/lib/grade/preferencias';
 import { DECISAO_PREFERENCIA, periodoAnterior } from '@/lib/grade/disponibilidade';
@@ -45,6 +45,7 @@ export default async function PaginaDisponibilidade({ searchParams }: { searchPa
   const preferencia = escolhido
     ? await prisma.preferenciaAlocacao.findUnique({ where: { professorId_anoLetivo_semestreLetivo: { professorId: escolhido.id, anoLetivo, semestreLetivo } } })
     : null;
+  const carga = escolhido ? await resumoDaCargaDoDocente(escolhido.id, anoLetivo, semestreLetivo) : null;
   const periodo = `?ano=${anoLetivo}&sem=${semestreLetivo}`;
   const d = escolhido ? disp.get(escolhido.id) : undefined;
   const motivo = d ? ([...d.indisponiveis.values()].find((m) => m) ?? '') : '';
@@ -114,6 +115,11 @@ export default async function PaginaDisponibilidade({ searchParams }: { searchPa
           {escolhido ? (
             <>
               <h2 className="mb-3 text-lg font-semibold text-slate-900">{escolhido.nome} — {anoLetivo}.{semestreLetivo}</h2>
+              <p className="mb-3 text-sm text-slate-800">
+                {carga
+                  ? `Carga na grade de ${carga.anoLetivo}.${carga.semestreLetivo}${carga.doSemestrePedido ? '' : ' (semestre anterior, a grade nova ainda não existe)'}: ${carga.aulas} aula(s) por semana em ${carga.turmas} turma(s), distribuídas em ${carga.dias.length} dia(s) (${descreverDias(carga.dias)}).`
+                  : 'Sem aulas na grade deste nem do semestre anterior.'}
+              </p>
               {preferencia && (
                 <section aria-labelledby="pref-decisao" className="mb-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                   <h3 id="pref-decisao" className="font-semibold text-slate-900">Preferência informada pelo professor</h3>

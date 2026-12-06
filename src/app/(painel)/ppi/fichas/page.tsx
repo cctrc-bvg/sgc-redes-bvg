@@ -48,6 +48,10 @@ export default async function PaginaFichasPpi({ searchParams }: { searchParams: 
                   Fichas de toda a turma (um arquivo)
                 </Link>
               </div>
+              <p className="mt-2 text-sm text-slate-800">
+                {estudantes.filter((e) => e.totalValidado >= e.metaHoras).length} com a meta atingida · {estudantes.filter((e) => e.status === 'EM_ANALISE').length} em análise ·{' '}
+                {estudantes.filter((e) => e.totalValidado < e.metaHoras).length} abaixo da meta. A ficha de quem está em análise ainda pode mudar: confira antes de emitir o lote.
+              </p>
               <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
                 <table className="w-full min-w-[34rem] text-left text-sm">
                   <caption className="sr-only">Estudantes da turma {turma}, com horas de PPI validadas e a ficha de cada um</caption>

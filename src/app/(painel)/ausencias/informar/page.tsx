@@ -6,6 +6,9 @@ import { ConsultaAusenciaSchema, formatarData, hojeEmFortaleza, MOTIVOS_OPERACIO
 import { ORIENTACAO_GESTAO_PESSOAS } from '@/lib/ausencias/mensagens';
 import { aulasParaRegistro } from '@/lib/ausencias/opcoes';
 import { FormularioRegistro } from '../nova/formulario-registro';
+import { carregarApoioDaDecisao } from '@/lib/ausencias/apoio-decisao';
+import { listarReposicoes } from '@/lib/reposicao/servidor';
+import { ApoioDaDecisao } from '../[id]/apoio-decisao';
 
 export const metadata: Metadata = { title: 'Informar ausência — SGC-Redes' };
 
@@ -23,6 +26,10 @@ export default async function PaginaInformarAusencia({ searchParams }: { searchP
   const opcoes = consulta.success ? await aulasParaRegistro(usuario.id, consulta.data.data, params.ate) : null;
   const erroData = enviada && !consulta.success ? consulta.error.issues.filter((i) => i.path[0] === 'data').map((i) => i.message) : [];
   const erroPeriodo = opcoes?.erroPeriodo ?? null;
+  // Reposições do próprio docente em aberto: ele vê, antes de informar mais uma ausência, o que já deve repor.
+  const reposicoesEmAberto = (await listarReposicoes(hoje, usuario.id)).filter((r) => !r.reposicaoEm);
+  const vencidas = reposicoesEmAberto.filter((r) => r.vencida).length;
+  const apoio = consulta.success ? await carregarApoioDaDecisao({ professorId: usuario.id, dataISO: consulta.data.data, ofertaDaAusenciaId: '', aulasPerdidasNoDia: 0, hojeISO: hoje }) : null;
   const pertoDemais = consulta.success && consulta.data.data <= hoje;
 
   return (
@@ -42,6 +49,14 @@ export default async function PaginaInformarAusencia({ searchParams }: { searchP
       <div className="mt-4">
         <Alerta tipo="info">{ORIENTACAO_GESTAO_PESSOAS}</Alerta>
       </div>
+      {reposicoesEmAberto.length > 0 && (
+        <div className="mt-4" data-testid="reposicoes-em-aberto">
+          <Alerta tipo={vencidas > 0 ? 'erro' : 'info'}>
+            Você tem {reposicoesEmAberto.length} aula(s) a repor{vencidas > 0 ? `, ${vencidas} com o prazo vencido` : ''}.{' '}
+            <Link href="/reposicoes" className="font-semibold underline underline-offset-2">Ver e informar as reposições</Link>.
+          </Alerta>
+        </div>
+      )}
 
       <section aria-labelledby="etapa1" className="mt-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         <h2 id="etapa1" className="mb-4 text-lg font-semibold text-slate-900">1. Quando</h2>
@@ -58,6 +73,8 @@ export default async function PaginaInformarAusencia({ searchParams }: { searchP
           <BotaoSecundario type="submit">Ver minhas aulas</BotaoSecundario>
         </form>
       </section>
+
+      {apoio && apoio.turmas.length > 0 && <ApoioDaDecisao apoio={apoio} docente />}
 
       {opcoes && !erroPeriodo && (
         <section aria-labelledby="etapa2" className="mt-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">

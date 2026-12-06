@@ -10,8 +10,13 @@
  * `-- sgc:destrutiva-aprovada: <motivo e referência do backup/ensaio>`.
  */
 
-/** Migrações anteriores à política (feitas antes da produção). As novas são checadas. */
-export const ULTIMA_MIGRACAO_ANTERIOR_A_POLITICA = '20261125120000_docencia_acumulada';
+/**
+ * Migrações anteriores à política (feitas antes da produção). As novas são checadas.
+ * O corte inclui `20261201090000_turno_noite_turma_noturna`, que descartou a tabela `NoiteDocente` (criada um dia antes,
+ * em 30/11, nunca em produção e sem dados reais). Não se edita a migração para pôr a marca de aprovação: mudaria o
+ * checksum de uma migração já aplicada nos bancos de teste. Daqui em diante, toda migração destrutiva precisa da marca.
+ */
+export const ULTIMA_MIGRACAO_ANTERIOR_A_POLITICA = '20261201090000_turno_noite_turma_noturna';
 
 export const MARCA_APROVADA = '-- sgc:destrutiva-aprovada:';
 

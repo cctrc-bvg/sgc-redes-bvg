@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Alerta } from '@/components/campo';
+import { DatasParaRepor } from '@/components/datas-para-repor';
 import { exigirUsuario } from '@/lib/auth/dal';
 import { temPermissao } from '@/lib/auth/rbac';
 import { redirect } from 'next/navigation';
 import { formatarData, hojeEmFortaleza } from '@/lib/ausencias/regras';
 import { textoPrazoReposicao } from '@/lib/calendario/regras';
 import { NOME_SITUACAO_REPOSICAO, ORIENTACAO_FORMULARIO } from '@/lib/reposicao/regras';
-import { listarReposicoes } from '@/lib/reposicao/servidor';
+import { datasParaRepor, listarReposicoes } from '@/lib/reposicao/servidor';
 import { darCienciaReposicao, desfazerReposicao } from './actions';
 import { FormularioAnexo, FormularioReposicao } from './formularios';
 
@@ -22,6 +23,7 @@ export default async function PaginaReposicoes() {
   if (!coordenacao && !temPermissao(usuario, 'ausencias:informar')) redirect('/painel?aviso=sem-permissao');
   const hoje = hojeEmFortaleza();
   const linhas = await listarReposicoes(hoje, coordenacao ? undefined : usuario.id);
+  const datas = await datasParaRepor(hoje, linhas.filter((l) => !l.reposicaoEm));
 
   return (
     <>
@@ -72,6 +74,7 @@ export default async function PaginaReposicoes() {
                     Prazo: {textoPrazoReposicao(l.prazo)}.{l.vencida && ' Prazo vencido.'}
                   </p>
                 )}
+                {!l.reposicaoEm && !l.vencida && <DatasParaRepor datas={datas.get(l.id)} />}
                 {l.reposicaoEm && (
                   <p className="mt-2 text-sm text-slate-700">
                     Reposta em {formatarData(l.reposicaoEm)}, {l.origem === 'DOCENTE' ? 'informada pelo docente' : 'registrada pela Coordenação'}.

@@ -1,5 +1,6 @@
 'use server';
 
+import { efeitoNaGradeDosDiarios } from '@/lib/diarios/servidor';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { registrarAuditoria } from '@/lib/auditoria';
@@ -153,6 +154,11 @@ export async function previaDoImpactoDoCalendario(entrada: { ano: number; edicoe
     if (tocados.length) alertas.push(`Períodos especiais que coincidem com dias que deixam de ser letivos: ${tocados.map((p) => p.nome).join(', ')}.`);
   }
   if (mudados.some((d) => d < hoje)) alertas.push('Há dias já passados: as aulas presumidas dos diários (e o que falta para cumprir) são recalculadas com a nova contagem.');
+  if (perdidos.some((d) => d >= hoje) || ganhos.some((d) => d >= hoje)) {
+    const efeito = await efeitoNaGradeDosDiarios(ano, hoje, perdidos, ganhos);
+    if (efeito.passamAFicarCurtas > 0) alertas.push(`${efeito.passamAFicarCurtas} disciplina(s) passam a ter a grade curta: as aulas restantes deixam de fechar a carga prevista (veja em Diários).`);
+    if (efeito.deixamDeFicarCurtas > 0) alertas.push(`${efeito.deixamDeFicarCurtas} disciplina(s) com a grade curta passam a fechar a carga.`);
+  }
   // Sem nada a conferir, a tela grava direto (não pede confirmação à toa).
   if (alertas.length === 0) return { itens: [] };
   const itens = [...alertas];

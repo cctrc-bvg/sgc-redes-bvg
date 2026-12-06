@@ -104,6 +104,20 @@ export function planejarImportacaoUsuarios(params: {
   return plano;
 }
 
+/**
+ * Cada senha provisória é guardada com bcrypt de custo 12 (ARQUITETURA_LGPD.md), de propósito lento: o teste de carga
+ * (scripts/carga-importacao.ts) mediu de 0,8 a 1,1 s por senha numa máquina com 4 GB e carga (500 usuários levariam
+ * 7 a 9 minutos). Por isso a importação de usuários aceita menos linhas que as demais planilhas.
+ */
+export const USUARIOS_MAXIMOS_POR_IMPORTACAO = 100;
+const SEGUNDOS_POR_SENHA = 1;
+
+/** Quanto a gravação deve levar, em frase para a prévia ("cerca de 1 minuto"). */
+export function estimativaDeGravacao(novos: number): string {
+  const s = Math.max(1, Math.round(novos * SEGUNDOS_POR_SENHA));
+  return s < 60 ? `cerca de ${s} segundo(s)` : `cerca de ${Math.round(s / 60)} minuto(s)`;
+}
+
 export const EXEMPLOS_USUARIOS: string[][] = [
   ['Maria Exemplo da Silva', `maria.exemplo@${DOMINIO_EXEMPLO}`, NOME_PERFIL.PROFESSOR, '1234567', '(88) 99999-0001'],
   ['João Exemplo Souza', `joao.exemplo@${DOMINIO_EXEMPLO}`, NOME_PERFIL.PROFESSOR, '', ''],
@@ -119,5 +133,5 @@ export const INSTRUCOES_USUARIOS = [
   `Perfil: ${OPCOES_PERFIL_PLANILHA.join(', ')}.`,
   'SIAPE (opcional): 7 dígitos. WhatsApp (opcional): DDD + número, ex.: (88) 99999-8888.',
   'Cada pessoa recebe uma senha provisória, exibida uma única vez ao final da importação (com opção de baixar a lista) e trocada no primeiro acesso.',
-  'Pode salvar como .xlsx ou .csv. Máximo de 500 linhas por envio.',
+  `Pode salvar como .xlsx ou .csv. Máximo de ${USUARIOS_MAXIMOS_POR_IMPORTACAO} pessoas novas por envio (cada senha provisória é protegida com cálculo lento de propósito); para mais, envie em partes.`,
 ];

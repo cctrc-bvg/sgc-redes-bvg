@@ -1,3 +1,4 @@
+import { frasePrazoLetivo } from '@/lib/calendario/restante';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -59,6 +60,9 @@ export default async function PaginaPpeDetalhe({ params, searchParams }: { param
       )
     : null;
 
+  const [anoPpe, semPpe] = ppe.semestre.split('.').map(Number);
+  const prazoLetivo = anoPpe && (semPpe === 1 || semPpe === 2) ? await frasePrazoLetivo(anoPpe, semPpe) : null;
+
   return (
     <div className="max-w-3xl">
       <nav aria-label="Trilha" className="text-sm">
@@ -76,6 +80,8 @@ export default async function PaginaPpeDetalhe({ params, searchParams }: { param
         <strong>{NOME_STATUS_PPE[ppe.status]}</strong>
         {ppe.notaFinal !== null && ` · Nota ${String(ppe.notaFinal).replace('.', ',')}`}
       </p>
+
+      {prazoLetivo && <p className="mt-2 text-sm text-slate-700">{prazoLetivo}</p>}
 
       {podeComunicar && (
         <p className="mt-3 rounded-md border border-slate-200 bg-white p-3 text-slate-800">

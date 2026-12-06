@@ -28,8 +28,12 @@ import { configuracaoEvolution, destinoValido } from '@/lib/comunicacao/evolutio
 import { prisma } from '@/lib/db';
 import { carregarAno } from '@/lib/calendario/servidor';
 import { prazoDeReposicao, textoPrazoReposicao } from '@/lib/calendario/regras';
+import { DatasParaRepor } from '@/components/datas-para-repor';
+import { datasParaRepor } from '@/lib/reposicao/servidor';
 import { FormularioEnvio } from '../../comunicacao/formulario-envio';
+import { carregarApoioDaDecisao, carregarCandidatos } from '@/lib/ausencias/apoio-decisao';
 import { SituacaoAusencia } from '../situacao';
+import { ApoioDaDecisao, CandidatosASubstituto } from './apoio-decisao';
 import { FormularioCancelamento, FormularioConvite, FormularioDecisao, FormularioDesfazer, type HorarioDecisao } from './formularios';
 
 export const metadata: Metadata = { title: 'Ausência — SGC-Redes' };
@@ -53,6 +57,7 @@ export default async function PaginaAusencia({ params, searchParams }: { params:
   const precisaRepor = (STATUS_COM_REPOSICAO as readonly string[]).includes(registro.status);
   const anoCal = precisaRepor ? await carregarAno(Number(dataISO.slice(0, 4))) : null;
   const prazoRepor = anoCal ? prazoDeReposicao(dataISO, anoCal.contagem.letivos, anoCal.etapas) : null;
+  const datasRepor = prazoRepor && !registro.reposicaoEm ? (await datasParaRepor(hojeEmFortaleza(), [{ id, dataAula: dataISO, prazo: prazoRepor }])).get(id) : undefined;
   // Envio automático só com a API configurada e destino válido no canal (G07).
   const comApi = podeComunicar && configuracaoEvolution() !== null;
   const mostrarWhatsapp = usuario.usaWhatsapp;
@@ -135,6 +140,12 @@ export default async function PaginaAusencia({ params, searchParams }: { params:
     select: { id: true, blocoId: true, status: true, professor: { select: { nome: true } } },
   });
   const cancelados = alertas.filter((a) => a.canceladoEm);
+  const livres = new Map<string, { id: string; nome: string; daTurma: boolean; livreEm: number }>();
+  for (const b of ausencia.blocoIds) {
+    for (const s of sugerirSubstitutos(ctx, registro.turmaId, b)) livres.set(s.id, { ...s, livreEm: (livres.get(s.id)?.livreEm ?? 0) + 1 });
+  }
+  const candidatos = await carregarCandidatos({ candidatos: [...livres.values()], aulasDoDia: dia.aulasDoDia, dataISO });
+  const apoio = await carregarApoioDaDecisao({ professorId: registro.professorAusente.id, dataISO, ofertaDaAusenciaId: registro.ofertaId, aulasPerdidasNoDia: ausencia.blocoIds.length, hojeISO: hojeEmFortaleza() });
 
   return (
     <div className="max-w-3xl">
@@ -174,6 +185,7 @@ export default async function PaginaAusencia({ params, searchParams }: { params:
                     : ' O docente informa a data da reposição em Reposições.'}
             {registro.reposicaoEm && ` Aula reposta em ${formatarData(dataDoBanco(registro.reposicaoEm))}.`}{' '}
             <Link href="/reposicoes" className="font-semibold underline underline-offset-2">Registrar ou conferir a reposição</Link>.
+            {prazoRepor.prazo >= hojeEmFortaleza() && <DatasParaRepor datas={datasRepor} />}
           </Alerta>
         </div>
       )}
@@ -212,6 +224,9 @@ export default async function PaginaAusencia({ params, searchParams }: { params:
           ))}
         </ul>
       </section>
+
+      <ApoioDaDecisao apoio={apoio} />
+      <CandidatosASubstituto candidatos={candidatos} />
 
       <section aria-labelledby="decisao" className="mt-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         <h2 id="decisao" className="text-lg font-semibold text-slate-900">Decidir a ocupação dos horários</h2>

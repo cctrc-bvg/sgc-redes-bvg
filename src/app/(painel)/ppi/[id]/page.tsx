@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { exigirPermissao } from '@/lib/auth/dal';
 import { temPermissao } from '@/lib/auth/rbac';
-import { dataDoBanco, formatarData } from '@/lib/ausencias/regras';
+import { dataDoBanco, formatarData, hojeEmFortaleza } from '@/lib/ausencias/regras';
+import { frasePrazoLetivo } from '@/lib/calendario/restante';
 import { ONDE_DOCENTES } from '@/lib/ofertas/regras';
 import { avaliarProgressoPpi } from '@/lib/ppi-ppe-engines';
 import { formatarHoras, NOME_GRUPO_ROMANO, NOME_STATUS_PPI, totaisPorGrupo } from '@/lib/ppi/regras';
@@ -28,6 +29,7 @@ export default async function PaginaSolicitacaoPpi({ params }: { params: Promise
   const p = avaliarProgressoPpi(s.totalValidado, s.metaHoras);
   const grupoDaRegra = new Map(regras.map((r) => [r.id, r.grupo]));
   const { grupos } = totaisPorGrupo(s.atividades.map((a) => ({ regraId: a.regraId, horas: a.horasCalculadas })), grupoDaRegra);
+  const prazoLetivo = await frasePrazoLetivo(Number(hojeEmFortaleza().slice(0, 4)));
   const editavel = podeGerenciar && s.status !== 'DEFERIDA';
 
   return (
@@ -64,6 +66,7 @@ export default async function PaginaSolicitacaoPpi({ params }: { params: Promise
           {p.concluido ? '✔ Meta atingida.' : `Faltam ${formatarHoras(Math.round(p.restante * 10) / 10)}h.`} Por grupo:{' '}
           {[1, 2, 3, 4, 5, 6].map((g) => `${NOME_GRUPO_ROMANO[g]} ${formatarHoras(Math.round((grupos.get(g) ?? 0) * 10) / 10)}h`).join(' · ')}
         </p>
+        {prazoLetivo && !p.concluido && <p className="mt-1 text-sm text-slate-700">{prazoLetivo}</p>}
       </section>
 
       <section aria-labelledby="atividades" className="mt-6">

@@ -9,7 +9,7 @@ import { exigirPermissao } from '@/lib/auth/dal';
 import type { EstadoImportacao } from '@/lib/importacao/estado';
 import { avisoColunasDesconhecidas, lerEntrada, serializarDados } from '@/lib/importacao/servidor';
 import { gerarCsv } from '@/lib/importacao/tabela';
-import { COLUNAS_USUARIO, planejarImportacaoUsuarios } from '@/lib/importacao/usuarios';
+import { COLUNAS_USUARIO, estimativaDeGravacao, planejarImportacaoUsuarios, USUARIOS_MAXIMOS_POR_IMPORTACAO } from '@/lib/importacao/usuarios';
 import { gerarSenhaProvisoria } from '@/lib/usuarios/regras';
 
 const CUSTO_BCRYPT = 12;
@@ -26,6 +26,14 @@ export async function importarUsuarios(_estado: EstadoImportacao | undefined, fo
     siapesExistentes: new Set(existentes.flatMap((u) => (u.siape ? [u.siape] : []))),
   });
   const avisos = avisoColunasDesconhecidas(entrada.desconhecidas);
+  // O hash de cada senha provisória é lento de propósito (custo 12): lotes grandes travariam a tela por minutos.
+  if (!plano.temErros && plano.criar.length > USUARIOS_MAXIMOS_POR_IMPORTACAO) {
+    return {
+      linhas: plano.linhas,
+      avisos,
+      mensagem: `A planilha tem ${plano.criar.length} pessoas novas e o máximo por envio é ${USUARIOS_MAXIMOS_POR_IMPORTACAO} (cada senha provisória leva cerca de 1 s para ser gravada com segurança). Nada foi gravado: divida a planilha em partes e envie uma de cada vez.`,
+    };
+  }
 
   if (!entrada.confirmar || plano.temErros) {
     if (plano.temErros) {
@@ -42,7 +50,7 @@ export async function importarUsuarios(_estado: EstadoImportacao | undefined, fo
       avisos,
       dados: plano.criar.length ? serializarDados(entrada) : undefined,
       mensagem: plano.criar.length
-        ? `Prévia pronta: ${plano.criar.length} usuário(s) novo(s). Confira e confirme abaixo.`
+        ? `Prévia pronta: ${plano.criar.length} usuário(s) novo(s). Confira e confirme abaixo; a gravação leva ${estimativaDeGravacao(plano.criar.length)}.`
         : 'Todos os e-mails da planilha já estão cadastrados: não há ninguém novo para importar.',
     };
   }

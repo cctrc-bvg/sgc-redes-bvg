@@ -72,6 +72,17 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
     c.horas += o.disciplina.cargaHoraria;
     carga.set(o.professor.id, c);
   }
+  // Carga real na grade: aulas por semana e dias com aula em cada semestre (a hora/aula do cadastro não mostra o peso do horário).
+  const celulasDoAno = await prisma.gradeHorario.findMany({ where: { anoLetivo, ofertaId: { not: null } }, select: { semestreLetivo: true, diaSemana: true, oferta: { select: { professorId: true } } } });
+  const naGrade = new Map<string, { aulas: [number, number]; dias: [Set<number>, Set<number>] }>();
+  for (const c of celulasDoAno) {
+    const id = c.oferta!.professorId;
+    const g = naGrade.get(id) ?? { aulas: [0, 0] as [number, number], dias: [new Set<number>(), new Set<number>()] as [Set<number>, Set<number>] };
+    const i = c.semestreLetivo === 2 ? 1 : 0;
+    g.aulas[i] += 1;
+    g.dias[i].add(c.diaSemana);
+    naGrade.set(id, g);
+  }
   const professores = [...carga.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
   return (
@@ -195,13 +206,15 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
           <p className="mt-2 text-slate-700">Nenhuma disciplina distribuída neste ano.</p>
         ) : (
           <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-            <table className="w-full min-w-[28rem] text-left text-sm">
-              <caption className="sr-only">Quantidade de disciplinas e carga horária anual de cada professor</caption>
+            <table className="w-full min-w-[40rem] text-left text-sm">
+              <caption className="sr-only">Quantidade de disciplinas, carga horária anual e carga na grade de cada professor</caption>
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">Professor</th>
                   <th scope="col" className="px-4 py-3 text-right font-semibold">Disciplinas</th>
                   <th scope="col" className="px-4 py-3 text-right font-semibold">Carga horária no ano</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Aulas por semana na grade (1º / 2º sem.)</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Dias com aula (1º / 2º sem.)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -210,6 +223,8 @@ export default async function PaginaOfertas({ searchParams }: { searchParams: Pr
                     <th scope="row" className="px-4 py-3 font-normal">{p.nome}</th>
                     <td className="px-4 py-3 text-right tabular-nums">{p.ofertas}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{p.horas}h</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{naGrade.get(p.id) ? `${naGrade.get(p.id)!.aulas[0]} / ${naGrade.get(p.id)!.aulas[1]}` : 'sem grade'}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{naGrade.get(p.id) ? `${naGrade.get(p.id)!.dias[0].size} / ${naGrade.get(p.id)!.dias[1].size}` : '—'}</td>
                   </tr>
                 ))}
               </tbody>

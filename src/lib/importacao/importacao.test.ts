@@ -124,3 +124,14 @@ describe('planejarImportacaoUsuarios', () => {
     expect(plano.linhas[4].detalhe).toMatch(/Nome:.*E-mail:.*Perfil: use Coordenação, Professor\(a\)/);
   });
 });
+
+describe('limite e tempo da importação de usuários (hash lento de propósito)', () => {
+  it('estima a gravação em segundos ou minutos e mantém o limite abaixo do teto das planilhas', async () => {
+    const { estimativaDeGravacao, USUARIOS_MAXIMOS_POR_IMPORTACAO } = await import('./usuarios');
+    const { LINHAS_MAXIMAS } = await import('./tabela');
+    expect(estimativaDeGravacao(1)).toBe('cerca de 1 segundo(s)');
+    expect(estimativaDeGravacao(30)).toBe('cerca de 30 segundo(s)');
+    expect(estimativaDeGravacao(100)).toBe('cerca de 2 minuto(s)');
+    expect(USUARIOS_MAXIMOS_POR_IMPORTACAO).toBeLessThan(LINHAS_MAXIMAS);
+  });
+});

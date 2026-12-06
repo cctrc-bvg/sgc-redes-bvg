@@ -113,3 +113,18 @@ export async function conferirGradesSalvas(anoLetivo: number, semestreLetivo: nu
   );
   return conferirSemestre({ turmas, blocos, aulas, disponibilidades });
 }
+
+/**
+ * Resumo da carga de um docente na grade: aulas por semana, dias com aula e turmas. Quando o semestre pedido ainda
+ * não tem grade, usa o anterior (para quem decide preferências antes de a grade nova existir).
+ */
+export async function resumoDaCargaDoDocente(professorId: string, anoLetivo: number, semestreLetivo: number) {
+  const tentativas = [{ anoLetivo, semestreLetivo }, semestreLetivo === 1 ? { anoLetivo: anoLetivo - 1, semestreLetivo: 2 } : { anoLetivo, semestreLetivo: 1 }];
+  for (const t of tentativas) {
+    const celulas = await prisma.gradeHorario.findMany({ where: { anoLetivo: t.anoLetivo, semestreLetivo: t.semestreLetivo, oferta: { professorId } }, select: { diaSemana: true, turmaId: true } });
+    if (celulas.length > 0) {
+      return { ...t, aulas: celulas.length, dias: [...new Set(celulas.map((c) => c.diaSemana))].sort(), turmas: new Set(celulas.map((c) => c.turmaId)).size, doSemestrePedido: t === tentativas[0] };
+    }
+  }
+  return null;
+}
