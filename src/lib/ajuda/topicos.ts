@@ -1087,7 +1087,7 @@ export const TOPICOS: readonly TopicoAjuda[] = [
           'Uma linha por item (uma pessoa, uma disciplina, um sábado…). Apague as linhas de exemplo que não forem reais; nunca deixe título no meio dos dados.',
           'Escreva datas como dd/mm/aaaa, horas só como número (80, não "80h") e use exatamente as opções da aba "Instruções" (Sim/Não, Propedêutica/Diversificada/Técnica, Segunda…Sexta).',
           'Cada modelo tem uma aba "Instruções" com o significado de cada coluna e um exemplo. Leia antes de preencher.',
-          'Salve como .xlsx (Excel ou LibreOffice) ou .csv. O arquivo tem até 1 MB e 500 linhas; para mais, envie em partes.',
+          'Salve como .xlsx (Excel ou LibreOffice) ou .csv. O arquivo tem até 1 MB e 500 linhas (usuários: até 100 pessoas novas por envio); para mais, envie em partes.',
           'A planilha nunca apaga o que já está cadastrado (só a grade, no modo "Substituir", refaz as turmas presentes no arquivo).',
         ],
       },

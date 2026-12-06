@@ -50,6 +50,8 @@ Colunas: **Nome completo*, E-mail*, Perfil***, SIAPE, WhatsApp. (*obrigatória)
 - Só cadastra pessoas **novas**: e-mails já cadastrados são ignorados (para alterar alguém, use a tela do usuário).
 - Ao final aparece a **lista de senhas provisórias, uma única vez**: baixe o `.csv` e guarde com cuidado. Cada pessoa troca a senha no primeiro acesso. Apague a lista depois de repassar.
 
+> **Limite desta planilha:** até 100 pessoas novas por envio. Cada senha provisória é protegida com um cálculo lento de propósito (cerca de 1 segundo por pessoa); a prévia informa quanto a gravação vai levar. Para mais de 100, envie em partes.
+
 ### 4.2 Disciplinas
 Colunas: Código, **Disciplina*, Carga horária*, Núcleo*, Ano***, Semestre, Exige prática, Link da ementa, Ativa.
 - O modelo já vem com o catálogo atual: edite e acrescente linhas.
