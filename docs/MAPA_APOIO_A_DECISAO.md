@@ -93,3 +93,5 @@ Implementado na branch `apoio-a-decisao`, conferido por `tsc` e testes unitário
 | 20 | Fichas de PPI: resumo da turma antes de emitir o lote |
 
 **Adiado por decisão do usuário (05/12/2026):** #11 (vínculo do processo SEI com a ausência, o PPE ou o PPI de origem) entra nas fases avançadas, junto com a integração com o SEI. 
+
+**Decisão (06/12/2026):** o usuário aprovou os limites do indicador de prazo para repor (apertado com 15 dias letivos ou menos, ou folga de 2 aulas ou menos). Registrado como G53 no `docs/FSD.md`.
