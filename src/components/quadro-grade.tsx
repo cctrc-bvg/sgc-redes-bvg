@@ -32,7 +32,8 @@ export function QuadroGrade({
   legenda: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+    // Região rolável na horizontal: precisa receber o foco para quem usa só o teclado poder rolar (WCAG 2.1.1).
+    <div role="region" aria-label={legenda} tabIndex={0} className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-if-verde-700">
       <table className="w-full min-w-[52rem] table-fixed border-collapse text-left text-sm">
         <caption className="sr-only">{legenda}</caption>
         <thead className="bg-slate-50 text-slate-700">
