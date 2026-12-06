@@ -30,6 +30,13 @@ const TELAS_COORDENACAO = [
   '/turmas',
   '/ofertas',
   '/turmas/importar',
+  // Apoio à decisão: as tabelas largas rolam dentro da própria caixa, não na página.
+  '/relatorios',
+  '/diarios',
+  '/reposicoes',
+  '/alimentacao',
+  '/grade/disponibilidade',
+  '/usuarios/importar',
 ];
 
 test('telas da Coordenação (Inclusão, PPI, grade, cadastros) não estouram a largura no celular', async ({ page }) => {
@@ -42,4 +49,16 @@ test('telas da Coordenação (Inclusão, PPI, grade, cadastros) não estouram a 
     if (rolagem > largura) estouros.push(`${rota}: ${rolagem}px para ${largura}px`);
   }
   expect(estouros).toEqual([]);
+});
+
+test('detalhe da ausência (grade e situação das disciplinas do docente) cabe no celular', async ({ page }) => {
+  test.setTimeout(120_000);
+  await entrar(page, 'coordenacao');
+  await page.goto('/ausencias');
+  const link = page.locator('a[href^="/ausencias/"]:not([href="/ausencias/nova"]):not([href^="/ausencias/informar"])').first();
+  test.skip((await link.count()) === 0, 'sem ausências nos dados de demonstração');
+  await link.click();
+  await expect(page.locator('section[aria-labelledby="apoio"]')).toBeVisible();
+  const { rolagem, largura } = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, largura: document.documentElement.clientWidth }));
+  expect({ rolagem, largura }, `a página estourou a largura (${rolagem}px para ${largura}px)`).toEqual({ rolagem: largura, largura });
 });

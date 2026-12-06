@@ -50,3 +50,14 @@ desativado, o prazo recomeça.
 ## Itens para o pedido à TI
 - Proxy: Caddy ou Nginx **sobrescrevendo** `X-Forwarded-For`, HTTPS e `client_max_body_size 7m`.
 - Backup criptografado fora da VM e teste de restauração; senha do banco trocada no `.env`.
+
+## Atualização de 06/12/2026: `npm audit --omit=dev`
+
+11 avisos (4 altos, 7 moderados), todos em dependências transitivas de dois pacotes diretos. Leitura dos avisos, sem teste de exploração:
+
+| Pacote direto | Avisos | Onde pega | Avaliação |
+| :-- | :-- | :-- | :-- |
+| `prisma` (CLI) | `@prisma/config` → `effect` (ReDoS em `Schema.TemplateLiteral`) e `deepmerge-ts` (esgotamento de pilha em objetos recursivos). Altos. | Ferramenta de linha de comando (`prisma.config.ts`, migrações, geração do client), não o caminho das requisições. | Risco baixo: a entrada dessas funções é o arquivo de configuração do próprio repositório. Corrige no Prisma 7.10.1 (item 8 do backlog: esperar o Prisma estável). |
+| `exceljs` | `uuid` (checagem de limites em v3/v5/v6 quando se passa `buf`), `glob` (padrão `ignore` absoluto ignorado), `archiver`/`zip-stream`/`rimraf`. Moderados. | Leitura e geração de planilhas. | Risco baixo: o código não chama `uuid` com buffer, e `glob` só é usado na escrita de arquivos. O envio de planilhas já tem trava de tamanho, assinatura e proteção contra zip bomb (`src/lib/importacao/zip.ts`). O "conserto" que o `npm audit` oferece é **rebaixar** o `exceljs` para a 3.4.0, o que não se deve fazer. |
+
+**Decisão pendente do usuário:** manter como está e reavaliar quando houver `exceljs` e Prisma novos (recomendado), ou trocar a biblioteca de planilhas. Reexecutar `npm audit` antes do piloto (11/01/2027).
