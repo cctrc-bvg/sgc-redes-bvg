@@ -15,9 +15,8 @@ export function datasCandidatasDeReposicao(e: {
   sabadosLetivos: ReadonlyMap<string, number>;
   /** Blocos que a turma usa (id → código). */
   blocosDaTurma: ReadonlyMap<string, string>;
-  /** Células ocupadas da turma e do docente: `${diaSemana}|${blocoId}`. */
-  ocupadosTurma: ReadonlySet<string>;
-  ocupadosDocente: ReadonlySet<string>;
+  /** Células ocupadas da turma e do docente na data (grade do semestre dela): `${diaSemana}|${blocoId}`. */
+  ocupadosNaData: (dataISO: string) => { turma: ReadonlySet<string>; docente: ReadonlySet<string> };
   /** Primeiro e último dia aceitos (inclusive). */
   desdeISO: string;
   ateISO: string;
@@ -28,7 +27,8 @@ export function datasCandidatasDeReposicao(e: {
     if (d < e.desdeISO || d > e.ateISO) continue;
     const dia = diaDaGradeNaData(d, e.sabadosLetivos);
     if (dia === null) continue;
-    const livres = [...e.blocosDaTurma].filter(([id]) => !e.ocupadosTurma.has(`${dia}|${id}`) && !e.ocupadosDocente.has(`${dia}|${id}`)).map(([, codigo]) => codigo);
+    const { turma, docente } = e.ocupadosNaData(d);
+    const livres = [...e.blocosDaTurma].filter(([id]) => !turma.has(`${dia}|${id}`) && !docente.has(`${dia}|${id}`)).map(([, codigo]) => codigo);
     if (livres.length > 0) achadas.push({ dataISO: d, blocos: livres });
     if (achadas.length >= (e.limite ?? 5)) break;
   }

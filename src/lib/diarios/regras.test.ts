@@ -102,3 +102,10 @@ describe('folgaDeTempo (tempo para repor aulas)', () => {
     expect(folgaDeTempo(5, null)).toBeNull();
   });
 });
+
+describe('leituraParaDecisao sem carga prevista', () => {
+  it('não projeta a grade quando a disciplina não tem aulas previstas', async () => {
+    const { leituraParaDecisao } = await import('./regras');
+    expect(leituraParaDecisao({ aulasPrevistas: 0, ministradas: 0, diarioEmDia: true }, 0, 30)).toMatchObject({ folgaDaGrade: null, deficit: 0, veredicto: 'em-dia' });
+  });
+});

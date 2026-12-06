@@ -148,6 +148,9 @@ export async function efeitoNaGradeDosDiarios(ano: number, hojeISO: string, perd
     for (const d of datas) {
       const dia = diaDaGradeNaData(d, sabados);
       const sem = Number(d.slice(5, 7)) <= 6 ? 1 : 2;
+      // Dia fora do período do semestre não entra na grade restante (a conta dos Diários só olha dentro dele).
+      const janela = calendario.semestres[sem - 1];
+      if (!janela || d < janela.inicio || d > janela.fim) continue;
       if (dia !== null) n += celulas.filter((c) => c.ofertaId === ofertaId && c.diaSemana === dia && c.semestreLetivo === sem).length;
     }
     return n;

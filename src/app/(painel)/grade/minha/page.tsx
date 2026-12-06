@@ -72,6 +72,8 @@ export default async function PaginaMinhaGrade({ searchParams }: { searchParams:
   const aulasNoDia = (dataISO: string) => {
     if (Number(dataISO.slice(0, 4)) !== anoLetivo || (Number(dataISO.slice(5, 7)) <= 6 ? 1 : 2) !== semestreLetivo) return null;
     const dia = new Date(`${dataISO}T12:00:00Z`).getUTCDay();
+    // Sábado letivo segue o dia de referência da grade (varia por data): não dá para contar só pelo dia da semana.
+    if (dia < 1 || dia > 5) return null;
     return celulas.filter((c) => c.diaSemana === dia).length;
   };
 

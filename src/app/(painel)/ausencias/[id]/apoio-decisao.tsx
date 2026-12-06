@@ -8,6 +8,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 /** Frase curta sobre o que a grade ainda comporta, para a Coordenação decidir entre substituir e dispensar. */
 function frase(d: Apoio['turmas'][number]['disciplinas'][number]): string {
+  if (d.previstas <= 0) return 'Sem aulas previstas cadastradas para esta disciplina: não há como projetar a grade (confira em Ofertas).';
   if (d.veredicto === 'cumprida') return 'A carga horária já foi cumprida: dispensar não cria déficit.';
   if (d.folgaDaGrade === null) return 'Sem calendário do semestre cadastrado: não dá para projetar a grade.';
   if (d.deficit > 0) return `A grade restante não fecha a carga: faltam ${plural(d.deficit, 'aula', 'aulas')} na projeção. Prefira substituição ou adiantamento.`;

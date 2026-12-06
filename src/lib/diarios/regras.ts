@@ -133,7 +133,8 @@ export const NOME_VEREDICTO: Record<VeredictoParaDecisao, { icone: string; texto
  */
 export function leituraParaDecisao(o: { aulasPrevistas: number; ministradas: number; diarioEmDia: boolean }, esperadas: number | null, restantesNaGrade: number | null) {
   const faltam = Math.max(0, o.aulasPrevistas - o.ministradas);
-  const folgaDaGrade = restantesNaGrade === null ? null : restantesNaGrade - faltam;
+  // Sem carga prevista cadastrada não há o que projetar: sem folga nem déficit.
+  const folgaDaGrade = restantesNaGrade === null || o.aulasPrevistas <= 0 ? null : restantesNaGrade - faltam;
   const deficit = folgaDaGrade === null ? 0 : Math.max(0, -folgaDaGrade);
   const margem = folga(o.aulasPrevistas);
   let veredicto: VeredictoParaDecisao;

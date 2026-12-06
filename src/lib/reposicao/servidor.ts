@@ -97,21 +97,27 @@ export async function datasParaRepor(
     const a = ausencias.find((x) => x.id === p.id);
     const cal = porAno.get(p.dataAula.slice(0, 4));
     if (!a || !cal || !p.prazo) continue;
-    // Janela a partir de amanhã (ou do dia seguinte à aula, se for depois) até o prazo.
+    // Janela a partir de amanhã (ou do dia seguinte à aula, se for depois) até o prazo. O prazo pode passar do fim do
+    // semestre: cada data usa a grade do semestre dela.
     const desde = somarDiasISO(hojeISO > p.dataAula ? hojeISO : p.dataAula, 1);
-    const semestre = Number(desde.slice(5, 7)) <= 6 ? 1 : 2;
-    const [turma, docente] = await Promise.all([
-      prisma.gradeHorario.findMany({ where: { turmaId: a.turmaId, anoLetivo: Number(desde.slice(0, 4)), semestreLetivo: semestre }, select: { diaSemana: true, blocoId: true } }),
-      prisma.gradeHorario.findMany({ where: { oferta: { professorId: a.professorAusenteId }, anoLetivo: Number(desde.slice(0, 4)), semestreLetivo: semestre }, select: { diaSemana: true, blocoId: true } }),
-    ]);
+    const anoDaGrade = Number(p.dataAula.slice(0, 4));
+    const grades = await Promise.all(
+      [1, 2].map(async (semestre) => {
+        const [turma, docente] = await Promise.all([
+          prisma.gradeHorario.findMany({ where: { turmaId: a.turmaId, anoLetivo: anoDaGrade, semestreLetivo: semestre }, select: { diaSemana: true, blocoId: true } }),
+          prisma.gradeHorario.findMany({ where: { oferta: { professorId: a.professorAusenteId }, anoLetivo: anoDaGrade, semestreLetivo: semestre }, select: { diaSemana: true, blocoId: true } }),
+        ]);
+        const chaves = (l: { diaSemana: number; blocoId: string }[]) => new Set(l.map((c) => `${c.diaSemana}|${c.blocoId}`));
+        return { turma: chaves(turma), docente: chaves(docente) };
+      }),
+    );
     resultado.set(
       p.id,
       datasCandidatasDeReposicao({
         letivos: cal.contagem.letivos,
         sabadosLetivos: new Map(cal.sabados.map((s) => [s.data, s.diaSemanaReferente])),
         blocosDaTurma: new Map(blocosDaTurma(blocos, a.turma.noturna).map((b) => [b.id, codigoBloco(b)])),
-        ocupadosTurma: new Set(turma.map((c) => `${c.diaSemana}|${c.blocoId}`)),
-        ocupadosDocente: new Set(docente.map((c) => `${c.diaSemana}|${c.blocoId}`)),
+        ocupadosNaData: (d) => grades[Number(d.slice(5, 7)) <= 6 ? 0 : 1]!,
         desdeISO: desde,
         ateISO: p.prazo.prazo,
       }),
